@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from . import file_ops
-from .constants import ASYNC_SUBPROCESS_TIMEOUT, GARBAGE_FILENAMES, MAX_BLOB_SIZE_BYTES
+from .constants import ASYNC_SUBPROCESS_TIMEOUT, GARBAGE_FILENAMES
 from .git_exec import spawn_git
 
 __all__ = ["Explanation", "explain_path"]
@@ -51,27 +51,57 @@ class Explanation:
 
 
 async def _git(*args: str) -> Tuple[int, str]:
-    """(returncode, stdout) of one git call from the repository root."""
+    """(returncode, stdout) of one git call from the repository root.
+
+    A call that times out is killed and reaped before the timeout propagates,
+    so an explanation never leaves a git process behind.
+    """
     proc = await spawn_git(
         *args,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         cwd=await file_ops._get_git_root_async(),
     )
-    stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT)
-    return proc.returncode or 0, stdout.decode("utf-8", errors="replace").strip()
+    try:
+        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT)
+    except BaseException:  # timeout or cancellation: do not orphan the process
+        if proc.returncode is None:
+            proc.kill()
+            await file_ops._wait_killed_process(proc)
+        raise
+    return proc.returncode or 0, stdout.decode("utf-8", errors="replace")
+
+
+async def _snapshot_entry_type(snapshot: str, path: str) -> Tuple[bool, Optional[str]]:
+    """(git succeeded, object type of ``path`` in ``snapshot`` or None if absent).
+
+    ``ls-tree`` exits 0 with no output for a path that is not in the snapshot
+    and non-zero only when git itself failed, so a missing path and a broken
+    repository are told apart without reading git's error text.
+    """
+    code, out = await _git("ls-tree", "-z", "--full-tree", snapshot, "--", path)
+    if code != 0:
+        return False, None
+    entries = [e for e in out.split("\0") if e]
+    for entry in entries:
+        meta, _, name = entry.partition("\t")
+        if name == path:
+            return True, meta.split()[1]
+    # A directory named with a trailing slash lists its children, not itself.
+    return True, ("tree" if entries else None)
 
 
 async def _ignore_rule(snapshot: str, path: str) -> str:
-    """The ignore file and the last pattern in it that matches ``path``."""
+    """The ignore file and the pattern that decided ``path``.
+
+    The deciding pattern is the one the matcher itself reports (``check_file``),
+    the same object and precedence ``select_blobs`` used to omit the path.
+    """
     spec, fname = await file_ops._load_ignore_spec(snapshot)
     if spec is None:
         return "an ignore file in the snapshot"
-    winner = None
-    for pattern in spec.patterns:  # gitignore semantics: the last match wins
-        if pattern.include is not None and pattern.match_file(path) is not None:
-            winner = pattern
-    shown = getattr(winner, "pattern", None)
+    index = spec.check_file(path).index
+    shown = getattr(spec.patterns[index], "pattern", None) if index is not None else None
     return f"{fname}: {shown}" if shown else f"{fname}"
 
 
@@ -81,7 +111,11 @@ def _content_rule(reason: str) -> Tuple[str, str]:
         "generated": ("Q2 reviewability", "linguist-generated in the snapshot's .gitattributes"),
         "vendored": ("Q2 reviewability", "linguist-vendored in the snapshot's .gitattributes"),
         "noise": ("Q2 reviewability", ".svg is omitted unless LLM_COUNCIL_REVIEW_SVG is set"),
-        "too_large": ("Q1 decodability", f"blob is larger than {MAX_BLOB_SIZE_BYTES:,} bytes"),
+        # Read at call time from file_ops: the limit selection actually applied.
+        "too_large": (
+            "Q1 decodability",
+            f"blob is larger than {file_ops.MAX_BLOB_SIZE_BYTES:,} bytes",
+        ),
         "binary": (
             "Q1 decodability",
             "git treats the blob as binary (NUL byte, or -diff/binary in .gitattributes)",
@@ -99,7 +133,9 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
     """
     mode = file_ops.file_selection_mode()
 
-    # Path-only layers first: they hold with or without a repository.
+    # Path-only layers first: they hold with or without a repository. The
+    # DECISION is the canonical predicate's (the ones select_blobs calls); only
+    # the wording of the rule is produced here.
     if file_ops._is_secret_path(path):
         return Explanation(
             path,
@@ -108,15 +144,25 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
             "compiled-in secret denylist; not overridable (see --print-defaults)",
             mode,
         )
-    garbage = next((part for part in Path(path).parts if part in GARBAGE_FILENAMES), None)
-    if garbage is not None:
-        return Explanation(path, OMITTED, "Q2 garbage", f"path component {garbage!r}", mode)
+    if file_ops._is_garbage_file(path):
+        component = next((part for part in Path(path).parts if part in GARBAGE_FILENAMES), None)
+        rule = f"path component {component!r}" if component else "deny-listed generated/noise path"
+        return Explanation(path, OMITTED, "Q2 garbage", rule, mode)
 
-    ref = sha or "HEAD"
     try:
-        code, snapshot = await _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+        return await _explain_in_snapshot(path, sha or "HEAD", mode)
     except (OSError, asyncio.TimeoutError) as exc:
-        return Explanation(path, UNDETERMINED, "snapshot", f"git could not be run: {exc}", mode)
+        # git missing, unreadable repository, or a call that timed out: say so
+        # instead of raising or guessing a verdict.
+        return Explanation(
+            path, UNDETERMINED, "snapshot", f"git could not be run: {type(exc).__name__}", mode
+        )
+
+
+async def _explain_in_snapshot(path: str, ref: str, mode: str) -> Explanation:
+    """The snapshot-dependent layers. Raises OSError/TimeoutError on git failure."""
+    code, out = await _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+    snapshot = out.strip()
     if code != 0 or not snapshot:
         return Explanation(
             path,
@@ -126,8 +172,12 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
             mode,
         )
 
-    code, kind = await _git("cat-file", "-t", f"{snapshot}:{path}")
-    if code != 0:
+    readable, kind = await _snapshot_entry_type(snapshot, path)
+    if not readable:
+        return Explanation(
+            path, UNDETERMINED, "snapshot", "git could not read this snapshot", mode, snapshot
+        )
+    if kind is None:
         return Explanation(
             path,
             UNDETERMINED,
@@ -149,8 +199,14 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
         else:
             layer, rule = "Q1 extension allowlist", "extension is in TEXT_EXTENSIONS"
         return Explanation(path, REVIEWED, layer, rule, mode, snapshot)
+    if not omitted:
+        # select_blobs accounts for every candidate; if it ever does not, do not
+        # invent a verdict.
+        return Explanation(
+            path, UNDETERMINED, "selection", "selection returned no decision", mode, snapshot
+        )
 
-    reason = omitted[0].reason if omitted else "unknown"
+    reason = omitted[0].reason
     if reason == "ignored":
         layer, rule = "Q3b ignore file", await _ignore_rule(snapshot, path)
     else:
