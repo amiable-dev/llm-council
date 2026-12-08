@@ -23,6 +23,25 @@
   <em>A multi-LLM deliberation system where multiple LLMs collaboratively answer questions through peer review and synthesis. Available as a Python library, MCP server, or HTTP API.</em>
 </p>
 
+<!-- security-advisory:GHSA-v5x5-4w8j-gwvq:start
+     Added 2026-12-08 with v0.56.2. Remove once v0.58.0 has shipped (tracked in #761).
+     Add the CVE identifier here when one is assigned. -->
+> [!IMPORTANT]
+> **Security advisory: upgrade to 0.56.2 or later if you run `verify` or `gate` on Windows.**
+>
+> [GHSA-v5x5-4w8j-gwvq](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-v5x5-4w8j-gwvq) — a `git.exe` in the reviewed repository could be run in place of git (CWE-426, High, CVSS 7.8). CVE identifier pending. Reported by [@rix4uni](https://github.com/rix4uni).
+>
+> **Affected:** versions 0.22.0 to 0.56.1 on Windows, when `verify` or `gate` (CLI or MCP) is run inside a repository you did not write. Linux and macOS are not affected unless `PATH` contains `.` or an empty entry. Deliberation (`consult_council`, the HTTP API) does not start git and is not affected.
+>
+> **What was wrong:** the package started git by the bare name `git`. Windows looks for a bare program name in the current directory before `PATH`, and `verify` and `gate` run inside the repository under review. A repository containing its own `git.exe` had that file run with your permissions, before any model was called and without an API key.
+>
+> **What we changed in 0.56.2:**
+> - Git is found once on `PATH` and started by its absolute path. Empty and relative `PATH` entries are ignored on every platform.
+> - If git is not found, the run stops with an error. There is no fallback to the bare name.
+>
+> **What you should do:** upgrade with `pip install -U llm-council-core`. If you cannot upgrade yet, do not run `verify` or `gate` on Windows inside a repository you do not trust. If you did so on an affected version, check that repository for a `git.exe` and treat the credentials available to that session as exposed if you find one.
+<!-- security-advisory:GHSA-v5x5-4w8j-gwvq:end -->
+
 ## What is This?
 
 Instead of asking a single LLM for answers, this MCP server:
