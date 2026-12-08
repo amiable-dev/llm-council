@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **The environment variable reference now starts with common configurations, and the deployment guides link to it (#255).** `docs/reference/environment-variables.md` gains copy-ready examples for a hosted server, private webhook receivers, choosing models, timeouts, budgets, metrics and offline use. The Railway, Render and deployment overview pages now point to it. Documentation only.
 
+### Fixed
+- **`llm-council bias-report --amplification` no longer produces invalid JSON or a corrupt CSV file (#769).** With `--format json` it printed a second JSON document after the report, which `json.loads` and `jq` reject. The decomposition is now an `amplification` key inside the one report object. With `--format csv` it appended a prose report after the rows. **Behaviour change:** that combination is now refused with exit code 2 and a message to use `--format json` or `--format text`, because a CSV file holds one table; nothing is written to stdout. Text output is unchanged.
+
 ## [0.56.2] - 2026-12-08
 
 **Security release for Windows users of `verify` and `gate`.** Upgrade if you run either on Windows against a repository you did not write. Linux and macOS are not affected in their normal configuration.

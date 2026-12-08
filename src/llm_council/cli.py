@@ -289,7 +289,8 @@ def main():
     bias_parser.add_argument(
         "--amplification",
         action="store_true",
-        help="Append the reviewer-agreement decomposition (ADR-047 P4, report-only)",
+        help="Add the reviewer-agreement decomposition (ADR-047 P4, report-only). "
+        "Text and JSON only: with --format csv the command exits with an error",
     )
 
     # Install skills command
@@ -708,8 +709,10 @@ def bias_report(
         input_path: Path to JSONL store (default: ~/.llm-council/bias_metrics.jsonl)
         max_sessions: Limit to last N sessions
         max_days: Limit to last N days
-        output_format: 'text' or 'json'
+        output_format: 'text', 'json' or 'csv'
         verbose: Include detailed reviewer profiles
+        amplification: Add the reviewer-agreement decomposition (text and json
+            only; with csv the command exits 2)
     """
     from pathlib import Path
 
@@ -720,6 +723,17 @@ def bias_report(
     )
 
     store_path = Path(input_path) if input_path else None
+
+    if amplification and output_format == "csv":
+        # #769: a CSV file holds one table and the decomposition is a different
+        # shape. Refuse up front rather than append prose to the rows, or send
+        # the report somewhere a redirect to a file would silently lose it.
+        print(
+            "error: --amplification cannot be combined with --format csv. "
+            "Use --format json or --format text.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
 
     if output_format == "json":
         output = generate_bias_report_json(
@@ -757,9 +771,13 @@ def bias_report(
         )
         report = amplification_report(records)
         if output_format == "json":
-            output = output.rstrip() + "\n" + _json.dumps(
-                {"amplification": report}, indent=2
-            )
+            # #769: ONE document. The decomposition is a key of the report
+            # object, never a second document appended after it.
+            document = _json.loads(output)
+            if not isinstance(document, dict):
+                document = {"report": document}
+            document["amplification"] = report
+            output = _json.dumps(document, indent=2, default=str)
         else:
             output = output.rstrip() + "\n\n" + format_amplification_report(report)
 
