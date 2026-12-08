@@ -330,6 +330,45 @@ class TestFailureHandling:
         e = _explain("gen/")
         assert e.outcome == UNDETERMINED and "tree" in e.rule
 
+    @pytest.mark.parametrize("spelling", ["./app.py", "gen/../app.py", "app.py"])
+    def test_path_spellings_are_normalized(self, repo, spelling):
+        e = _explain(spelling)
+        assert (e.outcome, e.path) == (REVIEWED, "app.py")
+
+    @pytest.mark.parametrize("bad", ["", ".", "..", "../outside.py", "/etc/passwd"])
+    def test_paths_outside_the_repository_are_undetermined(self, repo, bad):
+        e = _explain(bad)
+        assert e.outcome == UNDETERMINED and "inside the repository" in e.rule
+
+    def test_kill_tolerates_a_process_that_already_exited(self, repo, monkeypatch):
+        class Gone:
+            returncode = None
+
+            async def communicate(self):
+                raise asyncio.TimeoutError()
+
+            def kill(self):
+                raise ProcessLookupError()
+
+            async def wait(self):
+                return 0
+
+        async def spawn(*a, **k):
+            return Gone()
+
+        monkeypatch.setattr(explain_mod, "spawn_git", spawn)
+        e = _explain("app.py")
+        assert e.outcome == UNDETERMINED and "TimeoutError" in e.rule
+
+    def test_control_characters_are_escaped_in_output(self, repo):
+        (repo / ".llmignore").write_text("ev\x1b[2Jil*\n")
+        (repo / "ev\x1b[2Jil.txt").write_text("x\n")
+        _git(repo, "add", "-A", "-f")
+        _git(repo, "commit", "-qm", "odd name")
+        text = "\n".join(_explain("ev\x1b[2Jil.txt").lines())
+        assert "\x1b" not in text and "\\x1b" in text
+        assert "OMITTED" in text
+
 
 class _Ns:
     def __init__(self, **kw):

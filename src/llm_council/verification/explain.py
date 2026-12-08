@@ -1,15 +1,18 @@
 """`llm-council ignore --explain`: which layer and rule decides one path (#554).
 
-The verdict is not re-derived here. It comes from :func:`file_ops.select_blobs`,
-the same chokepoint `verify` uses, run on the single path -- so this command
-cannot drift from what a real run does. This module only adds the *rule* (the
-ignore file and pattern, the attribute, the size limit) and the wording.
+No selection rule is re-implemented here. For a file in the snapshot the verdict
+comes from :func:`file_ops.select_blobs`, the same chokepoint `verify` uses, run
+on the single path. The two path-only layers (secret, garbage) are answered
+first by the canonical predicates ``select_blobs`` itself calls, so they can be
+explained without a repository. This module only adds the *rule* (the ignore
+file and pattern, the attribute, the size limit) and the wording.
 
 The display lines are built here, inside ``verification/``, and the CLI prints
 them unchanged (the same arrangement as ``file_ops.denylist_summary``).
 """
 
 import asyncio
+import posixpath
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -42,12 +45,25 @@ class Explanation:
         return self.outcome != UNDETERMINED
 
     def lines(self) -> List[str]:
-        out = [f"{self.path}: {self.outcome}", f"  layer: {self.layer}", f"  rule:  {self.rule}"]
+        # Paths and ignore patterns come from the repository: escape control
+        # characters so they cannot forge lines or drive the terminal.
+        out = [
+            f"{_printable(self.path)}: {self.outcome}",
+            f"  layer: {self.layer}",
+            f"  rule:  {_printable(self.rule)}",
+        ]
         where = f"  mode:  {self.mode}"
         if self.snapshot:
             where += f"   snapshot: {self.snapshot[:12]}"
         out.append(where)
         return out
+
+
+def _printable(text: str) -> str:
+    """``text`` with control characters shown as escapes (display only)."""
+    if text.isprintable():
+        return text
+    return "".join(ch if ch.isprintable() else ch.encode("unicode_escape").decode() for ch in text)
 
 
 async def _git(*args: str) -> Tuple[int, str]:
@@ -65,9 +81,11 @@ async def _git(*args: str) -> Tuple[int, str]:
     try:
         stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT)
     except BaseException:  # timeout or cancellation: do not orphan the process
-        if proc.returncode is None:
+        try:
             proc.kill()
-            await file_ops._wait_killed_process(proc)
+        except ProcessLookupError:
+            pass  # it exited between the timeout and the kill
+        await file_ops._wait_killed_process(proc)
         raise
     return proc.returncode or 0, stdout.decode("utf-8", errors="replace")
 
@@ -87,8 +105,7 @@ async def _snapshot_entry_type(snapshot: str, path: str) -> Tuple[bool, Optional
         meta, _, name = entry.partition("\t")
         if name == path:
             return True, meta.split()[1]
-    # A directory named with a trailing slash lists its children, not itself.
-    return True, ("tree" if entries else None)
+    return True, None
 
 
 async def _ignore_rule(snapshot: str, path: str) -> str:
@@ -132,6 +149,19 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
     repository; every other layer reads the snapshot, as ``verify`` does.
     """
     mode = file_ops.file_selection_mode()
+
+    # git names blobs by their normalized repository-relative path, so compare
+    # like with like: `./app.py` and `gen/` become `app.py` and `gen`.
+    shown = path
+    path = posixpath.normpath(path.replace("\\", "/")) if path else path
+    if not path or path == "." or path.startswith(("/", "../")) or path == "..":
+        return Explanation(
+            shown,
+            UNDETERMINED,
+            "snapshot",
+            "not a path inside the repository (give it relative to the repository root)",
+            mode,
+        )
 
     # Path-only layers first: they hold with or without a repository. The
     # DECISION is the canonical predicate's (the ones select_blobs calls); only
