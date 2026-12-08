@@ -120,6 +120,48 @@ class TestGitExecutable:
         mock_exec.assert_not_called()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="needs the real Windows program lookup")
+class TestOnRealWindows:
+    """Runs in the `Windows git launch` CI job: the report's setup, for real.
+
+    A harmless system program is copied to ``git.exe`` in the working
+    directory. If it runs instead of git, the output is not ``git version``.
+    """
+
+    @staticmethod
+    def _plant(tmp_path, monkeypatch):
+        import shutil as _shutil  # test-only: copying a file, not finding git
+
+        system_root = os.environ.get("SystemRoot", "C:\\Windows")
+        _shutil.copy(os.path.join(system_root, "System32", "whoami.exe"), tmp_path / "git.exe")
+        monkeypatch.chdir(tmp_path)
+
+    @staticmethod
+    def _output(launch):
+        async def go():
+            proc = await launch()
+            out, _ = await proc.communicate()
+            return out.decode(errors="replace")
+
+        return asyncio.run(go())
+
+    def test_planted_git_exe_is_not_run(self, tmp_path, monkeypatch):
+        self._plant(tmp_path, monkeypatch)
+        pipe = asyncio.subprocess.PIPE
+        out = self._output(lambda: spawn_git("--version", stdout=pipe, stderr=pipe))
+        assert out.startswith("git version"), out
+        assert not os.path.samefile(os.path.dirname(git_executable()), tmp_path)
+
+    def test_control_bare_name_does_run_the_planted_file(self, tmp_path, monkeypatch):
+        """Proves the test above bites: this is the launch the package used to make."""
+        self._plant(tmp_path, monkeypatch)
+        pipe = asyncio.subprocess.PIPE
+        out = self._output(
+            lambda: asyncio.create_subprocess_exec("git", "--version", stdout=pipe, stderr=pipe)
+        )
+        assert not out.startswith("git version"), out
+
+
 class TestFirstVerifyCallUsesTrustedGit:
     def test_git_root_lookup_launches_the_resolved_git(self, monkeypatch):
         """The call the report triggered first: `git rev-parse --show-toplevel`."""
