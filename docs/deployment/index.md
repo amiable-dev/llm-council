@@ -55,6 +55,8 @@ All deployment options require these environment variables:
 | `LLM_COUNCIL_API_TOKEN` | **Yes** | Bearer token for API authentication |
 | `PORT` | No | Server port (default: 8000) |
 
+Everything else is optional. See the [environment variable reference](../reference/environment-variables.md) for the full list and [common configurations](../reference/environment-variables.md#common-configurations).
+
 !!! danger "Security Notice"
     Never commit API keys to your repository. Use platform secrets management:
 

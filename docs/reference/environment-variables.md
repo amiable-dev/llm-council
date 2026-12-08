@@ -6,6 +6,70 @@
 > internal defaults; several subsystems are configured in `llm_council.yaml`
 > (ADR-031) with env vars as overrides.
 
+## Common configurations
+
+Starting points for the cases that come up most. Every variable used here has a
+row in the tables below, which give the full behaviour and default.
+
+**A hosted HTTP server (Railway, Render, Docker).** The two variables every
+deployment needs. Set the token whenever the server is reachable from other
+machines; without it, anyone who can reach the server can run councils on your
+provider key.
+
+```bash
+OPENROUTER_API_KEY=sk-or-v1-your-key-here
+LLM_COUNCIL_API_TOKEN=your-secure-token-here
+```
+
+**Sending webhooks to a receiver on a private network.** Webhooks go only to
+public `https` destinations by default. Name the private or plain-http receiver
+explicitly instead of turning the protection off.
+
+```bash
+LLM_COUNCIL_WEBHOOK_ALLOWED_HOSTS=localhost:5678,n8n.internal
+```
+
+**Choosing the council and the chairman.** Unset, each tier uses its own pool
+and chairman. A value applies to every tier.
+
+```bash
+LLM_COUNCIL_MODELS=anthropic/claude-sonnet-5.5,google/gemini-3.8-flash,openai/gpt-6.1-sol
+LLM_COUNCIL_CHAIRMAN=anthropic/claude-opus-5.5
+LLM_COUNCIL_DEFAULT_TIER=balanced
+```
+
+**Slow provider days.** Scale every tier timeout instead of changing tiers.
+
+```bash
+LLM_COUNCIL_TIMEOUT_MULTIPLIER=1.5
+```
+
+**Capping spend.** Budget enforcement is off unless you turn it on.
+
+```bash
+LLM_COUNCIL_BUDGET_ENFORCEMENT=true
+LLM_COUNCIL_BUDGET_MODE=STRICT
+```
+
+**Exporting metrics to StatsD.**
+
+```bash
+LLM_COUNCIL_METRICS_ENABLED=true
+LLM_COUNCIL_METRICS_BACKEND=statsd
+LLM_COUNCIL_STATSD_HOST=statsd.internal
+LLM_COUNCIL_STATSD_PORT=8125
+```
+
+**Running without external metadata calls.** Uses the bundled model registry.
+
+```bash
+LLM_COUNCIL_OFFLINE=true
+```
+
+On Railway and Render, set these in the service's variables or environment
+settings; see the [Railway](../deployment/railway.md) and
+[Render](../deployment/render.md) guides. Locally, put them in `.env`.
+
 ## Configuration
 
 | Variable | Description | Default |

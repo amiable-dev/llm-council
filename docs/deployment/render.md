@@ -52,6 +52,12 @@ In the **Environment** section, add:
     openssl rand -hex 16
     ```
 
+These two are the only required variables. Models, tiers, timeouts, webhooks,
+budgets and metrics are all optional and set the same way; the
+[environment variable reference](../reference/environment-variables.md) lists
+every one, with [common configurations](../reference/environment-variables.md#common-configurations)
+to start from.
+
 ### 5. Configure Health Check
 
 Render auto-detects from `render.yaml`, but verify:

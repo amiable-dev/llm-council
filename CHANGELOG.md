@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The environment variable reference now starts with common configurations, and the deployment guides link to it (#255).** `docs/reference/environment-variables.md` gains copy-ready examples for a hosted server, private webhook receivers, choosing models, timeouts, budgets, metrics and offline use. The Railway, Render and deployment overview pages now point to it. Documentation only.
+
 ## [0.56.2] - 2026-12-08
 
 **Security release for Windows users of `verify` and `gate`.** Upgrade if you run either on Windows against a repository you did not write. Linux and macOS are not affected in their normal configuration.
