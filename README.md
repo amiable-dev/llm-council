@@ -886,7 +886,12 @@ llm-council bias-report --verbose
 
 # Limit to last 50 sessions
 llm-council bias-report --sessions 50
+
+# Add the reviewer-agreement decomposition (text or JSON; not CSV)
+llm-council bias-report --format json --amplification
 ```
+
+With `--format json`, `--amplification` adds an `amplification` key to the report object, so the output is one JSON document. It cannot be combined with `--format csv`: a CSV file holds one table, so the command exits with code 2 and says to use JSON or text.
 
 **Statistical confidence tiers:**
 
