@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **`council_stages.py` is split so each file fits a council review (#720).** Stage 2 (`stage2_collect_rankings` and the rubric-prompt helpers) moved to `council_stage2.py` and stage 3 (`stage3_synthesize_final`) to `council_stage3.py`. The moves are verbatim and `council_stages` re-exports every name, so imports and test patches on `llm_council.council_stages` and `llm_council.council` work as before. The largest of the three files is 20,568 characters, down from 51,387. No behaviour change.
 - **The environment variable reference now starts with common configurations, and the deployment guides link to it (#255).** `docs/reference/environment-variables.md` gains copy-ready examples for a hosted server, private webhook receivers, choosing models, timeouts, budgets, metrics and offline use. The Railway, Render and deployment overview pages now point to it. Documentation only.
 
 ## [0.56.2] - 2026-12-08
