@@ -118,6 +118,18 @@ Files under review are read exclusively from git object storage
 (`git cat-file` / `git show <sha>:<path>`). Untracked and `.gitignore`d files —
 including a typical local `.env` — are never read and never transmitted.
 
+### Git is started by absolute path
+
+`verify` and `gate` run inside the repository under review, so they must not let
+that repository choose which program starts. Git is located once on `PATH` and
+launched by its absolute path; empty and relative `PATH` entries are ignored, and
+a missing git is an error, never a fallback to the bare name `git`
+(GHSA-v5x5-4w8j-gwvq: before 0.56.2, on Windows, a `git.exe` in the reviewed
+directory was run instead of the real git). This protects the launch of git
+only. Reviewing a repository you do not trust still means its content reaches
+the models (see the non-goal above), and git itself reads that repository's
+configuration.
+
 ### What is sent to third-party LLM providers
 
 Running `verify` transmits the **contents of the files under review** to your

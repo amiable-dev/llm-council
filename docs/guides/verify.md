@@ -360,6 +360,15 @@ A `Finding` has: `severity` (`critical` \| `major` \| `minor` \| `info`),
 
 ## Operational tips
 
+!!! warning "Windows: upgrade to 0.56.2 or later"
+    Versions 0.22.0 to 0.56.1 started git by the bare name `git`. On Windows that
+    name is looked up in the current directory first, so a repository containing
+    its own `git.exe` could have it run when you ran `verify` or `gate` there
+    ([GHSA-v5x5-4w8j-gwvq](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-v5x5-4w8j-gwvq)).
+    From 0.56.2 git is found on `PATH` and started by its absolute path. Git must
+    be installed in a directory that `PATH` lists by absolute path; otherwise the
+    run stops with "git executable not found".
+
 - Scope `target_paths` to the files that changed — whole-file expansion of
   pre-existing code invites off-scope findings.
 - Repeated re-verification of the same scrutinized files hits diminishing

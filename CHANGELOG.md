@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.2] - 2026-12-08
+
+**Security release for Windows users of `verify` and `gate`.** Upgrade if you run either on Windows against a repository you did not write. Linux and macOS are not affected in their normal configuration.
+
+### Security
+- **`verify` and `gate` no longer run a `git.exe` supplied by the repository under review (GHSA-v5x5-4w8j-gwvq, CWE-426, High).** The package started git by the bare name `git`. Windows looks for a bare program name in the current directory before it looks in `PATH`, and `verify` and `gate` run inside the repository being reviewed. A repository that contained its own `git.exe` at the directory you ran from therefore had that file run in place of the real git, with your permissions, before any model was called and without an API key. Affected: 0.22.0 to 0.56.1 on Windows. Git is now found once on `PATH` and started by its absolute path (`verification/git_exec.py`); empty and relative `PATH` entries are ignored on every platform, so a `.` in `PATH` on Linux or macOS no longer reaches the reviewed directory either. If git is not on an absolute `PATH` entry the run stops with an error; there is no fallback to the bare name. Reported by [@rix4uni](https://github.com/rix4uni). The Windows behaviour is covered by tests that apply the Windows lookup rules; this repository's CI has no Windows runner, so the fix has not been run on Windows by us.
+
 ### Fixed
 - **The nightly fuzzing job now finishes.** It asked the fuzzer to run for exactly GitHub's 6-hour job limit, so every run since the job was added on 23 August 2026 was killed before it could save its corpus or report a crash. It now fuzzes for one hour, with a 90-minute job limit and a manual trigger. This affects this repository's CI only.
 

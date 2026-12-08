@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..log_safety import safe_log
+from .git_exec import spawn_git
 from .subject_budget import assemble_subject, coverage_receipt
 from .constants import (
     ASYNC_SUBPROCESS_TIMEOUT,
@@ -59,8 +60,7 @@ async def _get_git_root_async() -> Optional[str]:
             return _cached_git_root
 
         try:
-            proc = await asyncio.create_subprocess_exec(
-                "git",
+            proc = await spawn_git(
                 "rev-parse",
                 "--show-toplevel",
                 stdout=asyncio.subprocess.PIPE,
@@ -155,8 +155,7 @@ async def _get_git_object_type(snapshot_id: str, path: str) -> Optional[str]:
 
     async with semaphore:
         try:
-            proc = await asyncio.create_subprocess_exec(
-                "git",
+            proc = await spawn_git(
                 "cat-file",
                 "-t",
                 f"{snapshot_id}:{path}",
@@ -214,8 +213,7 @@ async def _git_ls_tree_z_name_only(snapshot_id: str, tree_path: str) -> List[str
         try:
             # Use ls-tree with -z for NUL delimiters and --name-status to get modes
             # We need modes to skip symlinks and submodules
-            proc = await asyncio.create_subprocess_exec(
-                "git",
+            proc = await spawn_git(
                 "ls-tree",
                 "-rz",  # Recursive, NUL-delimited
                 f"{snapshot_id}:{tree_path}",
@@ -455,15 +453,15 @@ async def _blob_sizes_chunk(snapshot_id: str, paths: List[str]) -> Dict[str, int
     git_root = await _get_git_root_async()
     semaphore = await _get_git_semaphore()
     for fmt in ("--format=%(objectsize) %(path)", None):
-        args = ["git", "ls-tree", "-rz"]
+        args = ["ls-tree", "-rz"]
         if fmt:
             args.append(fmt)
         else:
-            args.insert(2, "-l")  # `-rl`: long listing, size in a fixed column
+            args.insert(1, "-l")  # `-rl`: long listing, size in a fixed column
         args += [snapshot_id, "--", *paths]
         async with semaphore:
             try:
-                proc = await asyncio.create_subprocess_exec(
+                proc = await spawn_git(
                     *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                     cwd=git_root,
                 )
@@ -521,8 +519,8 @@ async def _text_paths_chunk(snapshot_id: str, paths: List[str]) -> set:
     semaphore = await _get_git_semaphore()
     async with semaphore:
         try:
-            proc = await asyncio.create_subprocess_exec(
-                "git", f"--attr-source={snapshot_id}", "grep", "-Iz", "--name-only",
+            proc = await spawn_git(
+                f"--attr-source={snapshot_id}", "grep", "-Iz", "--name-only",
                 "-e", "", snapshot_id, "--", *paths,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd=git_root,
             )
@@ -589,8 +587,8 @@ async def _load_ignore_spec(snapshot_id: str):
     for fname in IGNORE_FILENAMES:
         async with semaphore:
             try:
-                proc = await asyncio.create_subprocess_exec(
-                    "git", "show", f"{snapshot_id}:{fname}",
+                proc = await spawn_git(
+                    "show", f"{snapshot_id}:{fname}",
                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd=git_root,
                 )
                 stdout, _ = await asyncio.wait_for(
@@ -644,8 +642,8 @@ async def _reviewability_attrs_chunk(snapshot_id: str, paths: List[str]) -> Dict
     semaphore = await _get_git_semaphore()
     async with semaphore:
         try:
-            proc = await asyncio.create_subprocess_exec(
-                "git", f"--attr-source={snapshot_id}", "check-attr", "-z",
+            proc = await spawn_git(
+                f"--attr-source={snapshot_id}", "check-attr", "-z",
                 "linguist-generated", "linguist-vendored", "--", *paths,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd=git_root,
             )
@@ -1011,8 +1009,7 @@ async def _fetch_file_at_commit_async(
     semaphore = await _get_git_semaphore()
     async with semaphore:
         try:
-            proc = await asyncio.create_subprocess_exec(
-                "git",
+            proc = await spawn_git(
                 "show",
                 f"{snapshot_id}:{file_path}",
                 stdout=asyncio.subprocess.PIPE,
@@ -1141,8 +1138,7 @@ async def _fetch_files_for_verification_async(
 
 
 async def _is_shallow_repository(git_root: Optional[str]) -> bool:
-    proc = await asyncio.create_subprocess_exec(
-        "git",
+    proc = await spawn_git(
         "rev-parse",
         "--is-shallow-repository",
         stdout=asyncio.subprocess.PIPE,
@@ -1155,8 +1151,7 @@ async def _is_shallow_repository(git_root: Optional[str]) -> bool:
 
 async def _diff_tree_names(git_root: Optional[str], *revs: str) -> Tuple[int, List[str]]:
     """`git diff-tree --no-commit-id --name-only -r <revs>`: (returncode, paths)."""
-    proc = await asyncio.create_subprocess_exec(
-        "git",
+    proc = await spawn_git(
         "diff-tree",
         "--no-commit-id",
         "--name-only",

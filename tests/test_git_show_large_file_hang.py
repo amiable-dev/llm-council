@@ -35,7 +35,7 @@ async def test_truncated_large_file_returns_content_without_hanging():
     real_exec = asyncio.create_subprocess_exec
 
     async def tiny_buffer_exec(*args, **kwargs):
-        if args[:2] != ("git", "show"):
+        if args[1:2] != ("show",):
             return await real_exec(*args, **kwargs)
         # A 1 KB stream limit pauses the reader on the first chunk, which is
         # the state a large file reaches on its own once enough has arrived.
