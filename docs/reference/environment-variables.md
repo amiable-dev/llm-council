@@ -136,6 +136,7 @@
 | `LLM_COUNCIL_REVIEW_SVG` | ADR-053 Q2: review `.svg` in `content` mode instead of omitting it as noise (SVG decodes as text but is usually a generated asset). Content-mode only — allowlist mode always reviews `.svg` via `TEXT_EXTENSIONS` | false |
 | `LLM_COUNCIL_COVERAGE_POLICY` | ADR-053 #556 coverage clamp: **`clamp` is the default since the #557 flip** — a `pass` over an unreviewed changed/explicit file becomes `unclear(incomplete_coverage)`. `fail` raises a hard 422 instead; `warn` is the opt-out (receipt only, no verdict effect) and is **refused by `gate`** post-flip. Invalid ⇒ `clamp` | clamp |
 | `LLM_COUNCIL_COVERAGE_ACK_REASONS` | ADR-053 #556: comma-separated omission reasons the operator pre-accepts, so the clamp ignores them. Unset ⇒ `binary,generated,vendored,too_large,ignored,noise` (the clamp then fires only on `non-text`/`not_found`/`truncated`/`denied_secret`). Explicit-origin omissions clamp regardless | (default set above) |
+| `PATH` | The standard system search path. `verify` and `gate` find git here once and start it by its absolute path. Empty and relative entries (such as `.`) are ignored, so the repository under review cannot supply the git that runs (GHSA-v5x5-4w8j-gwvq). On Windows only `git.exe` is considered. If git is not in a directory listed by absolute path, the run stops with "git executable not found". | — |
 | `LLM_COUNCIL_TRANSCRIPT_PATH` | Verification transcript root | .council/logs |
 
 ## Benchmark (ADR-048)

@@ -42,6 +42,31 @@ jobs:
           files: coverage.xml
           flags: unittests
 
+  windows-git-launch:
+    # GHSA-v5x5-4w8j-gwvq: Windows looks a bare program name up in the current
+    # directory before PATH. This job plants a git.exe in the working directory
+    # on a real Windows machine and checks the package still starts the real git.
+    name: Windows git launch
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78  # v7
+
+      - name: Install dependencies
+        run: |
+          uv pip install --system -e ".[dev,http,mcp]"
+
+      - name: Run the git launch tests
+        run: |
+          pytest tests/test_ghsa_v5x5_git_executable.py -v
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
