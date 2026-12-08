@@ -44,7 +44,9 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 PACKAGED_DEFAULTS = REPO_ROOT / "src/llm_council/models/default_pools.yaml"
 REPO_CONFIG = REPO_ROOT / "llm_council.yaml"
 TIER_CONTRACT_SRC = REPO_ROOT / "src/llm_council/tier_contract.py"
-UNIFIED_CONFIG_SRC = REPO_ROOT / "src/llm_council/unified_config.py"
+# #720: the config models moved out of unified_config.py; the pool definitions
+# these checks read live in config_models.py.
+UNIFIED_CONFIG_SRC = REPO_ROOT / "src/llm_council/config_models.py"
 
 EXPECTED_TIERS = {"quick", "balanced", "high", "reasoning", "frontier"}
 
