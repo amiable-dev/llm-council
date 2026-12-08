@@ -361,6 +361,200 @@ class TestFailureHandling:
         assert e.outcome == UNDETERMINED and "TimeoutError" in e.rule
 
     def test_control_characters_are_escaped_in_output(self, repo):
+        """A repository-supplied name or pattern cannot drive the terminal.
+
+        The name holds an ESC and no glob metacharacter, so whether the ignore
+        pattern matches does not depend on bracket-class handling.
+        """
+        (repo / ".llmignore").write_text("ev\x1bil*\n")
+        (repo / "ev\x1bil.txt").write_text("x\n")
+        _git(repo, "add", "-A", "-f")
+        _git(repo, "commit", "-qm", "odd name")
+        e = _explain("ev\x1bil.txt")
+        assert (e.outcome, e.layer) == (OMITTED, "Q3b ignore file")
+        path_line, _layer, rule_line = e.lines()[:3]
+        for line in (path_line, rule_line):
+            assert "\x1b" not in line and "\\x1b" in line, line
+
+
+# What select_blobs' own answer must be reported as. Every omission reason it can
+# produce for a file that exists in the snapshot is listed, so a new reason
+# without an entry fails the agreement test instead of being worded by default.
+EXPECTED = {
+    None: (REVIEWED, None),
+    "denied_secret": (DENIED, "Q3 secret boundary"),
+    "garbage": (OMITTED, "Q2 garbage"),
+    "ignored": (OMITTED, "Q3b ignore file"),
+    "generated": (OMITTED, "Q2 reviewability"),
+    "vendored": (OMITTED, "Q2 reviewability"),
+    "noise": (OMITTED, "Q2 reviewability"),
+    "too_large": (OMITTED, "Q1 decodability"),
+    "binary": (OMITTED, "Q1 decodability"),
+    "non-text": (OMITTED, "Q1 extension allowlist"),
+}
+
+
+class TestAgreesWithVerify:
+    @pytest.mark.parametrize("mode", ["content", "allowlist", "shadow"])
+    def test_outcome_and_layer_match_select_blobs_for_every_file(self, repo, monkeypatch, mode):
+        """Not just reviewed-or-not: the category and the layer must be select_blobs' own."""
+        monkeypatch.setenv("LLM_COUNCIL_FILE_SELECTION", mode)
+        (repo / "secrets.yml").write_text("k: v\n")
+        (repo / "big.txt").write_text("x" * 200)
+        _git(repo, "add", "-A", "-f")
+        _git(repo, "commit", "-qm", "more")
+        monkeypatch.setattr(file_ops, "MAX_BLOB_SIZE_BYTES", 150)
+        sha = _git(repo, "rev-parse", "HEAD")
+        paths = _git(repo, "ls-tree", "-r", "--name-only", sha).splitlines()
+        selected, omitted = asyncio.run(file_ops.select_blobs(sha, [(p, "explicit") for p in paths]))
+        reason = {o.path: o.reason for o in omitted}
+        assert {b.path for b in selected} | set(reason) == set(paths)
+        seen = set()
+        for path in paths:
+            e = _explain(path)
+            want_outcome, want_layer = EXPECTED[reason.get(path)]
+            assert e.outcome == want_outcome, (path, reason.get(path), e)
+            if want_layer:
+                assert e.layer == want_layer, (path, reason.get(path), e)
+            seen.add(reason.get(path))
+        if mode == "content":  # the fixture exercises every content-mode reason
+            assert seen >= set(EXPECTED) - {"non-text"}
+
+    def test_ignore_rule_is_the_matchers_own_answer(self, repo):
+        """The reported pattern is the one pathspec says decided, never a negation."""
+        (repo / ".llmignore").write_text("*.py\n!app.py\napp.py\n!gen/\n")
+        _git(repo, "commit", "-qam", "layered ignore rules")
+        e = _explain("app.py")
+        assert (e.outcome, e.rule) == (OMITTED, ".llmignore: app.py")
+        assert _explain("third_party/lib.py").rule == ".llmignore: *.py"
+
+    def test_explain_decides_only_through_canonical_code(self):
+        """No second copy of the rules: decisions come from file_ops, by name."""
+        tree = ast.parse(pathlib.Path(explain_mod.__file__).read_text(encoding="utf-8"))
+        called = {
+            getattr(n.func, "attr", None) or getattr(n.func, "id", None)
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Call)
+        }
+        assert {"select_blobs", "_is_secret_path", "_is_garbage_file", "check_file"} <= called
+        # Allowlist/content classification and ignore matching stay inside select_blobs.
+        assert not called & {
+            "_is_text_file",
+            "_classify_decodable",
+            "_classify_reviewable",
+            "_apply_ignore",
+            "match_file",
+        }
+
+    def test_garbage_decision_follows_the_canonical_predicate(self, repo, monkeypatch):
+        """If file_ops changes what counts as garbage, explain changes with it."""
+        monkeypatch.setattr(file_ops, "_is_garbage_file", lambda p: p == "app.py")
+        e = _explain("app.py")
+        assert (e.outcome, e.layer) == (OMITTED, "Q2 garbage")
+        assert _explain("node_modules/react/index.js").layer != "Q2 garbage"
+
+
+class TestFailureHandling:
+    def test_git_failure_after_the_commit_resolves_is_undetermined(self, repo, monkeypatch):
+        """Every git call is inside the boundary, not just the first."""
+        real = explain_mod._git
+
+        async def flaky(*args):
+            if args[0] == "ls-tree":
+                raise OSError("git went away")
+            return await real(*args)
+
+        monkeypatch.setattr(explain_mod, "_git", flaky)
+        e = _explain("app.py")
+        assert e.outcome == UNDETERMINED and "OSError" in e.rule
+
+    def test_failure_inside_selection_is_undetermined(self, repo, monkeypatch):
+        async def boom(*a, **k):
+            raise asyncio.TimeoutError()
+
+        monkeypatch.setattr(file_ops, "select_blobs", boom)
+        assert _explain("app.py").outcome == UNDETERMINED
+
+    def test_unreadable_snapshot_is_not_reported_as_a_missing_path(self, repo, monkeypatch):
+        real = explain_mod._git
+
+        async def broken_ls_tree(*args):
+            if args[0] == "ls-tree":
+                return 128, ""
+            return await real(*args)
+
+        monkeypatch.setattr(explain_mod, "_git", broken_ls_tree)
+        e = _explain("app.py")
+        assert e.outcome == UNDETERMINED
+        assert "could not read" in e.rule and "not in this snapshot" not in e.rule
+
+    def test_no_decision_from_selection_is_undetermined_not_omitted(self, repo, monkeypatch):
+        async def nothing(*a, **k):
+            return [], []
+
+        monkeypatch.setattr(file_ops, "select_blobs", nothing)
+        e = _explain("app.py")
+        assert (e.outcome, e.layer) == (UNDETERMINED, "selection")
+
+    def test_timed_out_git_is_killed_and_reaped(self, repo, monkeypatch):
+        """A git call that outlives its timeout must not be left running."""
+        import sys
+
+        procs = []
+
+        async def slow_git(*args, **kwargs):
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, "-c", "import time; time.sleep(60)", **kwargs
+            )
+            procs.append(proc)
+            return proc
+
+        monkeypatch.setattr(explain_mod, "spawn_git", slow_git)
+        monkeypatch.setattr(explain_mod, "ASYNC_SUBPROCESS_TIMEOUT", 0.2)
+
+        async def run():
+            e = await explain_path("app.py")
+            return e, procs[0].returncode
+
+        e, returncode = asyncio.run(run())
+        assert e.outcome == UNDETERMINED and "TimeoutError" in e.rule
+        assert returncode is not None, "timed-out git process was left running"
+
+    def test_directory_with_trailing_slash(self, repo):
+        e = _explain("gen/")
+        assert e.outcome == UNDETERMINED and "tree" in e.rule
+
+    @pytest.mark.parametrize("spelling", ["./app.py", "gen/../app.py", "app.py"])
+    def test_path_spellings_are_normalized(self, repo, spelling):
+        e = _explain(spelling)
+        assert (e.outcome, e.path) == (REVIEWED, "app.py")
+
+    @pytest.mark.parametrize("bad", ["", ".", "..", "../outside.py", "/etc/passwd"])
+    def test_paths_outside_the_repository_are_undetermined(self, repo, bad):
+        e = _explain(bad)
+        assert e.outcome == UNDETERMINED and "inside the repository" in e.rule
+
+    def test_kill_tolerates_a_process_that_already_exited(self, repo, monkeypatch):
+        class Gone:
+            returncode = None
+
+            async def communicate(self):
+                raise asyncio.TimeoutError()
+
+            def kill(self):
+                raise ProcessLookupError()
+
+            async def wait(self):
+                return 0
+
+        async def spawn(*a, **k):
+            return Gone()
+
+        monkeypatch.setattr(explain_mod, "spawn_git", spawn)
+        e = _explain("app.py")
+        assert e.outcome == UNDETERMINED and "TimeoutError" in e.rule
+
+    def test_control_characters_are_escaped_in_output(self, repo):
         (repo / ".llmignore").write_text("ev\x1b[2Jil*\n")
         (repo / "ev\x1b[2Jil.txt").write_text("x\n")
         _git(repo, "add", "-A", "-f")
