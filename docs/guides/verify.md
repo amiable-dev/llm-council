@@ -206,6 +206,24 @@ credential files (`.env*`, `*.pem`, `id_rsa*`, `.npmrc`, `.aws/credentials`,
 explicitly. Inspect it with `llm-council ignore --print-defaults`, or ask why a
 given path is or isn't reviewed with `llm-council ignore --explain <path>`.
 
+```console
+$ llm-council ignore --explain build/out.txt
+build/out.txt: OMITTED
+  layer: Q3b ignore file
+  rule:  .llmignore: build/
+  mode:  content   snapshot: 4f1c2a9be0d3
+```
+
+`--explain` runs the same selection code as `verify` on that one path, against
+the committed snapshot (`HEAD`, or `--sha <commit>`), and makes no model call.
+The path is relative to the repository root. It names the layer that decided
+and the rule: the ignore file and pattern, the `.gitattributes` attribute, the
+size limit, or git's binary detection. The outcome is `REVIEWED`, `OMITTED`,
+`DENIED` (the secret boundary) or `UNDETERMINED` (exit code 2): the path is not
+in the snapshot, the commit does not exist, or you are not inside a repository.
+An uncommitted file or an uncommitted edit to an ignore file is not seen, exactly
+as in a real run.
+
 **File classification** — `LLM_COUNCIL_FILE_SELECTION`:
 
 - `content` (**default**) — git's own text detection (a blob is text iff its

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`llm-council ignore --explain <path>` now says which layer and rule decided, and accepts `--sha` (#554).** It used to describe allowlist mode and, for content mode (the default), say only that the answer depended on several layers. It now runs the same selection code as `verify` on that one path against the committed snapshot and reports the outcome, the layer, and the rule: the ignore file and the pattern that matched, the `.gitattributes` attribute, the size limit, or git's binary detection. `--sha <commit>` picks the snapshot (default `HEAD`). **Behaviour change:** the path must exist in the snapshot. A path that does not, an unknown commit, or a run outside a repository reports `UNDETERMINED` and exits with code 2; the secret and garbage layers are still answered anywhere.
+
 ### Changed
 - **The environment variable reference now starts with common configurations, and the deployment guides link to it (#255).** `docs/reference/environment-variables.md` gains copy-ready examples for a hosted server, private webhook receivers, choosing models, timeouts, budgets, metrics and offline use. The Railway, Render and deployment overview pages now point to it. Documentation only.
 
