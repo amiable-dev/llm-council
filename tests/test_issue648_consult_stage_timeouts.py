@@ -472,16 +472,16 @@ class TestUnitsContractAtEveryCaller:
 
         with (
             patch(
-                "llm_council.council.stage1_collect_responses", new_callable=AsyncMock
+                "llm_council.council_full.stage1_collect_responses", new_callable=AsyncMock
             ) as mock_stage1,
             patch(
-                "llm_council.council.stage1_5_normalize_styles", new_callable=AsyncMock
+                "llm_council.council_full.stage1_5_normalize_styles", new_callable=AsyncMock
             ) as mock_stage1_5,
             patch(
-                "llm_council.council.stage2_collect_rankings", new_callable=AsyncMock
+                "llm_council.council_full.stage2_collect_rankings", new_callable=AsyncMock
             ) as mock_stage2,
             patch(
-                "llm_council.council.stage3_synthesize_final", new_callable=AsyncMock
+                "llm_council.council_full.stage3_synthesize_final", new_callable=AsyncMock
             ) as mock_stage3,
         ):
             stage1_results = [{"model": m, "response": "r"} for m in models]
@@ -504,16 +504,16 @@ class TestUnitsContractAtEveryCaller:
 
         with (
             patch(
-                "llm_council.council.stage1_collect_responses", new_callable=AsyncMock
+                "llm_council.council_full.stage1_collect_responses", new_callable=AsyncMock
             ) as mock_stage1,
             patch(
-                "llm_council.council.stage1_5_normalize_styles", new_callable=AsyncMock
+                "llm_council.council_full.stage1_5_normalize_styles", new_callable=AsyncMock
             ) as mock_stage1_5,
             patch(
-                "llm_council.council.stage2_collect_rankings", new_callable=AsyncMock
+                "llm_council.council_full.stage2_collect_rankings", new_callable=AsyncMock
             ) as mock_stage2,
             patch(
-                "llm_council.council.stage3_synthesize_final", new_callable=AsyncMock
+                "llm_council.council_full.stage3_synthesize_final", new_callable=AsyncMock
             ) as mock_stage3,
         ):
             stage1_results = [{"model": m, "response": "r"} for m in models]

@@ -1,80 +1,89 @@
 """The tier-agnostic council orchestrator (#720 split from council.py).
 
-``run_full_council`` moved here so both orchestrator files fit a council review.
-``council`` re-exports it and stays the import and patch surface: every stage
-function, helper and config getter this code calls is looked up on
-``llm_council.council`` each time it runs (``_late``), so
-``patch("llm_council.council.stage2_collect_rankings", ...)`` still bites.
+``run_full_council`` runs all three stages with no tier contract, no triage and
+no partial-result fallback, and adds the response cache, bias audit and quality
+metrics. ``council`` re-exports it for existing callers.
 
-The move is verbatim except one line: a ``logging.getLogger(__name__)`` call now
-names ``"llm_council.council"``, so the log record keeps its logger name.
+Imports are one-way: this module imports the stage functions and helpers it
+calls and never imports ``council``. To replace one of them in a test, patch it
+here (``llm_council.council_full.<name>``), where it is used.
 """
 
 import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
+from llm_council.bias_audit import (
+    derive_position_mapping,
+    extract_scores_from_stage2,
+    run_bias_audit,
+)
+from llm_council.cache import (
+    get_cache_key,
+    get_cached_response,
+    save_to_cache,
+)
+from llm_council.council_config import (
+    _get_cache_enabled,
+    _get_chairman_model,
+    _get_council_models,
+    _get_exclude_self_votes,
+    _get_max_reviewers,
+    _get_style_normalization,
+    _get_synthesis_mode,
+)
+from llm_council.council_rankings import (
+    calculate_aggregate_rankings,
+    parsed_ranking_of,
+    rankings_to_position_tuples,
+)
+from llm_council.council_stages import (
+    stage1_5_normalize_styles,
+    stage1_collect_responses,
+    stage2_collect_rankings,
+    stage3_synthesize_final,
+)
+from llm_council.council_usage import (
+    _build_usage_summary,
+    persist_council_performance,
+    resolve_stage_timeout,
+)
+from llm_council.dissent import (
+    extract_dissent_from_stage2,
+)
+from llm_council.graduated_depth import (
+    evaluate_and_log_shadow_depth,
+)
+from llm_council.observability.external_spend import (
+    emit_external_spend,
+)
+from llm_council.observability.usage_metrics import (
+    emit_usage_metrics,
+)
+from llm_council.quality import (
+    calculate_quality_metrics,
+    should_include_quality_metrics,
+)
+from llm_council.safety_gate import (
+    check_response_safety,
+)
+from llm_council.telemetry import (
+    get_telemetry,
+)
+from llm_council.unified_config import (
+    get_config,
+)
+from llm_council.verdict import (
+    detect_deadlock,
+)
 from llm_council.verdict import VerdictType
 from llm_council.webhooks import WebhookConfig
 from llm_council.webhooks.run_session import deliver_council_webhooks
 
 # Same logger as before the move, so log filters and captures keep matching.
 logger = logging.getLogger("llm_council.council")
-
-
-def _late(name: str) -> Callable[..., Any]:
-    """Resolve ``name`` on ``llm_council.council`` each time it is called.
-
-    Tests and callers patch the stage functions and helpers on ``council``, the
-    module this code used to live in, so those names are looked up there at call
-    time, never bound at import. A patch on this module's own attribute also
-    works: it replaces the forwarder.
-    """
-
-    def forward(*args: Any, **kwargs: Any) -> Any:
-        from llm_council import council
-
-        return getattr(council, name)(*args, **kwargs)
-
-    forward.__name__ = name
-    return forward
-
-
-_build_usage_summary = _late("_build_usage_summary")
-_get_cache_enabled = _late("_get_cache_enabled")
-_get_chairman_model = _late("_get_chairman_model")
-_get_council_models = _late("_get_council_models")
-_get_exclude_self_votes = _late("_get_exclude_self_votes")
-_get_max_reviewers = _late("_get_max_reviewers")
-_get_style_normalization = _late("_get_style_normalization")
-_get_synthesis_mode = _late("_get_synthesis_mode")
-calculate_aggregate_rankings = _late("calculate_aggregate_rankings")
-calculate_quality_metrics = _late("calculate_quality_metrics")
-check_response_safety = _late("check_response_safety")
-derive_position_mapping = _late("derive_position_mapping")
-detect_deadlock = _late("detect_deadlock")
-emit_external_spend = _late("emit_external_spend")
-emit_usage_metrics = _late("emit_usage_metrics")
-evaluate_and_log_shadow_depth = _late("evaluate_and_log_shadow_depth")
-extract_dissent_from_stage2 = _late("extract_dissent_from_stage2")
-extract_scores_from_stage2 = _late("extract_scores_from_stage2")
-get_cache_key = _late("get_cache_key")
-get_cached_response = _late("get_cached_response")
-get_config = _late("get_config")
-get_telemetry = _late("get_telemetry")
-parsed_ranking_of = _late("parsed_ranking_of")
-persist_council_performance = _late("persist_council_performance")
-rankings_to_position_tuples = _late("rankings_to_position_tuples")
-resolve_stage_timeout = _late("resolve_stage_timeout")
-run_bias_audit = _late("run_bias_audit")
-save_to_cache = _late("save_to_cache")
-should_include_quality_metrics = _late("should_include_quality_metrics")
-stage1_5_normalize_styles = _late("stage1_5_normalize_styles")
-stage1_collect_responses = _late("stage1_collect_responses")
-stage2_collect_rankings = _late("stage2_collect_rankings")
-stage3_synthesize_final = _late("stage3_synthesize_final")
 
 
 @deliver_council_webhooks
