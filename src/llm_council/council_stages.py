@@ -1,13 +1,12 @@
-"""Council stage functions (ADR-046 P0 split from council.py, #408).
+"""Council stage 1 and its variants (#408, #720).
 
-Verbatim moves of the 3-stage deliberation functions. The orchestrators
-(run_council_with_fallback, run_full_council) remain in council.py and import
-these names, so existing test patches on ``llm_council.council.<stage_fn>``
-keep intercepting the orchestrators' lookups unchanged.
+Stage 1 collection, stage 1.5 style normalization and the quick-synthesis
+fallback. Stage 2 and stage 3 live in ``council_stage2`` / ``council_stage3``
+and are re-exported here for existing callers.
 
-Config helpers are looked up through the council module at call time (never at
-import time) so ``llm_council.council`` patched-attribute semantics —
-``patch("llm_council.council.CHAIRMAN_MODEL", ...)`` — keep working.
+Config getters come from ``council_config``; this module never imports
+``council``. To replace a gateway call in a test, patch it in the module that
+uses it: here for stage 1, ``council_stage2`` / ``council_stage3`` otherwise.
 """
 
 import asyncio
@@ -61,10 +60,8 @@ from llm_council.council_rankings import parse_ranking_from_text
 
 logger = logging.getLogger(__name__)
 
-# #720: stage 2 and stage 3 live in their own modules so each file fits a council
-# review. They are re-exported here because this module is the import and patch
-# surface; the moved code resolves the gateway calls and config helpers through
-# this module at call time (see ``_late`` in either file).
+# #720: stage 2 and stage 3 live in their own modules and are re-exported here
+# for existing callers. Neither imports this module.
 from llm_council.council_stage2 import (  # noqa: E402,F401
     _RUBRIC_DIMENSIONS,
     _render_rubric_criteria,
@@ -78,53 +75,15 @@ from llm_council.council_stage3 import (  # noqa: E402,F401
 )
 
 
-def _get_chairman_model():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_chairman_model()
-
-
-def _get_chairman_disabled():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_chairman_disabled()
-
-
-def _get_council_models():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_council_models()
-
-
-def _get_max_reviewers():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_max_reviewers()
-
-
-def _get_normalizer_model():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_normalizer_model()
-
-
-def _get_style_normalization():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_style_normalization()
-
-
-def _get_synthesis_mode():
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_synthesis_mode()
+from llm_council.council_config import (  # noqa: E402
+    _get_chairman_disabled,
+    _get_chairman_model,
+    _get_council_models,
+    _get_max_reviewers,
+    _get_normalizer_model,
+    _get_style_normalization,
+    _get_synthesis_mode,
+)
 
 
 async def stage1_collect_responses(user_query: str) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:

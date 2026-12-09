@@ -339,7 +339,7 @@ class TestReasoningConsultRegression:
             patch(
                 "llm_council.council.stage2_collect_rankings", new_callable=AsyncMock
             ) as mock_stage2,
-            patch("llm_council.council_stages.query_model_with_status", side_effect=fake_chairman),
+            patch("llm_council.council_stage3.query_model_with_status", side_effect=fake_chairman),
         ):
             stage1_results, usage, statuses = _stage1_stub(models)
             mock_stage1.return_value = (stage1_results, usage, statuses)

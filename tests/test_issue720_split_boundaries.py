@@ -23,6 +23,11 @@ ONE_WAY = {
     "config_models.py": {"unified_config"},
     "council_config.py": {"council", "council_full", "council_stages"},
     "council_full.py": {"council"},
+    "council_rankings.py": {"council", "council_full", "council_stages"},
+    "council_stage2.py": {"council", "council_full", "council_stages"},
+    "council_stage3.py": {"council", "council_full", "council_stages"},
+    "council_stages.py": {"council", "council_full"},
+    "webhooks/run_session.py": {"council", "council_full"},
 }
 
 

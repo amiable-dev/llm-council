@@ -144,7 +144,7 @@ class TestTheSynthesisCallUsesIt:
         stage1 = ([{"model": "m/a", "response": "a"}, {"model": "m/b", "response": "b"}], {}, {})
         with (
             patch(
-                "llm_council.council_stages.query_model_with_status", side_effect=chairman_call
+                "llm_council.council_stage3.query_model_with_status", side_effect=chairman_call
             ),
             patch(
                 "llm_council.council.stage1_collect_responses_with_status",
@@ -182,7 +182,7 @@ class TestTheSynthesisCallUsesIt:
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
         with (
             patch(
-                "llm_council.council_stages.query_model_with_status", side_effect=chairman_call
+                "llm_council.council_stage3.query_model_with_status", side_effect=chairman_call
             ),
             patch(f"{pipe}.stage1_collect_responses_with_status") as s1,
             patch(f"{pipe}.stage2_collect_rankings", return_value=([], {}, {})),

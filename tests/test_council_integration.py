@@ -64,7 +64,7 @@ async def test_integration_persistence_enabled(temp_bias_store):
         mock_query_all.return_value = mock_stage1_responses
 
         with patch(
-            "llm_council.council_stages.query_models_parallel", new_callable=AsyncMock
+            "llm_council.council_stage2.query_models_parallel", new_callable=AsyncMock
         ) as mock_query_parallel:
             # Stage 2 uses query_models_parallel
             # It returns a dict {model: response_dict}
@@ -153,7 +153,7 @@ async def test_integration_persistence_disabled(temp_bias_store):
     ) as mock_query_all:
         mock_query_all.return_value = mock_stage1_responses
         with patch(
-            "llm_council.council_stages.query_models_parallel", new_callable=AsyncMock
+            "llm_council.council_stage2.query_models_parallel", new_callable=AsyncMock
         ) as mock_query_parallel:
             mock_query_parallel.return_value = {
                 "model1": {

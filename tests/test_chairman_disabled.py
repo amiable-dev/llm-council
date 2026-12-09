@@ -9,6 +9,7 @@ separately in tests/test_unclear_reason.py::TestChairmanDisabledVerdict.
 import pytest
 
 from llm_council import council_stages as council_mod
+from llm_council import council_stage3  # patch where used (#720)
 
 
 def _stage1():
@@ -28,11 +29,11 @@ def _agg(top_model="model-b"):
 class TestStage3ChairmanDisabled:
     @pytest.mark.asyncio
     async def test_returns_top_ranked_response_without_llm_call(self, monkeypatch):
-        monkeypatch.setattr(council_mod, "_get_chairman_disabled", lambda: True)
+        monkeypatch.setattr(council_stage3, "_get_chairman_disabled", lambda: True)
         # Any call to query_model_with_status would mean synthesis wasn't
         # actually skipped — fail loudly instead of silently succeeding.
         monkeypatch.setattr(
-            council_mod,
+            council_stage3,
             "query_model_with_status",
             lambda *a, **kw: (_ for _ in ()).throw(
                 AssertionError("chairman_disabled must not call the model")
@@ -54,7 +55,7 @@ class TestStage3ChairmanDisabled:
         # aggregate_rankings names a model that isn't in stage1_results —
         # must not raise or return "No response available" when a real
         # response is available.
-        monkeypatch.setattr(council_mod, "_get_chairman_disabled", lambda: True)
+        monkeypatch.setattr(council_stage3, "_get_chairman_disabled", lambda: True)
 
         result, _, verdict = await council_mod.stage3_synthesize_final(
             "q", _stage1(), [], aggregate_rankings=_agg(top_model="model-not-in-stage1")
@@ -66,7 +67,7 @@ class TestStage3ChairmanDisabled:
 
     @pytest.mark.asyncio
     async def test_falls_back_to_first_stage1_result_when_no_rankings(self, monkeypatch):
-        monkeypatch.setattr(council_mod, "_get_chairman_disabled", lambda: True)
+        monkeypatch.setattr(council_stage3, "_get_chairman_disabled", lambda: True)
 
         result, _, verdict = await council_mod.stage3_synthesize_final(
             "q", _stage1(), [], aggregate_rankings=None
@@ -77,7 +78,7 @@ class TestStage3ChairmanDisabled:
 
     @pytest.mark.asyncio
     async def test_no_response_available_when_nothing_to_return(self, monkeypatch):
-        monkeypatch.setattr(council_mod, "_get_chairman_disabled", lambda: True)
+        monkeypatch.setattr(council_stage3, "_get_chairman_disabled", lambda: True)
 
         result, _, verdict = await council_mod.stage3_synthesize_final(
             "q", [], [], aggregate_rankings=None

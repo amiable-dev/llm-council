@@ -23,20 +23,8 @@ TESTS = REPO / "tests"
 PKG = "llm_council"
 
 #: Patches that predate this check: (test file, "module.name"). A debt list:
-#: entries may be removed, never added. These work only because
-#: ``council_stage2/3`` call back into the patched module to find the name (a
-#: ``_late`` forwarder), a circular dependency the #720 follow-up removes.
-_STAGES = "llm_council.council_stages"
-GRANDFATHERED: Set[Tuple[str, str]] = {
-    ("tests/test_adr040_timeout_guardrails.py", f"{_STAGES}.query_model_with_status"),
-    ("tests/test_chairman_disabled.py", f"{_STAGES}.query_model_with_status"),
-    ("tests/test_issue648_consult_stage_timeouts.py", f"{_STAGES}.query_model_with_status"),
-    ("tests/test_issue725_per_tier_chairman.py", f"{_STAGES}.query_model_with_status"),
-    ("tests/test_rubric.py", f"{_STAGES}.get_config"),
-    ("tests/test_stage3_error_surfacing.py", f"{_STAGES}.query_model_with_status"),
-    ("tests/test_synthesis_streaming.py", f"{_STAGES}.query_model_stream_with_status"),
-    ("tests/test_synthesis_streaming.py", f"{_STAGES}.query_model_with_status"),
-}
+#: entries may be removed, never added. Empty since the #720 follow-ups.
+GRANDFATHERED: Set[Tuple[str, str]] = set()
 
 _PATCHERS = {"patch", "setattr", "delattr", "object"}
 

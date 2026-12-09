@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from llm_council.webhooks.types import WebhookEventType
+from llm_council import council_stage3  # patch where used (#720)
 
 
 class TestEventVocabulary:
@@ -75,8 +76,8 @@ class TestStage3Equality:
                 await on_delta(c)
             return {"status": "ok", "content": text, "latency_ms": 7, "usage": {"total_tokens": 9}}
 
-        monkeypatch.setattr(council_stages, "query_model_with_status", fake_status)
-        monkeypatch.setattr(council_stages, "query_model_stream_with_status", fake_stream)
+        monkeypatch.setattr(council_stage3, "query_model_with_status", fake_status)
+        monkeypatch.setattr(council_stage3, "query_model_stream_with_status", fake_stream)
 
         s1, s2 = self._inputs()
         plain = await council_stages.stage3_synthesize_final("q", s1, s2)
@@ -101,9 +102,9 @@ class TestStage3Equality:
         async def broken_stream(model, messages, on_delta=None, **kw):
             raise RuntimeError("stream transport died")
 
-        monkeypatch.setattr(council_stages, "query_model_with_status", fake_status)
+        monkeypatch.setattr(council_stage3, "query_model_with_status", fake_status)
         monkeypatch.setattr(
-            council_stages, "query_model_stream_with_status", broken_stream
+            council_stage3, "query_model_stream_with_status", broken_stream
         )
         s1, s2 = self._inputs()
         result, usage, verdict = await council_stages.stage3_synthesize_final(
@@ -119,9 +120,9 @@ class TestStage3Equality:
             raise asyncio.CancelledError()
 
         fallback = AsyncMock()
-        monkeypatch.setattr(council_stages, "query_model_with_status", fallback)
+        monkeypatch.setattr(council_stage3, "query_model_with_status", fallback)
         monkeypatch.setattr(
-            council_stages, "query_model_stream_with_status", cancelled_stream
+            council_stage3, "query_model_stream_with_status", cancelled_stream
         )
         s1, s2 = self._inputs()
         with pytest.raises(asyncio.CancelledError):

@@ -16,6 +16,7 @@ from llm_council.rubric import (
     validate_weights,
     InvalidWeightsError,
 )
+from llm_council import council_stage2  # patch where used (#720)
 
 
 class TestRubricScore:
@@ -948,10 +949,10 @@ class TestRubricOrderIntegration:
             }
 
         with (
-            patch.object(council_stages, "get_config", return_value=self._config(randomize=randomize)),
-            patch.object(council_stages, "query_model", side_effect=fake_query),
+            patch.object(council_stage2, "get_config", return_value=self._config(randomize=randomize)),
+            patch.object(council_stage2, "query_model", side_effect=fake_query),
             patch.object(
-                council_stages,
+                council_stage2,
                 "query_models_parallel",
                 side_effect=fake_query_parallel,
             ),
@@ -1062,10 +1063,10 @@ class TestRubricOrderIntegration:
 
         with (
             patch.object(
-                council_stages, "get_config", return_value=self._config(randomize=False)
+                council_stage2, "get_config", return_value=self._config(randomize=False)
             ),
             patch.object(
-                council_stages, "query_models_parallel", side_effect=fake_query_parallel
+                council_stage2, "query_models_parallel", side_effect=fake_query_parallel
             ),
         ):
             await council_stages.stage2_collect_rankings(
@@ -1175,9 +1176,9 @@ Now provide your evaluation and ranking:'''
         orders = set()
         with (
             patch.object(
-                council_stages, "get_config", return_value=self._config(randomize=True)
+                council_stage2, "get_config", return_value=self._config(randomize=True)
             ),
-            patch.object(council_stages, "query_model", side_effect=fake_query),
+            patch.object(council_stage2, "query_model", side_effect=fake_query),
         ):
             for _ in range(25):
                 await council_stages.stage2_collect_rankings(

@@ -11,6 +11,7 @@ from llm_council.early_consensus import (
     estimate_reviewers_cost,
     unassailable_leader,
 )
+from llm_council import council_stage2  # patch where used (#720)
 
 
 class TestFlag:
@@ -112,7 +113,7 @@ async def test_active_mode_cancels_unneeded_reviewers(monkeypatch):
     delays = {f"r{i}": 0.01 * i for i in range(1, 5)}
     delays["r5"] = 30.0  # would dominate wall-clock if not cancelled
     calls, cancelled = [], []
-    monkeypatch.setattr(council_mod, "query_model", _mock_query_model(delays, calls, cancelled))
+    monkeypatch.setattr(council_stage2, "query_model", _mock_query_model(delays, calls, cancelled))
 
     before = len(getattr(layer_contracts, "_layer_events", []))
     results, label_to_model, usage = await asyncio.wait_for(
@@ -149,7 +150,7 @@ async def test_shadow_mode_runs_everything_and_emits_nothing(monkeypatch):
     reviewers = [f"r{i}" for i in range(1, 6)]
     calls, cancelled = [], []
     monkeypatch.setattr(
-        council_mod, "query_model", _mock_query_model({}, calls, cancelled)
+        council_stage2, "query_model", _mock_query_model({}, calls, cancelled)
     )
 
     async def _noop_progress(done, total, msg):

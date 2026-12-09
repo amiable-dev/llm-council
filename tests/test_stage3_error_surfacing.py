@@ -10,6 +10,7 @@ error detail on failure.
 import pytest
 
 from llm_council import council_stages as council_mod
+from llm_council import council_stage3  # patch where used (#720)
 
 
 def _failure_status(status="auth_error", error="Payment required (402): insufficient credits"):
@@ -47,7 +48,7 @@ def _agg():
 
 @pytest.mark.asyncio
 async def test_failure_surfaces_status_and_detail(monkeypatch):
-    monkeypatch.setattr(council_mod, "query_model_with_status", _failure_status())
+    monkeypatch.setattr(council_stage3, "query_model_with_status", _failure_status())
     result, usage, verdict = await council_mod.stage3_synthesize_final(
         "q", _stage1(), _stage2(), _agg()
     )
@@ -65,7 +66,7 @@ async def test_failure_surfaces_status_and_detail(monkeypatch):
 @pytest.mark.asyncio
 async def test_timeout_failure_names_timeout(monkeypatch):
     monkeypatch.setattr(
-        council_mod,
+        council_stage3,
         "query_model_with_status",
         _failure_status(status="timeout", error="Timeout after 90.0s"),
     )
@@ -79,7 +80,7 @@ async def test_timeout_failure_names_timeout(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_success_path_unchanged(monkeypatch):
-    monkeypatch.setattr(council_mod, "query_model_with_status", _ok_status())
+    monkeypatch.setattr(council_stage3, "query_model_with_status", _ok_status())
     result, usage, verdict = await council_mod.stage3_synthesize_final(
         "q", _stage1(), _stage2(), _agg()
     )
@@ -183,7 +184,7 @@ class TestErrorDetailIsNeverEmpty:
             # What the pre-fix openrouter handler returned for `IndexError()`.
             return {"status": "error", "error": "", "latency_ms": 6944}
 
-        monkeypatch.setattr(council_mod, "query_model_with_status", message_less_failure)
+        monkeypatch.setattr(council_stage3, "query_model_with_status", message_less_failure)
         result, _usage, _ = await council_mod.stage3_synthesize_final(
             "q", _stage1(), _stage2(), _agg()
         )
