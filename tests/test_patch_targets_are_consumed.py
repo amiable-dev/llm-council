@@ -22,10 +22,14 @@ SRC = REPO / "src"
 TESTS = REPO / "tests"
 PKG = "llm_council"
 
-#: Patches that predate this check: (test file, "module.name"). Each one works
-#: only because the code that uses the name calls back into the patched module
-#: to find it (a ``_late`` forwarder), which is a circular dependency the #720
-#: follow-up work removes. A debt list: entries may be removed, never added.
+#: Patches that predate this check: (test file, "module.name"). A debt list:
+#: entries may be removed, never added. Two kinds:
+#:  - ``council_stages``: these work only because ``council_stage2/3`` call back
+#:    into the patched module to find the name (a ``_late`` forwarder), a
+#:    circular dependency the #720 follow-up removes.
+#:  - ``verification.api``: nothing calls back. ``pipeline.py`` and ``prompt.py``
+#:    import these names from ``file_ops`` directly, so these patches look like
+#:    they reach no code. To be checked and re-pointed with the ``file_ops`` split.
 _STAGES = "llm_council.council_stages"
 _VERIFY_API = "llm_council.verification.api"
 _TRUNCATION = "tests/unit/verification/test_tier_aware_file_truncation.py"
