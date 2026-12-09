@@ -3,6 +3,8 @@
 What counts as a secret, as garbage, as text; which ignore files are honoured;
 and the ``SelectedBlob`` / ``Omission`` values selection produces. Nothing here
 runs git, reads a file or keeps state, so every rule can be tested directly.
+The two mode switches (``file_selection_mode``, ``review_svg_enabled``) read an
+environment variable.
 
 Split from ``file_ops.py`` (#720), which re-exports these names for callers.
 """

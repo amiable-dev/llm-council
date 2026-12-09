@@ -1,9 +1,10 @@
-"""Every git command verify runs against the repository (ADR-034/053).
+"""The git commands file selection and fetching run against the repository (ADR-034/053).
 
 Repository root, object types, tree listings, blob sizes, text detection,
 attributes, ignore files, diffs and file contents at a commit, with the shared
-concurrency limit and timeouts. All of it goes through ``git_exec.spawn_git``;
-no other verify module starts a process.
+concurrency limit and timeouts. All of it goes through ``git_exec.spawn_git``.
+(``explain.py`` runs two read-only git commands of its own, also through
+``spawn_git``.)
 
 This module owns the git state tests reset or replace (``_cached_git_root``,
 the semaphore, ``ASYNC_SUBPROCESS_TIMEOUT``, ``GIT_ARGV_BATCH_SIZE``): patch

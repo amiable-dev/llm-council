@@ -55,12 +55,12 @@ class TestFetchFileAtCommitAcceptsTierAwareLimit:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -111,12 +111,12 @@ class TestFetchFileAtCommitAcceptsTierAwareLimit:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
