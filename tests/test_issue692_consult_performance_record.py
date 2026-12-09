@@ -34,7 +34,11 @@ import pathlib
 import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-COUNCIL_SRC = REPO_ROOT / "src/llm_council/council.py"
+# #720: run_full_council lives in council_full.py; scan both orchestrator files.
+COUNCIL_SRCS = (
+    REPO_ROOT / "src/llm_council/council.py",
+    REPO_ROOT / "src/llm_council/council_full.py",
+)
 
 
 def _read_records(store: pathlib.Path):
@@ -243,7 +247,7 @@ class TestBothOrchestratorsPersist:
         "orchestrator", ["run_council_with_fallback", "run_full_council"]
     )
     def test_the_orchestrator_calls_the_persist_helper(self, orchestrator):
-        tree = ast.parse(COUNCIL_SRC.read_text())
+        tree = ast.parse("\n".join(p.read_text() for p in COUNCIL_SRCS))
         fn = next(
             (
                 n

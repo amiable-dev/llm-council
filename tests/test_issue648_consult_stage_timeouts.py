@@ -574,7 +574,14 @@ class TestNoStageCallSiteRelaxesToTheDefault:
 
         import llm_council.council as council_module
 
-        tree = ast.parse(Path(council_module.__file__).read_text())
+        # #720: run_full_council lives in council_full.py; scan both files, and
+        # require call sites in each so neither scan can pass on nothing.
+        import llm_council.council_full as council_full_module
+
+        sources = [Path(m.__file__).read_text() for m in (council_module, council_full_module)]
+        for source in sources:
+            assert f"{func}(" in source, f"no {func} call in one orchestrator file"
+        tree = ast.parse("\n".join(sources))
         def _names(node):
             """The stage function's name, however the call spells it.
 
