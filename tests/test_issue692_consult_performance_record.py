@@ -308,12 +308,12 @@ class TestEndToEndAConsultLeavesARecord:
                 for m in model_list
             }
 
+        # Each stage reads the name in its own module (#720), so the same fake
+        # is installed in both: stage 1 in council_stages, stage 2 in council_stage2.
+        parallel = AsyncMock(side_effect=_answers)
         with (
-            patch(
-                "llm_council.council_stages.query_models_parallel",
-                new_callable=AsyncMock,
-                side_effect=_answers,
-            ),
+            patch("llm_council.council_stages.query_models_parallel", parallel),
+            patch("llm_council.council_stage2.query_models_parallel", parallel),
             patch(
                 "llm_council.council_stages.query_model",
                 new_callable=AsyncMock,
@@ -332,6 +332,7 @@ class TestEndToEndAConsultLeavesARecord:
 
             await run_full_council("what is 2+2?", bypass_cache=True)
 
+        assert parallel.await_count == 2, "stage 1 and stage 2 must both use the fake"
         rows = _read_records(integration.resolve_store_path())
         assert rows, "a completed consult wrote no performance record at all"
         by_model = {r["model_id"]: r for r in rows}
