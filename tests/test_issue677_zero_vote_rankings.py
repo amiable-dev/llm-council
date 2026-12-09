@@ -153,7 +153,8 @@ class TestQualityMetricsCannotFailARun:
     telemetry path with no guard at either end."""
 
     def _quality_block(self):
-        src = (REPO_ROOT / "src/llm_council/council.py").read_text()
+        # #720: run_full_council lives in council_full.py.
+        src = (REPO_ROOT / "src/llm_council/council_full.py").read_text()
         tree = ast.parse(src)
         for fn in ast.walk(tree):
             if isinstance(fn, ast.FunctionDef | ast.AsyncFunctionDef) and (
@@ -191,7 +192,8 @@ class TestQualityMetricsCannotFailARun:
         )
 
     def test_call_site_uses_the_shared_helper_not_the_buggy_coalesce(self):
-        src = (REPO_ROOT / "src/llm_council/council.py").read_text()
+        # #720: run_full_council lives in council_full.py.
+        src = (REPO_ROOT / "src/llm_council/council_full.py").read_text()
         assert 'r.get("average_position", r.get("borda_score"' not in src, (
             "the .get(...) coalesce returns a stored None; use "
             "rankings_to_position_tuples instead"

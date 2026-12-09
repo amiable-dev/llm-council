@@ -472,16 +472,16 @@ class TestUnitsContractAtEveryCaller:
 
         with (
             patch(
-                "llm_council.council.stage1_collect_responses", new_callable=AsyncMock
+                "llm_council.council_full.stage1_collect_responses", new_callable=AsyncMock
             ) as mock_stage1,
             patch(
-                "llm_council.council.stage1_5_normalize_styles", new_callable=AsyncMock
+                "llm_council.council_full.stage1_5_normalize_styles", new_callable=AsyncMock
             ) as mock_stage1_5,
             patch(
-                "llm_council.council.stage2_collect_rankings", new_callable=AsyncMock
+                "llm_council.council_full.stage2_collect_rankings", new_callable=AsyncMock
             ) as mock_stage2,
             patch(
-                "llm_council.council.stage3_synthesize_final", new_callable=AsyncMock
+                "llm_council.council_full.stage3_synthesize_final", new_callable=AsyncMock
             ) as mock_stage3,
         ):
             stage1_results = [{"model": m, "response": "r"} for m in models]
@@ -504,16 +504,16 @@ class TestUnitsContractAtEveryCaller:
 
         with (
             patch(
-                "llm_council.council.stage1_collect_responses", new_callable=AsyncMock
+                "llm_council.council_full.stage1_collect_responses", new_callable=AsyncMock
             ) as mock_stage1,
             patch(
-                "llm_council.council.stage1_5_normalize_styles", new_callable=AsyncMock
+                "llm_council.council_full.stage1_5_normalize_styles", new_callable=AsyncMock
             ) as mock_stage1_5,
             patch(
-                "llm_council.council.stage2_collect_rankings", new_callable=AsyncMock
+                "llm_council.council_full.stage2_collect_rankings", new_callable=AsyncMock
             ) as mock_stage2,
             patch(
-                "llm_council.council.stage3_synthesize_final", new_callable=AsyncMock
+                "llm_council.council_full.stage3_synthesize_final", new_callable=AsyncMock
             ) as mock_stage3,
         ):
             stage1_results = [{"model": m, "response": "r"} for m in models]
@@ -574,7 +574,14 @@ class TestNoStageCallSiteRelaxesToTheDefault:
 
         import llm_council.council as council_module
 
-        tree = ast.parse(Path(council_module.__file__).read_text())
+        # #720: run_full_council lives in council_full.py; scan both files, and
+        # require call sites in each so neither scan can pass on nothing.
+        import llm_council.council_full as council_full_module
+
+        sources = [Path(m.__file__).read_text() for m in (council_module, council_full_module)]
+        for source in sources:
+            assert f"{func}(" in source, f"no {func} call in one orchestrator file"
+        tree = ast.parse("\n".join(sources))
         def _names(node):
             """The stage function's name, however the call spells it.
 

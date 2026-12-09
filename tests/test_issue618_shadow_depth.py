@@ -190,7 +190,10 @@ class TestOrchestratorWiring:
     """Both orchestrators must call the shadow hook (AST-pinned, cf. ADR-053)."""
 
     def test_both_orchestrators_call_the_hook(self):
-        src = pathlib.Path("src/llm_council/council.py").read_text()
+        src = "".join(
+            (pathlib.Path("src/llm_council") / name).read_text() + "\n"
+            for name in ("council.py", "council_full.py")  # #720 split
+        )
         tree = ast.parse(src)
         enclosing = set()
 

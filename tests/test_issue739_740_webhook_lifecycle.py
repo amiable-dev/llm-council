@@ -220,10 +220,13 @@ class TestWiredIntoTheRealOrchestrator:
         assert getattr(council.run_full_council, "__wrapped__", None) is not None
 
     async def test_real_orchestrator_emits_error_when_all_models_fail(self, recorder):
-        from llm_council import council
+        from llm_council import council, council_full
 
         usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
-        with patch.object(council, "stage1_collect_responses", AsyncMock(return_value=([], usage))):
+        # Patched where run_full_council reads it (#720).
+        with patch.object(
+            council_full, "stage1_collect_responses", AsyncMock(return_value=([], usage))
+        ):
             _, _, stage3, _ = await council.run_full_council(
                 "q", bypass_cache=True, webhook_config=WebhookConfig(url=URL, events=ALL)
             )
