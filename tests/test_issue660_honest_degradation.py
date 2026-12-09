@@ -279,8 +279,11 @@ class TestNoArbitraryPickCalledBest:
     """F3: the fallback picks the first survivor in dict order, not the best."""
 
     def test_source_module_does_not_call_an_arbitrary_pick_best(self):
-        tree = ast.parse(Path("src/llm_council/council_stages.py").read_text())
-        names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+        # #720 split the stage code across three files; scan all of them.
+        names = set()
+        for module in ("council_stages.py", "council_stage2.py", "council_stage3.py"):
+            tree = ast.parse(Path("src/llm_council", module).read_text())
+            names |= {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
         assert "best_response" not in names, (
             "the fallback selects list(successful.values())[0] — first by config "
             "order, with no quality signal (stage 2 never ran on this path). "

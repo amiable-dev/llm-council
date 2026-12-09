@@ -25,7 +25,6 @@ CEILINGS = {
     "unified_config.py": 68_651,
     "verification/file_ops.py": 52_134,
     "council.py": 54_253,
-    "council_stages.py": 51_417,
     "mcp_server.py": 46_083,
 }
 
