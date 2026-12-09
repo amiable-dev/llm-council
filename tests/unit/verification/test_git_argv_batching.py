@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from llm_council.verification import file_ops
+from llm_council.verification import git_queries  # patch where read (#720)
 
 
 def _paths(n: int) -> list:
@@ -30,7 +31,7 @@ def _argv_paths(call_args) -> list:
 class TestBlobSizesChunking:
     @pytest.mark.asyncio
     async def test_chunks_across_multiple_git_calls(self, monkeypatch):
-        monkeypatch.setattr(file_ops, "GIT_ARGV_BATCH_SIZE", 5)
+        monkeypatch.setattr(git_queries, "GIT_ARGV_BATCH_SIZE", 5)
         paths = _paths(12)  # 3 chunks of 5, 5, 2 at batch size 5
 
         async def fake_exec(*args, **kwargs):
@@ -43,7 +44,7 @@ class TestBlobSizesChunking:
 
         with (
             patch.object(
-                file_ops, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
+                git_queries, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
             ),
             patch("asyncio.create_subprocess_exec", side_effect=fake_exec) as mock_exec,
         ):
@@ -59,7 +60,7 @@ class TestBlobSizesChunking:
 class TestTextPathsChunking:
     @pytest.mark.asyncio
     async def test_chunks_across_multiple_git_calls(self, monkeypatch):
-        monkeypatch.setattr(file_ops, "GIT_ARGV_BATCH_SIZE", 5)
+        monkeypatch.setattr(git_queries, "GIT_ARGV_BATCH_SIZE", 5)
         paths = _paths(12)
 
         async def fake_exec(*args, **kwargs):
@@ -72,7 +73,7 @@ class TestTextPathsChunking:
 
         with (
             patch.object(
-                file_ops, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
+                git_queries, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
             ),
             patch("asyncio.create_subprocess_exec", side_effect=fake_exec) as mock_exec,
         ):
@@ -87,7 +88,7 @@ class TestTextPathsChunking:
 class TestReviewabilityAttrsChunking:
     @pytest.mark.asyncio
     async def test_chunks_across_multiple_git_calls(self, monkeypatch):
-        monkeypatch.setattr(file_ops, "GIT_ARGV_BATCH_SIZE", 5)
+        monkeypatch.setattr(git_queries, "GIT_ARGV_BATCH_SIZE", 5)
         paths = _paths(12)
 
         async def fake_exec(*args, **kwargs):
@@ -101,7 +102,7 @@ class TestReviewabilityAttrsChunking:
 
         with (
             patch.object(
-                file_ops, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
+                git_queries, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
             ),
             patch("asyncio.create_subprocess_exec", side_effect=fake_exec) as mock_exec,
         ):

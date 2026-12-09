@@ -20,6 +20,10 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "llm_council"
 #: split-out module -> modules it must never import (its origin, and anything
 #: above it in the same family).
 ONE_WAY = {
+    # verification/file_ops.py split: policy <- git queries <- selection <- fetch
+    "verification/selection_policy.py": {"file_ops", "git_queries", "blob_selection"},
+    "verification/git_queries.py": {"file_ops", "blob_selection"},
+    "verification/blob_selection.py": {"file_ops"},
     "config_models.py": {"unified_config"},
     "council_config.py": {"council", "council_full", "council_stages"},
     "council_full.py": {"council"},

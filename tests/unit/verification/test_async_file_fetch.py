@@ -14,6 +14,7 @@ import time
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from llm_council.verification import git_queries  # patch where read (#720)
 
 
 class TestAsyncFileFetching:
@@ -115,12 +116,12 @@ class TestAsyncFileFetching:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -186,10 +187,10 @@ class TestConcurrentFileFetching:
         files = ["a.py", "b.py", "c.py"]
         with (
             patch.object(
-                api, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock/root"
+                git_queries, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock/root"
             ),
             patch.object(
-                api,
+                git_queries,
                 "_get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
@@ -267,12 +268,12 @@ class TestAsyncTimeout:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -282,7 +283,7 @@ class TestAsyncTimeout:
                 return_value=mock_proc,
             ),
             # Override the timeout to a short value for testing
-            patch("llm_council.verification.file_ops.ASYNC_SUBPROCESS_TIMEOUT", 0.1),
+            patch("llm_council.verification.git_queries.ASYNC_SUBPROCESS_TIMEOUT", 0.1),
         ):
             content, truncated = await _fetch_file_at_commit_async("HEAD", "file.txt")
 
@@ -332,12 +333,12 @@ class TestProcessExitDeadlock:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -346,7 +347,7 @@ class TestProcessExitDeadlock:
                 new_callable=AsyncMock,
                 return_value=mock_proc,
             ),
-            patch("llm_council.verification.file_ops.ASYNC_SUBPROCESS_TIMEOUT", 0.2),
+            patch("llm_council.verification.git_queries.ASYNC_SUBPROCESS_TIMEOUT", 0.2),
         ):
             # Outer bound is a TEST safety net (so an unfixed regression fails
             # fast instead of hanging the suite) — the fix should make the
@@ -387,12 +388,12 @@ class TestProcessExitDeadlock:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -401,7 +402,7 @@ class TestProcessExitDeadlock:
                 new_callable=AsyncMock,
                 return_value=mock_proc,
             ),
-            patch("llm_council.verification.file_ops.ASYNC_SUBPROCESS_TIMEOUT", 0.2),
+            patch("llm_council.verification.git_queries.ASYNC_SUBPROCESS_TIMEOUT", 0.2),
         ):
             content, truncated = await asyncio.wait_for(
                 _fetch_file_at_commit_async("HEAD", "file.txt"), timeout=3.0
@@ -557,12 +558,12 @@ class TestStreamingMemoryBounded:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -619,12 +620,12 @@ class TestStreamingMemoryBounded:
 
         with (
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),
@@ -716,10 +717,10 @@ class TestEventLoopNotBlocked:
         try:
             with (
                 patch.object(
-                    file_ops, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
+                    git_queries, "_get_git_root_async", new_callable=AsyncMock, return_value="/mock"
                 ),
                 patch.object(
-                    file_ops,
+                    git_queries,
                     "_get_git_semaphore",
                     new_callable=AsyncMock,
                     return_value=asyncio.Semaphore(10),
@@ -768,12 +769,12 @@ class TestEventLoopNotBlocked:
         with (
             patch("asyncio.create_subprocess_exec") as mock_async,
             patch(
-                "llm_council.verification.file_ops._get_git_root_async",
+                "llm_council.verification.git_queries._get_git_root_async",
                 new_callable=AsyncMock,
                 return_value="/mock/root",
             ),
             patch(
-                "llm_council.verification.file_ops._get_git_semaphore",
+                "llm_council.verification.git_queries._get_git_semaphore",
                 new_callable=AsyncMock,
                 return_value=asyncio.Semaphore(10),
             ),

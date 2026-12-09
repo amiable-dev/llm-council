@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 from llm_council.verification import file_ops
+from llm_council.verification import blob_selection, git_queries  # patch where read (#720)
 
 
 def _git(repo, *args):
@@ -60,7 +61,7 @@ def sniff_repo(tmp_path, monkeypatch):
     _git(repo, "commit", "-qm", "init")
     sha = _git(repo, "rev-parse", "HEAD")
 
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
     monkeypatch.chdir(repo)
     return repo, sha
 
@@ -102,7 +103,7 @@ class TestContentMode:
 
     def test_oversize_blob_excluded_before_fetch(self, sniff_repo, monkeypatch):
         repo, sha = sniff_repo
-        monkeypatch.setattr(file_ops, "MAX_BLOB_SIZE_BYTES", 4)  # tiny cap
+        monkeypatch.setattr(blob_selection, "MAX_BLOB_SIZE_BYTES", 4)  # tiny cap
         selected, omitted = asyncio.run(_select(sha, ["LICENSE"]))  # 11 bytes > 4
         assert selected == []
         assert omitted[0].reason == "too_large"
@@ -207,7 +208,7 @@ class TestShadowMode:
         blocker = tmp_path / "blocker"
         blocker.write_text("")  # a FILE where a directory is needed ⇒ mkdir raises
         monkeypatch.setattr(
-            file_ops, "DEFAULT_SELECTION_DECISIONS_PATH", blocker / "decisions.jsonl"
+            blob_selection, "DEFAULT_SELECTION_DECISIONS_PATH", blocker / "decisions.jsonl"
         )
         selected, omitted = asyncio.run(_select(sha, ["src/main.zig", "empty.py"]))
         assert {b.path for b in selected} == {"empty.py"}

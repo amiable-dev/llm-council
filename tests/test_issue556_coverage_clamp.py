@@ -18,6 +18,7 @@ Layers 2/3 (committed baseline, per-call list) are deferred.
 import pytest
 
 from llm_council.verification import coverage
+from llm_council.verification import git_queries  # patch where read (#720)
 
 
 def _cov(*omitted, reviewed=("a.py",)):
@@ -197,7 +198,7 @@ class TestReceiptFeedsClamp:
         sha = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True
         ).stdout.strip()
-        monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+        monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
         monkeypatch.chdir(repo)
         # this scenario tests the ALLOWLIST+clamp interaction (the #542 silent
         # drop) — explicit since #557 flipped the default to content

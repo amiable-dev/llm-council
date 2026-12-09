@@ -26,6 +26,7 @@ import time
 from unittest.mock import patch
 
 from llm_council.verification import file_ops
+from llm_council.verification import git_queries  # patch where read (#720)
 
 BIG = 400_000
 CHILD = f"import sys; sys.stdout.write('x' * {BIG}); sys.stdout.flush()"
@@ -42,8 +43,8 @@ async def test_truncated_large_file_returns_content_without_hanging():
         return await real_exec(sys.executable, "-c", CHILD, limit=1024, **kwargs)
 
     with (
-        patch.object(file_ops.asyncio, "create_subprocess_exec", tiny_buffer_exec),
-        patch.object(file_ops, "ASYNC_SUBPROCESS_TIMEOUT", 3),
+        patch.object(git_queries.asyncio, "create_subprocess_exec", tiny_buffer_exec),
+        patch.object(git_queries, "ASYNC_SUBPROCESS_TIMEOUT", 3),
     ):
         started = time.monotonic()
         content, truncated = await file_ops._fetch_file_at_commit_async(
@@ -75,9 +76,9 @@ async def test_drain_is_bounded_when_stdout_never_ends():
     proc.wait = AsyncMock()
 
     with (
-        patch.object(file_ops, "_get_git_root_async", AsyncMock(return_value="/mock/root")),
-        patch.object(file_ops, "_get_git_semaphore", AsyncMock(return_value=asyncio.Semaphore(1))),
-        patch.object(file_ops.asyncio, "create_subprocess_exec", AsyncMock(return_value=proc)),
+        patch.object(git_queries, "_get_git_root_async", AsyncMock(return_value="/mock/root")),
+        patch.object(git_queries, "_get_git_semaphore", AsyncMock(return_value=asyncio.Semaphore(1))),
+        patch.object(git_queries.asyncio, "create_subprocess_exec", AsyncMock(return_value=proc)),
     ):
         content, truncated = await asyncio.wait_for(
             file_ops._fetch_file_at_commit_async("HEAD", "huge.txt", max_file_chars=30_000),

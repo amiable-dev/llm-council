@@ -30,6 +30,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from llm_council.verification import file_ops
+from llm_council.verification import git_queries  # patch where read (#720)
 
 
 def _git(repo: pathlib.Path, *args: str) -> str:
@@ -66,7 +67,7 @@ def pr_repo(tmp_path, monkeypatch):
     _git(repo, "merge", "-q", "--no-ff", "-m", "merge feature", "feature")
     merge = _git(repo, "rev-parse", "HEAD")
 
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
     monkeypatch.chdir(repo)
     return repo, merge, head
 
@@ -114,7 +115,7 @@ def binary_only_repo(tmp_path, monkeypatch):
     (repo / "logo.png").write_bytes(b"\x89PNG\x00\x00\x0dIHDR\x00\x00\x00\n")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "binary only")
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
     monkeypatch.chdir(repo)
     return repo, _git(repo, "rev-parse", "HEAD")
 
@@ -245,7 +246,7 @@ def root_commit_repo(tmp_path, monkeypatch):
     (repo / "main.py").write_text("print('hi')\n")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "root")
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
     monkeypatch.chdir(repo)
     return repo, _git(repo, "rev-parse", "HEAD")
 
@@ -272,7 +273,7 @@ class TestGateRound1:
             capture_output=True,
         )
         assert _git(shallow, "rev-parse", "HEAD") == merge
-        monkeypatch.setattr(file_ops, "_cached_git_root", str(shallow))
+        monkeypatch.setattr(git_queries, "_cached_git_root", str(shallow))
         monkeypatch.chdir(shallow)
 
         meta = _discover(merge)
