@@ -446,7 +446,14 @@ def main():
         "--explain",
         type=str,
         metavar="PATH",
-        help="Explain which selection layer and rule decides a given path",
+        help="Explain which selection layer and rule decides a path (repository-root "
+        "relative), using the same selection code as verify. Exit 2 if undetermined",
+    )
+    ignore_parser.add_argument(
+        "--sha",
+        type=str,
+        metavar="COMMIT",
+        help="Snapshot to explain against (default: HEAD). Used with --explain",
     )
 
     args = parser.parse_args()
@@ -553,18 +560,16 @@ def cmd_ignore(args) -> int:
         return 0
 
     if getattr(args, "explain", None):
-        path = args.explain
-        if file_ops._is_secret_path(path):
-            print(f"{path}: DENIED (secret) — compiled-in trust boundary, not overridable.")
-        elif file_ops._is_garbage_file(path):
-            print(f"{path}: OMITTED (garbage) — deny-listed generated/noise path.")
-        elif file_ops._is_text_file(path):
-            print(f"{path}: REVIEWED in allowlist mode (on TEXT_EXTENSIONS); "
-                  "in content mode, decided by NUL sniff + .gitattributes + ignore files.")
-        else:
-            print(f"{path}: OMITTED (non-text) in allowlist mode; "
-                  "in content mode, decided by content sniffing.")
-        return 0
+        import asyncio
+
+        from llm_council.verification.explain import explain_path
+
+        # The verdict comes from the same selection chokepoint verify uses; the
+        # display lines are built in verification/ (see denylist_summary above).
+        explanation = asyncio.run(explain_path(args.explain, getattr(args, "sha", None)))
+        for line in explanation.lines():
+            print(line)
+        return 0 if explanation.decided else 2
 
     if getattr(args, "init", False):
         target = Path.cwd() / ".llmignore"

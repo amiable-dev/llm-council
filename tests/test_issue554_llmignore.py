@@ -124,9 +124,10 @@ class TestIgnoreCLI:
         out = capsys.readouterr().out.lower()
         assert "secret" in out or "denied" in out
 
-    def test_explain_reviewable_path(self, capsys):
+    def test_explain_reviewable_path(self, capsys, tmp_path, monkeypatch):
         from llm_council.cli import cmd_ignore
 
+        _commit_repo(tmp_path, monkeypatch, {"src/main.py": "print(1)\n"})
         cmd_ignore(_Ns(explain="src/main.py"))
         out = capsys.readouterr().out.lower()
         assert "review" in out or "text" in out or "included" in out
