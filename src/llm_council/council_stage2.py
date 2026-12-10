@@ -140,6 +140,23 @@ def _render_rubric_score_keys(
     return "\n".join(f'{indent}"{key}": <1-10>,' for key, _title, _bullets in dimensions)
 
 
+def _reraise_if_stage_cancelled(tasks) -> None:
+    """Tell a cancelled reviewer from a cancelled stage (#779).
+
+    ``CancelledError`` reaches the reviewer loop for two reasons. A reviewer we
+    cancelled ourselves after early consensus: the caller skips it. Or the caller
+    of this whole stage being cancelled, which is how a consult's overall
+    deadline arrives: then every reviewer still running is stopped (each is a
+    model call still being paid for) and the cancellation is raised again. The
+    loop used to treat both as the first, so the deadline was swallowed.
+    """
+    current = asyncio.current_task()
+    if current is not None and current.cancelling():
+        for task in tasks:
+            task.cancel()
+        raise asyncio.CancelledError()
+
+
 async def stage2_collect_rankings(
     user_query: str,
     stage1_results: List[Dict[str, Any]],
@@ -317,6 +334,7 @@ Now provide your evaluation and ranking:"""
             try:
                 result = await coro
             except asyncio.CancelledError:
+                _reraise_if_stage_cancelled(tasks)
                 continue  # a reviewer we cancelled after early consensus
             # Find which model this task belonged to
             for task, model in tasks.items():

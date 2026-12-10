@@ -144,11 +144,10 @@ SCENARIOS = {
         "synthesis_deadline": DEADLINE,
         "with_progress": False,
     },
-    # SUSPECTED DEFECT (#779), pinned as it behaves today. With a consumer, stage 2
-    # watches reviewers one by one and swallows the deadline's cancellation, so
-    # the run carries on past `synthesis_deadline` and reports "complete".
-    "deadline_in_stage2_incremental_is_ignored": lambda: {
-        "gateway": _gw({"stage2": ("slow", 2 * DEADLINE)}),
+    # With a consumer, stage 2 watches reviewers one by one. The deadline stops
+    # that path too (#779: it used to swallow the cancellation and carry on).
+    "deadline_in_stage2_incremental": lambda: {
+        "gateway": _gw({"stage2": "hang"}),
         "synthesis_deadline": DEADLINE,
     },
     "deadline_all_sinks": lambda: {

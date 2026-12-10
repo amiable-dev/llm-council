@@ -1,0 +1,77 @@
+"""#779: the overall deadline must be able to stop peer review.
+
+Stage 2 watches its reviewers one at a time whenever a progress or stream
+consumer is attached. That loop caught `CancelledError` to skip a reviewer it
+had itself cancelled after early consensus, and so also swallowed the
+cancellation of the whole run: `asyncio.wait_for(..., synthesis_deadline)` fired,
+nothing stopped, and the consult ran on until every reviewer's own timeout.
+"""
+
+import asyncio
+from unittest.mock import patch
+
+import pytest
+
+STAGE1 = [
+    {"model": "m/one", "response": "Answer one."},
+    {"model": "m/two", "response": "Answer two."},
+]
+REVIEWERS = ["r/one", "r/two", "r/three"]
+
+
+class _Reviewers:
+    """Fake reviewers: each waits until cancelled, and notes that it was."""
+
+    def __init__(self):
+        self.started = []
+        self.cancelled = []
+
+    async def __call__(self, model, messages, **kwargs):
+        self.started.append(model)
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            self.cancelled.append(model)
+            raise
+        raise AssertionError("a reviewer outlived the deadline")
+
+
+async def _noop_progress(done, total, message):
+    return None
+
+
+async def _run_stage2(reviewers, **kwargs):
+    from llm_council.council_stage2 import stage2_collect_rankings
+
+    with patch("llm_council.council_stage2.query_model", reviewers):
+        return await stage2_collect_rankings(
+            "q", STAGE1, timeout=30.0, models=REVIEWERS, on_progress=_noop_progress, **kwargs
+        )
+
+
+async def test_a_deadline_stops_the_incremental_review_promptly():
+    reviewers = _Reviewers()
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(_run_stage2(reviewers), timeout=0.2)
+    assert loop.time() - started < 2.0, "the deadline was ignored"
+    assert sorted(reviewers.started) == sorted(REVIEWERS)
+
+
+async def test_outstanding_reviewers_are_cancelled_not_left_running():
+    """Each abandoned call is a model request still being paid for."""
+    reviewers = _Reviewers()
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(_run_stage2(reviewers), timeout=0.2)
+    await asyncio.sleep(0)  # let the cancellations land
+    assert sorted(reviewers.cancelled) == sorted(REVIEWERS)
+
+
+async def test_cancelling_the_caller_propagates():
+    reviewers = _Reviewers()
+    task = asyncio.ensure_future(_run_stage2(reviewers))
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
