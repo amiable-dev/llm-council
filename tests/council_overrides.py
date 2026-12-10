@@ -1,8 +1,10 @@
 """Shared test overrides for council configuration.
 
-The council config getters (``llm_council.council_config``) all read one
-function, ``_get_council_config``. Patching that single name reaches every
-module that uses a getter, whichever module imported it.
+The getters for the ``council`` config section (models, chairman_disabled,
+synthesis mode, ...) read one function, ``council_config._get_council_config``.
+Patching that name reaches every module that uses one of those getters,
+whichever module imported it. It does NOT reach the chairman
+(``chairman.resolve_chairman``) or the cache switch (``get_config().cache``).
 """
 
 from typing import Sequence

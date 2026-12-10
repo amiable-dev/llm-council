@@ -204,7 +204,7 @@ def _deprecated_council_constants() -> Set[str]:
 def test_no_patch_sets_a_read_only_council_constant():
     """``llm_council.council.COUNCIL_MODELS`` and its siblings are computed on
     read. Setting one changes nothing the council reads, and the test keeps
-    passing on the real config. Use ``tests/council_overrides.py`` instead."""
+    passing on the real config."""
     names = _deprecated_council_constants()
     assert "COUNCIL_MODELS" in names, "could not read _DEPRECATED_CONFIG_ATTRS"
     dead = [
@@ -215,5 +215,7 @@ def test_no_patch_sets_a_read_only_council_constant():
     ]
     assert not dead, (
         "these patches set a read-only council constant, so no code sees them. "
-        "Patch council_config._get_council_config (tests/council_overrides.py):\n" + "\n".join(dead)
+        "For the model list use tests/council_overrides.py. For any other "
+        "setting, patch the getter (_get_chairman_model, _get_cache_enabled, ...) "
+        "in the module that calls it:\n" + "\n".join(dead)
     )

@@ -4,9 +4,11 @@ Every council module needs these, so they live in a leaf module that imports
 nothing from the orchestrators or the stage modules. Always call a getter at the
 point of use: reading config per call picks up changes without a restart.
 
-Every getter except ``_get_cache_enabled`` reads ``_get_council_config``, so a
-test overrides council settings by patching that one name
-(``tests/council_overrides.py``).
+The getters for the ``council`` config section read ``_get_council_config``, so
+a test overrides those settings by patching that one name
+(``tests/council_overrides.py``). Two getters read elsewhere:
+``_get_chairman_model`` (``chairman.resolve_chairman``) and
+``_get_cache_enabled`` (``get_config().cache``).
 """
 
 from llm_council.chairman import resolve_chairman

@@ -837,6 +837,6 @@ async def run_council_with_fallback(
 
 
 # #720: run_full_council lives in council_full.py so both orchestrator files fit
-# a council review. Imported last: this module is its import and patch surface,
-# and the moved code resolves every name it calls through this module at call time.
+# a council review. Re-exported here for existing callers. council_full does not
+# import this module: to replace a name it calls, patch llm_council.council_full.
 from llm_council.council_full import run_full_council  # noqa: E402,F401
