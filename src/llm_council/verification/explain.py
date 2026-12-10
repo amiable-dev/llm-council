@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from . import file_ops
+from . import blob_selection, file_ops, selection_policy
 from .constants import ASYNC_SUBPROCESS_TIMEOUT, GARBAGE_FILENAMES
 from .git_exec import spawn_git
 
@@ -128,10 +128,10 @@ def _content_rule(reason: str) -> Tuple[str, str]:
         "generated": ("Q2 reviewability", "linguist-generated in the snapshot's .gitattributes"),
         "vendored": ("Q2 reviewability", "linguist-vendored in the snapshot's .gitattributes"),
         "noise": ("Q2 reviewability", ".svg is omitted unless LLM_COUNCIL_REVIEW_SVG is set"),
-        # Read at call time from file_ops: the limit selection actually applied.
+        # Read at call time from blob_selection: the limit selection actually applied.
         "too_large": (
             "Q1 decodability",
-            f"blob is larger than {file_ops.MAX_BLOB_SIZE_BYTES:,} bytes",
+            f"blob is larger than {blob_selection.MAX_BLOB_SIZE_BYTES:,} bytes",
         ),
         "binary": (
             "Q1 decodability",
@@ -166,7 +166,7 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
     # Path-only layers first: they hold with or without a repository. The
     # DECISION is the canonical predicate's (the ones select_blobs calls); only
     # the wording of the rule is produced here.
-    if file_ops._is_secret_path(path):
+    if selection_policy._is_secret_path(path):
         return Explanation(
             path,
             DENIED,
@@ -174,7 +174,7 @@ async def explain_path(path: str, sha: Optional[str] = None) -> Explanation:
             "compiled-in secret denylist; not overridable (see --print-defaults)",
             mode,
         )
-    if file_ops._is_garbage_file(path):
+    if selection_policy._is_garbage_file(path):
         component = next((part for part in Path(path).parts if part in GARBAGE_FILENAMES), None)
         rule = f"path component {component!r}" if component else "deny-listed generated/noise path"
         return Explanation(path, OMITTED, "Q2 garbage", rule, mode)

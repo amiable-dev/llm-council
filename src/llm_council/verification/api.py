@@ -103,8 +103,8 @@ from .evidence_render import (  # noqa: F401
     _render_evidence_item,
     _usage_input_metrics,
 )
+from .git_queries import MAX_CONCURRENT_GIT_OPS  # noqa: F401
 from .file_ops import (  # noqa: F401
-    MAX_CONCURRENT_GIT_OPS,
     _expand_target_paths,
     _fetch_file_at_commit_async,
     _fetch_files_for_verification_async,

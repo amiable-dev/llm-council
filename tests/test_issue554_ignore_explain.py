@@ -15,6 +15,11 @@ import pytest
 from llm_council.verification import explain as explain_mod
 from llm_council.verification import file_ops
 from llm_council.verification.explain import DENIED, OMITTED, REVIEWED, UNDETERMINED, explain_path
+from llm_council.verification import (  # patch where read (#720)
+    blob_selection,
+    git_queries,
+    selection_policy,
+)
 
 FILES = {
     "app.py": "print(1)\n",
@@ -53,7 +58,7 @@ def repo(tmp_path, monkeypatch):
     (root / "blob.bin").write_bytes(b"\x00\x01\x02binary\x00")
     _git(root, "add", "-A", "-f")
     _git(root, "commit", "-qm", "init")
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(root))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(root))
     monkeypatch.chdir(root)
     monkeypatch.setenv("LLM_COUNCIL_FILE_SELECTION", "content")
     monkeypatch.delenv("LLM_COUNCIL_REVIEW_SVG", raising=False)
@@ -111,7 +116,7 @@ class TestEachLayerNamesItsRule:
         assert "binary" in e.rule
 
     def test_too_large(self, repo, monkeypatch):
-        monkeypatch.setattr(file_ops, "MAX_BLOB_SIZE_BYTES", 4)
+        monkeypatch.setattr(blob_selection, "MAX_BLOB_SIZE_BYTES", 4)
         e = _explain("app.py")
         assert (e.outcome, e.layer) == (OMITTED, "Q1 decodability")
         assert e.rule == "blob is larger than 4 bytes"  # the limit selection applied
@@ -169,14 +174,14 @@ class TestSnapshot:
         assert e.outcome == UNDETERMINED and "not a commit" in e.rule
 
     def test_outside_a_repository(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(file_ops, "_cached_git_root", None)
+        monkeypatch.setattr(git_queries, "_cached_git_root", None)
         monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
         monkeypatch.chdir(tmp_path)
         e = _explain("app.py")
         assert e.outcome == UNDETERMINED and e.snapshot is None
 
     def test_secret_and_garbage_need_no_repository(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(file_ops, "_cached_git_root", None)
+        monkeypatch.setattr(git_queries, "_cached_git_root", None)
         monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
         monkeypatch.chdir(tmp_path)
         assert _explain("config/.env.production").outcome == DENIED
@@ -209,7 +214,7 @@ class TestAgreesWithVerify:
         (repo / "big.txt").write_text("x" * 200)
         _git(repo, "add", "-A", "-f")
         _git(repo, "commit", "-qm", "more")
-        monkeypatch.setattr(file_ops, "MAX_BLOB_SIZE_BYTES", 150)
+        monkeypatch.setattr(blob_selection, "MAX_BLOB_SIZE_BYTES", 150)
         sha = _git(repo, "rev-parse", "HEAD")
         paths = _git(repo, "ls-tree", "-r", "--name-only", sha).splitlines()
         selected, omitted = asyncio.run(file_ops.select_blobs(sha, [(p, "explicit") for p in paths]))
@@ -253,8 +258,8 @@ class TestAgreesWithVerify:
         }
 
     def test_garbage_decision_follows_the_canonical_predicate(self, repo, monkeypatch):
-        """If file_ops changes what counts as garbage, explain changes with it."""
-        monkeypatch.setattr(file_ops, "_is_garbage_file", lambda p: p == "app.py")
+        """If the policy changes what counts as garbage, explain changes with it."""
+        monkeypatch.setattr(selection_policy, "_is_garbage_file", lambda p: p == "app.py")
         e = _explain("app.py")
         assert (e.outcome, e.layer) == (OMITTED, "Q2 garbage")
         assert _explain("node_modules/react/index.js").layer != "Q2 garbage"

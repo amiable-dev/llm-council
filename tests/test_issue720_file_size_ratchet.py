@@ -22,7 +22,6 @@ LIMIT = 40_000
 
 #: Oversized when #720 landed. Each entry is a debt to split, not a licence.
 CEILINGS = {
-    "verification/file_ops.py": 52_134,
     "mcp_server.py": 46_083,
 }
 

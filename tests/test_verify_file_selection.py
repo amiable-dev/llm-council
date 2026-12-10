@@ -25,6 +25,7 @@ from typing import List
 import pytest
 
 from llm_council.verification import file_ops
+from llm_council.verification import git_queries  # patch where read (#720)
 
 
 def _git(repo: pathlib.Path, *args: str) -> str:
@@ -62,7 +63,7 @@ def redteam_repo(tmp_path, monkeypatch):
     sha = _git(repo, "rev-parse", "HEAD")
 
     # file_ops caches the git root process-wide.
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
     monkeypatch.chdir(repo)
     return repo, sha
 
@@ -182,7 +183,8 @@ class TestArchitectureNoBypass:
 
         Excluding `file_ops.py` wholesale would let a future bypass be added inside
         the very module that owns the gate. So: no callers anywhere else in the
-        package, and inside `file_ops` exactly one -- the batch fetcher, which only
+        package (including `git_queries.py`, where the primitive is defined since
+        #720), and inside `file_ops` exactly one -- the batch fetcher, which only
         ever iterates `SelectedBlob` values produced by `select_blobs`.
         """
         pkg = pathlib.Path(file_ops.__file__).parent.parent
@@ -219,18 +221,24 @@ class TestArchitectureNoBypass:
             blob.path = "/etc/passwd"
 
     def test_selector_is_the_single_evaluation_site_for_the_predicates(self):
-        """`_is_text_file` / `_is_garbage_file` must be evaluated in exactly one function."""
-        source = pathlib.Path(file_ops.__file__).read_text()
-        tree = ast.parse(source)
+        """`_is_text_file` / `_is_garbage_file` must be evaluated in exactly one function.
+
+        Scans the whole verification package (#720 split `file_ops.py` into
+        several modules, so one file is no longer the whole picture).
+        """
+        pkg = pathlib.Path(file_ops.__file__).parent
         callers = set()
-        for fn in ast.walk(tree):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            for node in ast.walk(fn):
-                if isinstance(node, ast.Call):
-                    name = getattr(node.func, "id", None)
-                    if name in {"_is_text_file", "_is_garbage_file"}:
-                        callers.add(fn.name)
-        assert callers == {"select_blobs"}, (
-            f"selection predicates evaluated in {sorted(callers)}; expected only select_blobs"
+        for py in sorted(pkg.glob("*.py")):
+            tree = ast.parse(py.read_text(), filename=str(py))
+            for fn in ast.walk(tree):
+                if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for node in ast.walk(fn):
+                    if isinstance(node, ast.Call):
+                        name = getattr(node.func, "id", None)
+                        if name in {"_is_text_file", "_is_garbage_file"}:
+                            callers.add((py.name, fn.name))
+        assert callers == {("blob_selection.py", "select_blobs")}, (
+            f"selection predicates evaluated in {sorted(callers)}; expected only "
+            "blob_selection.select_blobs"
         )

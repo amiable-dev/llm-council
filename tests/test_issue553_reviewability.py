@@ -16,6 +16,7 @@ import subprocess
 import pytest
 
 from llm_council.verification import file_ops
+from llm_council.verification import git_queries  # patch where read (#720)
 
 
 def _git(repo, *args):
@@ -41,7 +42,7 @@ def attr_repo(tmp_path, monkeypatch):
     _git(repo, "add", "-A", "-f")
     _git(repo, "commit", "-qm", "init")
     sha = _git(repo, "rev-parse", "HEAD")
-    monkeypatch.setattr(file_ops, "_cached_git_root", str(repo))
+    monkeypatch.setattr(git_queries, "_cached_git_root", str(repo))
     monkeypatch.chdir(repo)
     return repo, sha
 

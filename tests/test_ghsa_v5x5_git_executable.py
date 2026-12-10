@@ -17,6 +17,7 @@ import pytest
 
 from llm_council.verification import file_ops, git_exec
 from llm_council.verification.git_exec import git_executable, resolve_git, spawn_git
+from llm_council.verification import git_queries  # patch where read (#720)
 
 PKG = pathlib.Path(git_exec.__file__).parent.parent
 REAL_WIN_GIT = "C:\\Program Files\\Git\\cmd\\git.exe"
@@ -165,7 +166,7 @@ class TestOnRealWindows:
 class TestFirstVerifyCallUsesTrustedGit:
     def test_git_root_lookup_launches_the_resolved_git(self, monkeypatch):
         """The call the report triggered first: `git rev-parse --show-toplevel`."""
-        monkeypatch.setattr(file_ops, "_cached_git_root", None)  # restored afterwards
+        monkeypatch.setattr(git_queries, "_cached_git_root", None)  # restored afterwards
         proc = AsyncMock()
         proc.communicate.return_value = (b"/repo\n", b"")
         proc.returncode = 0
