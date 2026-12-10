@@ -1,0 +1,128 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [],
+ "gateway_calls": {
+  "quick_synthesis": [
+   [
+    "cfg/chair",
+    45.0,
+    true
+   ]
+  ],
+  "stage1": [
+   [
+    "tier/one",
+    45.0,
+    false
+   ],
+   [
+    "tier/two",
+    45.0,
+    false
+   ]
+  ],
+  "stage2": [
+   [
+    "cfg/four",
+    120.0,
+    true
+   ],
+   [
+    "cfg/one",
+    120.0,
+    true
+   ],
+   [
+    "cfg/three",
+    120.0,
+    true
+   ],
+   [
+    "cfg/two",
+    120.0,
+    true
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "stage2",
+  "quick_synthesis"
+ ],
+ "layer_events": [
+  [
+   "l1_tier_selected",
+   "L1",
+   "L2",
+   {
+    "deadline_ms": 90000,
+    "model_count": 2,
+    "query_length": 19,
+    "tier": "balanced"
+   }
+  ],
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 2,
+    "models": [
+     "tier/one",
+     "tier/two"
+    ],
+    "tier": "balanced",
+    "triage_metadata": null
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 2,
+    "status": "partial",
+    "synthesis_type": "partial",
+    "tier": "balanced",
+    "timeout": true
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [],
+ "result": {
+  "metadata": {
+   "completed_models": 2,
+   "include_dissent": false,
+   "requested_models": 2,
+   "status": "partial",
+   "synthesis_type": "partial",
+   "tier": "balanced",
+   "triage": null,
+   "warning": null,
+   "webhooks_enabled": false
+  },
+  "model_responses": {
+   "tier/one": {
+    "latency_ms": 7,
+    "response": "Answer from tier/one.",
+    "status": "ok"
+   },
+   "tier/two": {
+    "latency_ms": 7,
+    "response": "Answer from tier/two.",
+    "status": "ok"
+   }
+  },
+  "synthesis": "The quick synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null
+}

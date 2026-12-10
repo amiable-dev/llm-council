@@ -1,0 +1,537 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [
+  {
+   "confidence": null,
+   "council_size": 3,
+   "css_full": 0.5,
+   "css_mini_counterfactual": null,
+   "decision": "ladder_inapplicable",
+   "entry_point": "run_council_with_fallback",
+   "extra_stage2_reviews_if_escalated": 0,
+   "hypothetical_saved_models": 0,
+   "mini_council_models": [
+    "test/alpha",
+    "test/beta",
+    "test/gamma"
+   ],
+   "ranked_candidates": 3,
+   "unavailable_reason": "council size 3 <= mini rung 3"
+  }
+ ],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [
+  ".council/depth/decisions.jsonl",
+  "performance_metrics.jsonl"
+ ],
+ "gateway_calls": {
+  "stage1": [
+   [
+    "test/alpha",
+    25.0,
+    false
+   ],
+   [
+    "test/beta",
+    25.0,
+    false
+   ],
+   [
+    "test/gamma",
+    25.0,
+    false
+   ]
+  ],
+  "stage2": [
+   [
+    "cfg/four",
+    120.0,
+    true
+   ],
+   [
+    "cfg/one",
+    120.0,
+    true
+   ],
+   [
+    "cfg/three",
+    120.0,
+    true
+   ],
+   [
+    "cfg/two",
+    120.0,
+    true
+   ]
+  ],
+  "stage3": [
+   [
+    "cfg/chair",
+    120.0,
+    true
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "stage2",
+  "stage3"
+ ],
+ "layer_events": [
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 3,
+    "models": [
+     "test/alpha",
+     "test/beta",
+     "test/gamma"
+    ],
+    "tier": null,
+    "triage_metadata": null
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 3,
+    "status": "complete",
+    "synthesis_type": "full",
+    "tier": null
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [
+  [
+   0,
+   9,
+   "Starting council..."
+  ],
+  [
+   0,
+   9,
+   "Stage 1: Querying 3 models..."
+  ],
+  [
+   1,
+   9,
+   "Stage 1: ✓ alpha (1/3) | waiting: beta, gamma"
+  ],
+  [
+   2,
+   9,
+   "Stage 1: ✓ beta (2/3) | waiting: gamma"
+  ],
+  [
+   3,
+   9,
+   "Stage 1: ✓ gamma (3/3)"
+  ],
+  [
+   3,
+   9,
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   4,
+   9,
+   "Stage 2: Peer review..."
+  ],
+  [
+   4,
+   9,
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   5,
+   9,
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   6,
+   9,
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   7,
+   9,
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   6,
+   9,
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   9,
+   9,
+   "Complete"
+  ]
+ ],
+ "result": {
+  "metadata": {
+   "aggregate_rankings": [
+    {
+     "average_position": 1.75,
+     "average_score": null,
+     "borda_score": 0.625,
+     "model": "test/alpha",
+     "rank": 1,
+     "self_votes_excluded": true,
+     "vote_count": 4
+    },
+    {
+     "average_position": 2.0,
+     "average_score": null,
+     "borda_score": 0.5,
+     "model": "test/beta",
+     "rank": 2,
+     "self_votes_excluded": true,
+     "vote_count": 4
+    },
+    {
+     "average_position": 2.25,
+     "average_score": null,
+     "borda_score": 0.375,
+     "model": "test/gamma",
+     "rank": 3,
+     "self_votes_excluded": true,
+     "vote_count": 4
+    }
+   ],
+   "completed_models": 3,
+   "deadlock_detected": false,
+   "effective_verdict_type": "synthesis",
+   "include_dissent": false,
+   "label_to_model": {
+    "Response A": {
+     "display_index": 0,
+     "model": "test/alpha"
+    },
+    "Response B": {
+     "display_index": 1,
+     "model": "test/beta"
+    },
+    "Response C": {
+     "display_index": 2,
+     "model": "test/gamma"
+    }
+   },
+   "requested_models": 3,
+   "status": "complete",
+   "synthesis_type": "full",
+   "tier": null,
+   "triage": null,
+   "usage": {
+    "by_model": {
+     "cfg/chair": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "cfg/four": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "cfg/one": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "cfg/three": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "cfg/two": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "test/alpha": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "test/beta": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "test/gamma": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     }
+    },
+    "by_stage": {
+     "stage1": {
+      "by_model": {
+       "test/alpha": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "test/beta": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "test/gamma": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 15,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.006,
+      "prompt_tokens": 30,
+      "requests": 3,
+      "total_tokens": 45
+     },
+     "stage1_5": {
+      "completion_tokens": 0,
+      "prompt_tokens": 0,
+      "total_tokens": 0
+     },
+     "stage2": {
+      "by_model": {
+       "cfg/four": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/one": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/three": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/two": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 20,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.008,
+      "prompt_tokens": 40,
+      "requests": 4,
+      "total_tokens": 60
+     },
+     "stage3": {
+      "by_model": {
+       "cfg/chair": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     }
+    },
+    "total": {
+     "cache_write_tokens": 0,
+     "cached_tokens": 0,
+     "completion_tokens": 40,
+     "cost_estimated_usd": 0.0,
+     "cost_known": true,
+     "cost_observed_usd": 0.0,
+     "cost_unattributed": true,
+     "cost_usd": 0.016,
+     "prompt_tokens": 80,
+     "requests": 8,
+     "total_tokens": 120
+    }
+   },
+   "verdict_type": "synthesis",
+   "warning": null,
+   "webhooks_enabled": false
+  },
+  "model_responses": {
+   "test/alpha": {
+    "latency_ms": 7,
+    "response": "Answer from test/alpha.",
+    "status": "ok"
+   },
+   "test/beta": {
+    "latency_ms": 7,
+    "response": "Answer from test/beta.",
+    "status": "ok"
+   },
+   "test/gamma": {
+    "latency_ms": 7,
+    "response": "Answer from test/gamma.",
+    "status": "ok"
+   }
+  },
+  "synthesis": "The synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null
+}

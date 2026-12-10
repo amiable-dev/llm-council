@@ -1,0 +1,136 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [],
+ "gateway_calls": {
+  "quick_synthesis": [
+   [
+    "cfg/chair",
+    25.0,
+    true
+   ]
+  ],
+  "stage1": [
+   [
+    "test/alpha",
+    25.0,
+    false
+   ],
+   [
+    "test/beta",
+    25.0,
+    false
+   ],
+   [
+    "test/gamma",
+    25.0,
+    false
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "quick_synthesis"
+ ],
+ "layer_events": [
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 3,
+    "models": [
+     "test/alpha",
+     "test/beta",
+     "test/gamma"
+    ],
+    "tier": null,
+    "triage_metadata": null
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 3,
+    "status": "partial",
+    "synthesis_type": "partial",
+    "tier": null,
+    "timeout": true
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [
+  [
+   0,
+   9,
+   "Starting council..."
+  ],
+  [
+   0,
+   9,
+   "Stage 1: Querying 3 models..."
+  ],
+  [
+   1,
+   9,
+   "Stage 1: ✓ alpha (1/3) | waiting: beta, gamma"
+  ],
+  [
+   2,
+   9,
+   "Stage 1: ✓ beta (2/3) | waiting: gamma"
+  ],
+  [
+   8,
+   9,
+   "Timeout - quick synthesis..."
+  ],
+  [
+   9,
+   9,
+   "Complete (partial)"
+  ]
+ ],
+ "result": {
+  "metadata": {
+   "completed_models": 2,
+   "include_dissent": false,
+   "requested_models": 3,
+   "status": "partial",
+   "synthesis_type": "partial",
+   "tier": null,
+   "triage": null,
+   "warning": "This answer is based on 2 of 3 intended models. Did not respond: gamma (timeout).",
+   "webhooks_enabled": false
+  },
+  "model_responses": {
+   "test/alpha": {
+    "latency_ms": 7,
+    "response": "Answer from test/alpha.",
+    "status": "ok"
+   },
+   "test/beta": {
+    "latency_ms": 7,
+    "response": "Answer from test/beta.",
+    "status": "ok"
+   },
+   "test/gamma": {
+    "error": "Global timeout after 0.2s",
+    "latency_ms": 200,
+    "status": "timeout"
+   }
+  },
+  "synthesis": "The quick synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null
+}
