@@ -6,7 +6,7 @@ point of use: reading config per call picks up changes without a restart.
 
 DEPRECATED override (#778, removed in the next major release): a value assigned
 to ``llm_council.council.COUNCIL_MODELS`` (or a sibling constant) still
-overrides config, with a ``DeprecationWarning``. ``_check_patched_attr`` finds it
+overrides config, with a ``FutureWarning``. ``_check_patched_attr`` finds it
 by reading that module's namespace from ``sys.modules``, the one place a
 split-out module still reaches back to its origin. Do not add uses.
 
@@ -46,7 +46,7 @@ def _check_patched_attr(attr_name: str):
                 f"Assigning llm_council.council.{attr_name} to override configuration "
                 "is deprecated and will stop working in the next major release. "
                 "Set it in llm_council.yaml or the environment instead.",
-                DeprecationWarning,
+                FutureWarning,
                 stacklevel=3,
             )
         return value

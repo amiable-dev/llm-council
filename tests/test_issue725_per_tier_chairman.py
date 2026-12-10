@@ -223,5 +223,32 @@ class TestTheSynthesisCallUsesIt:
         from llm_council.council import _get_chairman_model
 
         with patch("llm_council.council.CHAIRMAN_MODEL", "patched/chair", create=True):
-            with pytest.warns(DeprecationWarning, match="CHAIRMAN_MODEL"):
+            with pytest.warns(FutureWarning, match="CHAIRMAN_MODEL"):
                 assert _get_chairman_model() == "patched/chair"
+
+    def test_the_deprecation_is_visible_without_switching_warnings_on(self):
+        """#778: the warning is the only signal a running service gets before the
+        override is removed. Python hides `DeprecationWarning` raised from
+        library code by default, so this runs outside pytest, with the default
+        warning filters, and checks the text reaches stderr."""
+        import subprocess
+        import sys
+
+        # The getter must be reached from library code, as it is in a real run:
+        # called straight from `__main__`, even a DeprecationWarning is shown.
+        code = (
+            "import asyncio\n"
+            "import llm_council.council as c\n"
+            "import llm_council.openrouter as o\n"
+            "async def fake(*a, **k):\n"
+            "    return {'status': 'ok', 'content': 'x', 'latency_ms': 1, 'usage': {}}\n"
+            "o.query_model_with_status = fake\n"
+            "c.COUNCIL_MODELS = ['a/b']\n"
+            "from llm_council.council_stages import stage1_collect_responses_with_status as s1\n"
+            "statuses = asyncio.run(s1('q'))[2]\n"
+            "assert list(statuses) == ['a/b'], statuses\n"
+        )
+        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+        assert "llm_council.council.COUNCIL_MODELS" in result.stderr
+        assert "next major release" in result.stderr
