@@ -75,3 +75,35 @@ async def test_cancelling_the_caller_propagates():
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+
+
+async def test_a_deadline_during_a_progress_callback_still_stops_the_reviewers():
+    """The cancellation can land on any await in the loop, not only on a
+    reviewer. One reviewer answers at once; its progress callback is then slow,
+    and the deadline fires while that callback is being awaited."""
+    reviewers = _Reviewers()
+
+    async def one_answers(model, messages, **kwargs):
+        if model == REVIEWERS[0]:
+            return {"content": "FINAL RANKING:\n1. Response A\n2. Response B", "usage": {}}
+        return await reviewers(model, messages, **kwargs)
+
+    in_callback = asyncio.Event()
+
+    async def slow_progress(done, total, message):
+        in_callback.set()
+        await asyncio.sleep(30)
+
+    from llm_council.council_stage2 import stage2_collect_rankings
+
+    with patch("llm_council.council_stage2.query_model", one_answers):
+        with pytest.raises(asyncio.TimeoutError):
+            await asyncio.wait_for(
+                stage2_collect_rankings(
+                    "q", STAGE1, timeout=30.0, models=REVIEWERS, on_progress=slow_progress
+                ),
+                timeout=0.2,
+            )
+    assert in_callback.is_set(), "the deadline did not land inside the callback"
+    await asyncio.sleep(0)
+    assert sorted(reviewers.cancelled) == sorted(REVIEWERS[1:])
