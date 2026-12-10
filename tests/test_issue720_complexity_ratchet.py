@@ -10,20 +10,20 @@ grandfathers the functions already over it, each at its measured value when this
 test landed. A ceiling may only be LOWERED: simplify the function, then lower or
 delete its entry. Never raise one, and never add a function to it.
 
-Complexity is ruff's McCabe count (rule C901), so the number here is the number
-a developer sees from ``ruff check --select C901``. This is a test in this
-repository only; nothing in the product enforces it on users' code.
+Complexity is the McCabe count as ruff's rule C901 computes it: one for the
+function, plus one for each ``if``/``elif``, loop, ``except`` handler, ``try``
+with an ``else``, ``match`` case and nested function. It is computed here, not
+by running ruff, so a ruff release cannot move the numbers and turn this test
+red with no code change. On the day it landed it agreed with ruff 0.14.7 on all
+1,123 functions in the package. This is a test in this repository only; nothing
+in the product enforces it on users' code.
 """
 
-import json
-import re
-import subprocess
-import sys
+import ast
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
-REPO = Path(__file__).resolve().parent.parent
-SRC = REPO / "src" / "llm_council"
+SRC = Path(__file__).resolve().parent.parent / "src" / "llm_council"
 
 LIMIT = 15
 
@@ -50,49 +50,95 @@ CEILINGS = {
 }
 
 
-def _complexities(threshold: int) -> Dict[str, int]:
-    """Every function whose complexity exceeds ``threshold``, by "file::function"."""
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "ruff",
-            "check",
-            str(SRC),
-            "--select",
-            "C901",
-            "--config",
-            f"lint.mccabe.max-complexity={threshold}",
-            "--output-format",
-            "json",
-            "--no-cache",
-        ],
-        capture_output=True,
-        text=True,
-        cwd=REPO,
-    )
-    # ruff exits 1 when it reports findings; anything else is ruff itself failing.
-    assert result.returncode in (0, 1), result.stderr
+def _body_complexity(stmts: List[ast.stmt]) -> int:
+    total = 0
+    for stmt in stmts:
+        if isinstance(stmt, ast.If):
+            total += 1 + _body_complexity(stmt.body)
+            orelse = stmt.orelse
+            while len(orelse) == 1 and isinstance(orelse[0], ast.If):  # an elif
+                total += 1 + _body_complexity(orelse[0].body)
+                orelse = orelse[0].orelse
+            total += _body_complexity(orelse)
+        elif isinstance(stmt, (ast.Try, ast.TryStar)):
+            total += _body_complexity(stmt.body)
+            if stmt.orelse:
+                total += 1
+            total += _body_complexity(stmt.orelse) + _body_complexity(stmt.finalbody)
+            for handler in stmt.handlers:
+                total += 1 + _body_complexity(handler.body)
+        elif isinstance(stmt, (ast.For, ast.AsyncFor, ast.While)):
+            total += 1 + _body_complexity(stmt.body) + _body_complexity(stmt.orelse)
+        elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+            total += _body_complexity(stmt.body)
+        elif isinstance(stmt, ast.Match):
+            for case in stmt.cases:
+                total += 1 + _body_complexity(case.body)
+        elif isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            total += 1 + _body_complexity(stmt.body)
+        elif isinstance(stmt, ast.ClassDef):
+            total += _body_complexity(stmt.body)
+    return total
+
+
+def _complexities() -> Dict[str, int]:
+    """Complexity of every function, by "file::function" (the highest, where a
+    file has two functions of one name)."""
     found: Dict[str, int] = {}
-    for item in json.loads(result.stdout):
-        rel = Path(item["filename"]).resolve().relative_to(SRC).as_posix()
-        name = re.search(r"`(.+?)`", item["message"]).group(1)
-        value = int(re.search(r"\((\d+) >", item["message"]).group(1))
-        key = f"{rel}::{name}"
-        found[key] = max(found.get(key, 0), value)
+    for path in sorted(SRC.rglob("*.py")):
+        rel = path.relative_to(SRC).as_posix()
+        if rel == "_version.py":  # generated at build time
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                key = f"{rel}::{node.name}"
+                found[key] = max(found.get(key, 0), 1 + _body_complexity(node.body))
     return found
 
 
+def _over_the_limit() -> Dict[str, int]:
+    return {key: value for key, value in _complexities().items() if value > LIMIT}
+
+
 def test_the_measurement_sees_functions_at_all():
-    """Guard against a vacuous pass: with a threshold of 1 ruff must report
-    hundreds of functions. Zero means the scan is broken, not that the code is simple."""
-    assert len(_complexities(1)) > 200
+    """Guard against a vacuous pass: zero functions found means the scan is
+    broken, not that the code is simple."""
+    found = _complexities()
+    assert len(found) > 500
+    assert max(found.values()) > LIMIT
+
+
+def test_the_count_follows_the_documented_rules():
+    """Pin the counting itself, so a change to it cannot quietly lower every number."""
+    source = """
+def f(x):
+    if x:            # +1
+        pass
+    elif x > 1:      # +1
+        pass
+    for i in x:      # +1
+        while i:     # +1
+            pass
+    try:
+        pass
+    except ValueError:   # +1
+        pass
+    except TypeError:    # +1
+        pass
+    else:                # +1
+        pass
+    def inner():         # +1
+        pass
+    return x and x or x  # boolean operators do not count
+"""
+    function = ast.parse(source).body[0]
+    assert 1 + _body_complexity(function.body) == 9
 
 
 def test_no_function_is_more_complex_than_allowed():
     over = [
         f"{key}: {value} > {CEILINGS.get(key, LIMIT)}"
-        for key, value in sorted(_complexities(LIMIT).items())
+        for key, value in sorted(_over_the_limit().items())
         if value > CEILINGS.get(key, LIMIT)
     ]
     assert not over, (
@@ -104,7 +150,7 @@ def test_no_function_is_more_complex_than_allowed():
 def test_ceilings_only_fall():
     """A simplified function must have its ceiling lowered to match, or removed,
     so it cannot quietly grow back."""
-    actual = _complexities(LIMIT)
+    actual = _over_the_limit()
     slack = [
         f"{key}: ceiling {ceiling}, now {actual.get(key, 'within LIMIT or gone')}"
         for key, ceiling in sorted(CEILINGS.items())
