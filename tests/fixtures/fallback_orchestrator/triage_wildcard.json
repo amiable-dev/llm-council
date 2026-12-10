@@ -1,0 +1,732 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [
+  {
+   "confidence": null,
+   "council_size": 5,
+   "css_full": 0.7,
+   "css_mini_counterfactual": 0.8,
+   "decision": "mini_would_suffice",
+   "entry_point": "run_council_with_fallback",
+   "extra_stage2_reviews_if_escalated": 0,
+   "hypothetical_saved_models": 2,
+   "mini_council_models": [
+    "cfg/one",
+    "cfg/two",
+    "cfg/three"
+   ],
+   "ranked_candidates": 5,
+   "unavailable_reason": null
+  }
+ ],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [
+  ".council/depth/decisions.jsonl",
+  "performance_metrics.jsonl"
+ ],
+ "gateway_calls": {
+  "stage1": [
+   [
+    "cfg/four",
+    25.0,
+    false
+   ],
+   [
+    "cfg/one",
+    25.0,
+    false
+   ],
+   [
+    "cfg/three",
+    25.0,
+    false
+   ],
+   [
+    "cfg/two",
+    25.0,
+    false
+   ],
+   [
+    "meta-llama/llama-3.1-70b-instruct",
+    25.0,
+    false
+   ]
+  ],
+  "stage2": [
+   [
+    "cfg/four",
+    120.0,
+    true
+   ],
+   [
+    "cfg/one",
+    120.0,
+    true
+   ],
+   [
+    "cfg/three",
+    120.0,
+    true
+   ],
+   [
+    "cfg/two",
+    120.0,
+    true
+   ]
+  ],
+  "stage3": [
+   [
+    "cfg/chair",
+    120.0,
+    true
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "stage2",
+  "stage3"
+ ],
+ "layer_events": [
+  [
+   "l2_wildcard_selected",
+   "L2",
+   "L2",
+   {
+    "domain": "GENERAL",
+    "excluded_models": [
+     "cfg/four",
+     "cfg/one",
+     "cfg/three",
+     "cfg/two"
+    ],
+    "fallback_used": false,
+    "selected_model": "meta-llama/llama-3.1-70b-instruct"
+   }
+  ],
+  [
+   "l2_triage_complete",
+   "L2",
+   "L3",
+   {
+    "escalation_recommended": false,
+    "fast_path": false,
+    "has_optimized_prompts": true,
+    "model_count": 5
+   }
+  ],
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 5,
+    "models": [
+     "cfg/one",
+     "cfg/two",
+     "cfg/three",
+     "cfg/four",
+     "meta-llama/llama-3.1-70b-instruct"
+    ],
+    "tier": null,
+    "triage_metadata": {
+     "domain": "general",
+     "mode": "wildcard",
+     "wildcard": "meta-llama/llama-3.1-70b-instruct"
+    }
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 5,
+    "status": "complete",
+    "synthesis_type": "full",
+    "tier": null
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [
+  [
+   0,
+   13,
+   "Starting council..."
+  ],
+  [
+   0,
+   13,
+   "Stage 1: Querying 5 models..."
+  ],
+  [
+   1,
+   13,
+   "Stage 1: ✓ one (1/5) | waiting: two, three, four +1"
+  ],
+  [
+   2,
+   13,
+   "Stage 1: ✓ two (2/5) | waiting: three, four, llama-3.1-70b-instruct"
+  ],
+  [
+   3,
+   13,
+   "Stage 1: ✓ three (3/5) | waiting: four, llama-3.1-70b-instruct"
+  ],
+  [
+   4,
+   13,
+   "Stage 1: ✓ four (4/5) | waiting: llama-3.1-70b-instruct"
+  ],
+  [
+   5,
+   13,
+   "Stage 1: ✓ llama-3.1-70b-instruct (5/5)"
+  ],
+  [
+   5,
+   13,
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   6,
+   13,
+   "Stage 2: Peer review..."
+  ],
+  [
+   6,
+   13,
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   7,
+   13,
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   8,
+   13,
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   9,
+   13,
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   10,
+   13,
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   13,
+   13,
+   "Complete"
+  ]
+ ],
+ "result": {
+  "metadata": {
+   "aggregate_rankings": [
+    {
+     "average_position": 1.0,
+     "average_score": null,
+     "borda_score": 1.0,
+     "model": "cfg/one",
+     "rank": 1,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 2.0,
+     "average_score": null,
+     "borda_score": 0.75,
+     "model": "cfg/two",
+     "rank": 2,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 3.0,
+     "average_score": null,
+     "borda_score": 0.5,
+     "model": "cfg/three",
+     "rank": 3,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 4.0,
+     "average_score": null,
+     "borda_score": 0.25,
+     "model": "cfg/four",
+     "rank": 4,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 5.0,
+     "average_score": null,
+     "borda_score": 0.0,
+     "model": "meta-llama/llama-3.1-70b-instruct",
+     "rank": 5,
+     "self_votes_excluded": true,
+     "vote_count": 4
+    }
+   ],
+   "completed_models": 5,
+   "deadlock_detected": false,
+   "effective_verdict_type": "synthesis",
+   "include_dissent": false,
+   "label_to_model": {
+    "Response A": {
+     "display_index": 0,
+     "model": "cfg/one"
+    },
+    "Response B": {
+     "display_index": 1,
+     "model": "cfg/two"
+    },
+    "Response C": {
+     "display_index": 2,
+     "model": "cfg/three"
+    },
+    "Response D": {
+     "display_index": 3,
+     "model": "cfg/four"
+    },
+    "Response E": {
+     "display_index": 4,
+     "model": "meta-llama/llama-3.1-70b-instruct"
+    }
+   },
+   "requested_models": 5,
+   "status": "complete",
+   "synthesis_type": "full",
+   "tier": null,
+   "triage": {
+    "domain": "general",
+    "mode": "wildcard",
+    "wildcard": "meta-llama/llama-3.1-70b-instruct"
+   },
+   "usage": {
+    "by_model": {
+     "cfg/chair": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "cfg/four": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "cfg/one": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "cfg/three": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "cfg/two": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "meta-llama/llama-3.1-70b-instruct": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     }
+    },
+    "by_stage": {
+     "stage1": {
+      "by_model": {
+       "cfg/four": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/one": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/three": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/two": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "meta-llama/llama-3.1-70b-instruct": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 25,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.01,
+      "prompt_tokens": 50,
+      "requests": 5,
+      "total_tokens": 75
+     },
+     "stage1_5": {
+      "completion_tokens": 0,
+      "prompt_tokens": 0,
+      "total_tokens": 0
+     },
+     "stage2": {
+      "by_model": {
+       "cfg/four": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/one": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/three": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/two": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 20,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.008,
+      "prompt_tokens": 40,
+      "requests": 4,
+      "total_tokens": 60
+     },
+     "stage3": {
+      "by_model": {
+       "cfg/chair": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     }
+    },
+    "total": {
+     "cache_write_tokens": 0,
+     "cached_tokens": 0,
+     "completion_tokens": 50,
+     "cost_estimated_usd": 0.0,
+     "cost_known": true,
+     "cost_observed_usd": 0.0,
+     "cost_unattributed": true,
+     "cost_usd": 0.02,
+     "prompt_tokens": 100,
+     "requests": 10,
+     "total_tokens": 150
+    }
+   },
+   "verdict_type": "synthesis",
+   "warning": null,
+   "webhooks_enabled": false
+  },
+  "model_responses": {
+   "cfg/four": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/four.",
+    "status": "ok"
+   },
+   "cfg/one": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/one.",
+    "status": "ok"
+   },
+   "cfg/three": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/three.",
+    "status": "ok"
+   },
+   "cfg/two": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/two.",
+    "status": "ok"
+   },
+   "meta-llama/llama-3.1-70b-instruct": {
+    "latency_ms": 7,
+    "response": "Answer from meta-llama/llama-3.1-70b-instruct.",
+    "status": "ok"
+   }
+  },
+  "synthesis": "The synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null,
+ "timeline": [
+  [
+   "layer",
+   "l2_wildcard_selected"
+  ],
+  [
+   "layer",
+   "l2_triage_complete"
+  ],
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "progress",
+   "Starting council..."
+  ],
+  [
+   "progress",
+   "Stage 1: Querying 5 models..."
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ one (1/5) | waiting: two, three, four +1"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ two (2/5) | waiting: three, four, llama-3.1-70b-instruct"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ three (3/5) | waiting: four, llama-3.1-70b-instruct"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ four (4/5) | waiting: llama-3.1-70b-instruct"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ llama-3.1-70b-instruct (5/5)"
+  ],
+  [
+   "progress",
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   "progress",
+   "Stage 2: Peer review..."
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "progress",
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   "model_call",
+   "stage3"
+  ],
+  [
+   "performance_record"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "progress",
+   "Complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
+}
