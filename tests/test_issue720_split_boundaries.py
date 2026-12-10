@@ -17,6 +17,9 @@ import pytest
 
 SRC = Path(__file__).resolve().parent.parent / "src" / "llm_council"
 
+#: modules that allow looking another module up by name at run time
+_LOOKUP_MODULES = {"sys", "importlib"}
+
 #: split-out module -> modules it must never import (its origin, and anything
 #: above it in the same family).
 ONE_WAY = {
@@ -67,10 +70,18 @@ def test_split_out_module_does_not_import_its_origin(module):
 @pytest.mark.parametrize("module", sorted(ONE_WAY))
 def test_split_out_module_has_no_call_time_lookup_of_its_origin(module):
     """`sys.modules[...]` / `importlib.import_module(...)` of an origin is the
-    same cycle by another route. `council_config` reads the legacy patch surface
-    by name and is the one documented exception."""
-    if module == "council_config.py":
-        pytest.skip("documented test-override surface; see its module docstring")
-    source = (SRC / module).read_text(encoding="utf-8")
-    assert "import_module(" not in source
-    assert "sys.modules" not in source
+    same cycle by another route. None of these modules needs ``sys`` or
+    ``importlib``, so the rule bans importing them at all: a text search for
+    ``sys.modules`` is defeated by ``import sys as s``. No exceptions."""
+    tree = ast.parse((SRC / module).read_text(encoding="utf-8"))
+    banned = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            banned += [a.name for a in node.names if a.name.split(".")[0] in _LOOKUP_MODULES]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            if (node.module or "").split(".")[0] in _LOOKUP_MODULES:
+                banned.append(node.module)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id == "__import__":
+                banned.append("__import__")
+    assert not banned, f"{module} uses {banned}: import the name from where it is defined"

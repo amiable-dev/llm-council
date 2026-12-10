@@ -186,3 +186,34 @@ def test_grandfathered_entries_are_still_dead():
     current = {(f, target) for f, _, target in dead_patches()}
     stale = sorted(GRANDFATHERED - current)
     assert not stale, f"remove these fixed entries from GRANDFATHERED: {stale}"
+
+
+def _deprecated_council_constants() -> Set[str]:
+    """Names ``council.__getattr__`` serves (keys of ``_DEPRECATED_CONFIG_ATTRS``)."""
+    tree = ast.parse((SRC / PKG / "council.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if (
+            isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "_DEPRECATED_CONFIG_ATTRS" for t in node.targets)
+            and isinstance(node.value, ast.Dict)
+        ):
+            return {k.value for k in node.value.keys if isinstance(k, ast.Constant)}
+    return set()
+
+
+def test_no_patch_sets_a_read_only_council_constant():
+    """``llm_council.council.COUNCIL_MODELS`` and its siblings are computed on
+    read. Setting one changes nothing the council reads, and the test keeps
+    passing on the real config. Use ``tests/council_overrides.py`` instead."""
+    names = _deprecated_council_constants()
+    assert "COUNCIL_MODELS" in names, "could not read _DEPRECATED_CONFIG_ATTRS"
+    dead = [
+        f"  {path.relative_to(REPO).as_posix()}:{line}  {module}.{name}"
+        for path in sorted(TESTS.rglob("test_*.py"))
+        for line, module, name in _patch_targets(path)
+        if module == f"{PKG}.council" and name in names
+    ]
+    assert not dead, (
+        "these patches set a read-only council constant, so no code sees them. "
+        "Patch council_config._get_council_config (tests/council_overrides.py):\n" + "\n".join(dead)
+    )

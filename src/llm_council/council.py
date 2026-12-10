@@ -36,13 +36,9 @@ if TYPE_CHECKING:
 # Calling get_config() at each use ensures config changes are picked up without
 # requiring a restart in long-running applications.
 #
-# These helpers also check for patched module attributes to support test mocking.
-# Tests can patch e.g. "llm_council.council.COUNCIL_MODELS" and the helper will
-# use the patched value.
 # The getters live in council_config.py (#720) so every council module can import
 # them without importing this one. Re-exported here for existing callers.
 from llm_council.council_config import (  # noqa: E402,F401
-    _check_patched_attr,
     _get_cache_enabled,
     _get_chairman_disabled,
     _get_chairman_model,
@@ -134,7 +130,6 @@ from llm_council.webhooks.run_session import deliver_council_webhooks
 # =============================================================================
 # These were previously frozen at import time. Now they are looked up dynamically
 # via __getattr__ to ensure fresh config values in long-running applications.
-# Tests can still patch these by patching the helper functions.
 
 _DEPRECATED_CONFIG_ATTRS = {
     "COUNCIL_MODELS": _get_council_models,
@@ -155,7 +150,9 @@ def __getattr__(name: str):
     This allows:
     - from llm_council.council import COUNCIL_MODELS (for backwards compatibility)
     - Fresh config values on each access (not frozen at import time)
-    - Tests to still mock llm_council.council.COUNCIL_MODELS
+
+    Read-only: assigning one of these names on this module changes nothing the
+    council reads. Configure through llm_council.yaml or the environment.
     """
     if name in _DEPRECATED_CONFIG_ATTRS:
         return _DEPRECATED_CONFIG_ATTRS[name]()
