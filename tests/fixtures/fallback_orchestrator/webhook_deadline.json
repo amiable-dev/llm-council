@@ -1,0 +1,298 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [],
+ "gateway_calls": {
+  "quick_synthesis": [
+   [
+    "cfg/chair",
+    25.0,
+    true
+   ]
+  ],
+  "stage1": [
+   [
+    "test/alpha",
+    25.0,
+    false
+   ],
+   [
+    "test/beta",
+    25.0,
+    false
+   ],
+   [
+    "test/gamma",
+    25.0,
+    false
+   ]
+  ],
+  "stage2": [
+   [
+    "cfg/four",
+    120.0,
+    true
+   ],
+   [
+    "cfg/one",
+    120.0,
+    true
+   ],
+   [
+    "cfg/three",
+    120.0,
+    true
+   ],
+   [
+    "cfg/two",
+    120.0,
+    true
+   ]
+  ],
+  "stage3": [
+   [
+    "cfg/chair",
+    120.0,
+    true
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "stage2",
+  "stage3",
+  "quick_synthesis"
+ ],
+ "layer_events": [
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 3,
+    "models": [
+     "test/alpha",
+     "test/beta",
+     "test/gamma"
+    ],
+    "tier": null,
+    "triage_metadata": null
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 3,
+    "status": "partial",
+    "synthesis_type": "partial",
+    "tier": null,
+    "timeout": true
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [
+  [
+   0,
+   9,
+   "Starting council..."
+  ],
+  [
+   0,
+   9,
+   "Stage 1: Querying 3 models..."
+  ],
+  [
+   1,
+   9,
+   "Stage 1: ✓ alpha (1/3) | waiting: beta, gamma"
+  ],
+  [
+   2,
+   9,
+   "Stage 1: ✓ beta (2/3) | waiting: gamma"
+  ],
+  [
+   3,
+   9,
+   "Stage 1: ✓ gamma (3/3)"
+  ],
+  [
+   3,
+   9,
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   4,
+   9,
+   "Stage 2: Peer review..."
+  ],
+  [
+   4,
+   9,
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   5,
+   9,
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   6,
+   9,
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   7,
+   9,
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   6,
+   9,
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   8,
+   9,
+   "Timeout - quick synthesis..."
+  ],
+  [
+   9,
+   9,
+   "Complete (partial)"
+  ]
+ ],
+ "result": {
+  "metadata": {
+   "completed_models": 3,
+   "include_dissent": false,
+   "requested_models": 3,
+   "status": "partial",
+   "synthesis_type": "partial",
+   "tier": null,
+   "triage": null,
+   "warning": null,
+   "webhooks_enabled": true
+  },
+  "model_responses": {
+   "test/alpha": {
+    "latency_ms": 7,
+    "response": "Answer from test/alpha.",
+    "status": "ok"
+   },
+   "test/beta": {
+    "latency_ms": 7,
+    "response": "Answer from test/beta.",
+    "status": "ok"
+   },
+   "test/gamma": {
+    "latency_ms": 7,
+    "response": "Answer from test/gamma.",
+    "status": "ok"
+   }
+  },
+  "synthesis": "The quick synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null,
+ "timeline": [
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "progress",
+   "Starting council..."
+  ],
+  [
+   "progress",
+   "Stage 1: Querying 3 models..."
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ alpha (1/3) | waiting: beta, gamma"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ beta (2/3) | waiting: gamma"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ gamma (3/3)"
+  ],
+  [
+   "progress",
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   "progress",
+   "Stage 2: Peer review..."
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "progress",
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   "model_call",
+   "stage3"
+  ],
+  [
+   "progress",
+   "Timeout - quick synthesis..."
+  ],
+  [
+   "model_call",
+   "quick_synthesis"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "progress",
+   "Complete (partial)"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
+}

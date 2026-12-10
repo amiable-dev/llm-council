@@ -1,0 +1,630 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [
+  {
+   "confidence": null,
+   "council_size": 4,
+   "css_full": 0.733,
+   "css_mini_counterfactual": 0.8,
+   "decision": "mini_would_suffice",
+   "entry_point": "run_council_with_fallback",
+   "extra_stage2_reviews_if_escalated": 0,
+   "hypothetical_saved_models": 1,
+   "mini_council_models": [
+    "cfg/one",
+    "cfg/two",
+    "cfg/three"
+   ],
+   "ranked_candidates": 4,
+   "unavailable_reason": null
+  }
+ ],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [
+  ".council/depth/decisions.jsonl",
+  "performance_metrics.jsonl"
+ ],
+ "gateway_calls": {
+  "stage1": [
+   [
+    "cfg/four",
+    25.0,
+    false
+   ],
+   [
+    "cfg/one",
+    25.0,
+    false
+   ],
+   [
+    "cfg/three",
+    25.0,
+    false
+   ],
+   [
+    "cfg/two",
+    25.0,
+    false
+   ]
+  ],
+  "stage2": [
+   [
+    "cfg/four",
+    120.0,
+    true
+   ],
+   [
+    "cfg/one",
+    120.0,
+    true
+   ],
+   [
+    "cfg/three",
+    120.0,
+    true
+   ],
+   [
+    "cfg/two",
+    120.0,
+    true
+   ]
+  ],
+  "stage3": [
+   [
+    "cfg/chair",
+    120.0,
+    true
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "stage2",
+  "stage3"
+ ],
+ "layer_events": [
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 4,
+    "models": [
+     "cfg/one",
+     "cfg/two",
+     "cfg/three",
+     "cfg/four"
+    ],
+    "tier": null,
+    "triage_metadata": null
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 4,
+    "status": "complete",
+    "synthesis_type": "full",
+    "tier": null
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [
+  [
+   0,
+   11,
+   "Starting council..."
+  ],
+  [
+   0,
+   11,
+   "Stage 1: Querying 4 models..."
+  ],
+  [
+   1,
+   11,
+   "Stage 1: ✓ one (1/4) | waiting: two, three, four"
+  ],
+  [
+   2,
+   11,
+   "Stage 1: ✓ two (2/4) | waiting: three, four"
+  ],
+  [
+   3,
+   11,
+   "Stage 1: ✓ three (3/4) | waiting: four"
+  ],
+  [
+   4,
+   11,
+   "Stage 1: ✓ four (4/4)"
+  ],
+  [
+   4,
+   11,
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   5,
+   11,
+   "Stage 2: Peer review..."
+  ],
+  [
+   5,
+   11,
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   6,
+   11,
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   7,
+   11,
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   8,
+   11,
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   8,
+   11,
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   11,
+   11,
+   "Complete"
+  ]
+ ],
+ "result": {
+  "metadata": {
+   "aggregate_rankings": [
+    {
+     "average_position": 1.0,
+     "average_score": null,
+     "borda_score": 1.0,
+     "model": "cfg/one",
+     "rank": 1,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 2.0,
+     "average_score": null,
+     "borda_score": 0.667,
+     "model": "cfg/two",
+     "rank": 2,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 3.0,
+     "average_score": null,
+     "borda_score": 0.333,
+     "model": "cfg/three",
+     "rank": 3,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    },
+    {
+     "average_position": 4.0,
+     "average_score": null,
+     "borda_score": 0.0,
+     "model": "cfg/four",
+     "rank": 4,
+     "self_votes_excluded": true,
+     "vote_count": 3
+    }
+   ],
+   "completed_models": 4,
+   "deadlock_detected": false,
+   "effective_verdict_type": "synthesis",
+   "include_dissent": false,
+   "label_to_model": {
+    "Response A": {
+     "display_index": 0,
+     "model": "cfg/one"
+    },
+    "Response B": {
+     "display_index": 1,
+     "model": "cfg/two"
+    },
+    "Response C": {
+     "display_index": 2,
+     "model": "cfg/three"
+    },
+    "Response D": {
+     "display_index": 3,
+     "model": "cfg/four"
+    }
+   },
+   "requested_models": 4,
+   "status": "complete",
+   "synthesis_type": "full",
+   "tier": null,
+   "triage": null,
+   "usage": {
+    "by_model": {
+     "cfg/chair": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     },
+     "cfg/four": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "cfg/one": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "cfg/three": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     },
+     "cfg/two": {
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 10,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.004,
+      "prompt_tokens": 20,
+      "requests": 2,
+      "total_tokens": 30
+     }
+    },
+    "by_stage": {
+     "stage1": {
+      "by_model": {
+       "cfg/four": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/one": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/three": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/two": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 20,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.008,
+      "prompt_tokens": 40,
+      "requests": 4,
+      "total_tokens": 60
+     },
+     "stage1_5": {
+      "completion_tokens": 0,
+      "prompt_tokens": 0,
+      "total_tokens": 0
+     },
+     "stage2": {
+      "by_model": {
+       "cfg/four": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/one": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/three": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       },
+       "cfg/two": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 20,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.008,
+      "prompt_tokens": 40,
+      "requests": 4,
+      "total_tokens": 60
+     },
+     "stage3": {
+      "by_model": {
+       "cfg/chair": {
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "completion_tokens": 5,
+        "cost_estimated_usd": 0.0,
+        "cost_known": true,
+        "cost_observed_usd": 0.0,
+        "cost_unattributed": true,
+        "cost_usd": 0.002,
+        "prompt_tokens": 10,
+        "requests": 1,
+        "total_tokens": 15
+       }
+      },
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "completion_tokens": 5,
+      "cost_estimated_usd": 0.0,
+      "cost_known": true,
+      "cost_observed_usd": 0.0,
+      "cost_unattributed": true,
+      "cost_usd": 0.002,
+      "prompt_tokens": 10,
+      "requests": 1,
+      "total_tokens": 15
+     }
+    },
+    "total": {
+     "cache_write_tokens": 0,
+     "cached_tokens": 0,
+     "completion_tokens": 45,
+     "cost_estimated_usd": 0.0,
+     "cost_known": true,
+     "cost_observed_usd": 0.0,
+     "cost_unattributed": true,
+     "cost_usd": 0.018000000000000002,
+     "prompt_tokens": 90,
+     "requests": 9,
+     "total_tokens": 135
+    }
+   },
+   "verdict_type": "synthesis",
+   "warning": null,
+   "webhooks_enabled": false
+  },
+  "model_responses": {
+   "cfg/four": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/four.",
+    "status": "ok"
+   },
+   "cfg/one": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/one.",
+    "status": "ok"
+   },
+   "cfg/three": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/three.",
+    "status": "ok"
+   },
+   "cfg/two": {
+    "latency_ms": 7,
+    "response": "Answer from cfg/two.",
+    "status": "ok"
+   }
+  },
+  "synthesis": "The synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null,
+ "timeline": [
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "progress",
+   "Starting council..."
+  ],
+  [
+   "progress",
+   "Stage 1: Querying 4 models..."
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ one (1/4) | waiting: two, three, four"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ two (2/4) | waiting: three, four"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ three (3/4) | waiting: four"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ four (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   "progress",
+   "Stage 2: Peer review..."
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "progress",
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   "model_call",
+   "stage3"
+  ],
+  [
+   "performance_record"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "progress",
+   "Complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
+}

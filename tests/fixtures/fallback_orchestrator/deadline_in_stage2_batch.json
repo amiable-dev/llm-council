@@ -1,0 +1,159 @@
+{
+ "bias_records": [],
+ "bridge_lifecycle": [
+  "start",
+  "shutdown"
+ ],
+ "depth_decisions": [],
+ "events": [],
+ "external_spend_spans": [],
+ "files": [],
+ "gateway_calls": {
+  "quick_synthesis": [
+   [
+    "cfg/chair",
+    25.0,
+    true
+   ]
+  ],
+  "stage1": [
+   [
+    "test/alpha",
+    25.0,
+    false
+   ],
+   [
+    "test/beta",
+    25.0,
+    false
+   ],
+   [
+    "test/gamma",
+    25.0,
+    false
+   ]
+  ],
+  "stage2": [
+   [
+    "cfg/four",
+    120.0,
+    true
+   ],
+   [
+    "cfg/one",
+    120.0,
+    true
+   ],
+   [
+    "cfg/three",
+    120.0,
+    true
+   ],
+   [
+    "cfg/two",
+    120.0,
+    true
+   ]
+  ]
+ },
+ "gateway_stage_order": [
+  "stage1",
+  "stage2",
+  "quick_synthesis"
+ ],
+ "layer_events": [
+  [
+   "l3_council_start",
+   "L2",
+   "L3",
+   {
+    "model_count": 3,
+    "models": [
+     "test/alpha",
+     "test/beta",
+     "test/gamma"
+    ],
+    "tier": null,
+    "triage_metadata": null
+   }
+  ],
+  [
+   "l3_council_complete",
+   "L3",
+   "L2",
+   {
+    "model_count": 3,
+    "status": "partial",
+    "synthesis_type": "partial",
+    "tier": null,
+    "timeout": true
+   }
+  ]
+ ],
+ "metrics": [],
+ "progress": [],
+ "result": {
+  "metadata": {
+   "completed_models": 3,
+   "include_dissent": false,
+   "requested_models": 3,
+   "status": "partial",
+   "synthesis_type": "partial",
+   "tier": null,
+   "triage": null,
+   "warning": null,
+   "webhooks_enabled": false
+  },
+  "model_responses": {
+   "test/alpha": {
+    "latency_ms": 7,
+    "response": "Answer from test/alpha.",
+    "status": "ok"
+   },
+   "test/beta": {
+    "latency_ms": 7,
+    "response": "Answer from test/beta.",
+    "status": "ok"
+   },
+   "test/gamma": {
+    "latency_ms": 7,
+    "response": "Answer from test/gamma.",
+    "status": "ok"
+   }
+  },
+  "synthesis": "The quick synthesis."
+ },
+ "telemetry": [],
+ "tier_after": null,
+ "timeline": [
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "model_call",
+   "quick_synthesis"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
+}
