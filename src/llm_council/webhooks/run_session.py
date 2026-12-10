@@ -38,6 +38,7 @@ import logging
 import time
 from typing import Any, Awaitable, Callable, Dict, Optional, ParamSpec, Set, TypeVar
 
+from ..council_config import _get_council_models
 from .event_bridge import DispatchMode, EventBridge
 from .types import WebhookConfig, WebhookEventType
 
@@ -73,9 +74,7 @@ class _Session:
             return
         if not models:
             try:
-                from llm_council import council  # call-time: honours test patches
-
-                models = council._get_council_models()
+                models = _get_council_models()
             except Exception:
                 models = []
         await self._emit(

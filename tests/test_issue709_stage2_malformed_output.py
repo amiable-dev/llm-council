@@ -25,6 +25,7 @@ from unittest.mock import patch
 import pytest
 
 from llm_council.council_rankings import calculate_aggregate_rankings, parse_ranking_from_text
+from llm_council import council_stage2  # patch where used (#720)
 
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src" / "llm_council"
 
@@ -68,8 +69,8 @@ class TestAReviewerThatReturnedNothing:
             events.append(payload)
 
         with (
-            patch.object(council_stages, "query_models_parallel", parallel),
-            patch.object(council_stages, "query_model", single),
+            patch.object(council_stage2, "query_models_parallel", parallel),
+            patch.object(council_stage2, "query_model", single),
         ):
             results, _labels, _usage = asyncio.run(
                 council_stages.stage2_collect_rankings(

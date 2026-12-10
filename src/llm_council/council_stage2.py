@@ -1,8 +1,11 @@
-"""Stage 2 of the council: anonymized peer review (#720 split from council_stages.py).
+"""Stage 2 of the council: anonymized peer review (#720).
 
-A verbatim move of ``stage2_collect_rankings`` and the rubric-prompt helpers it
-alone uses. ``council_stages`` re-exports every name, so imports and patches on
-``llm_council.council_stages`` (and on ``llm_council.council``) are unchanged.
+``stage2_collect_rankings`` and the rubric-prompt helpers it alone uses.
+``council_stages`` re-exports the names for existing callers.
+
+Imports are one-way: this module never imports ``council`` or
+``council_stages``. To replace a gateway call or config getter in a test, patch
+it here (``llm_council.council_stage2.<name>``), where it is used.
 """
 
 import asyncio
@@ -12,6 +15,9 @@ import random
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from llm_council.council_rankings import parse_ranking_from_text
+from llm_council.council_config import _get_council_models, _get_max_reviewers
+from llm_council.gateway_adapter import query_model, query_models_parallel
+from llm_council.unified_config import get_config
 from llm_council.council_usage import _add_cost_to_usage
 from llm_council.early_consensus import (
     borda_update,
@@ -29,31 +35,6 @@ from llm_council.rubric import (
 # Same logger as before the move, so log filters and captures keep matching.
 logger = logging.getLogger("llm_council.council_stages")
 
-
-def _late(name: str) -> Callable[..., Any]:
-    """Resolve ``name`` on ``llm_council.council_stages`` each time it is called.
-
-    The stage functions were moved here verbatim (#720). Tests and callers patch
-    the gateway calls and config helpers on ``council_stages``, the module this
-    code used to live in, so those names are looked up there at call time, never
-    bound at import. A patch on this module's own attribute also works: it
-    replaces the forwarder.
-    """
-
-    def forward(*args: Any, **kwargs: Any) -> Any:
-        from llm_council import council_stages
-
-        return getattr(council_stages, name)(*args, **kwargs)
-
-    forward.__name__ = name
-    return forward
-
-
-get_config = _late("get_config")
-query_model = _late("query_model")
-query_models_parallel = _late("query_models_parallel")
-_get_council_models = _late("_get_council_models")
-_get_max_reviewers = _late("_get_max_reviewers")
 
 
 # =============================================================================

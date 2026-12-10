@@ -1,16 +1,28 @@
-"""Stage 3 of the council: chairman synthesis (#720 split from council_stages.py).
+"""Stage 3 of the council: chairman synthesis (#720).
 
-A verbatim move of ``stage3_synthesize_final`` and its parse-error helper.
-``council_stages`` re-exports both names, so imports and patches on
-``llm_council.council_stages`` (and on ``llm_council.council``) are unchanged.
+``stage3_synthesize_final`` and its parse-error helper. ``council_stages``
+re-exports both names for existing callers.
+
+Imports are one-way: this module never imports ``council`` or
+``council_stages``. To replace a gateway call or config getter in a test, patch
+it here (``llm_council.council_stage3.<name>``), where it is used.
 """
 
 import asyncio
 import logging
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
+from llm_council.council_config import (
+    _get_chairman_disabled,
+    _get_chairman_model,
+    _get_synthesis_mode,
+)
+from llm_council.gateway_adapter import (
+    STATUS_OK,
+    query_model_stream_with_status,
+    query_model_with_status,
+)
 from llm_council.council_usage import _add_cost_to_usage
-from llm_council.gateway_adapter import STATUS_OK
 from llm_council.verdict import (
     VerdictResult,
     VerdictType,
@@ -23,31 +35,6 @@ from llm_council.verdict import (
 # Same logger as before the move, so log filters and captures keep matching.
 logger = logging.getLogger("llm_council.council_stages")
 
-
-def _late(name: str) -> Callable[..., Any]:
-    """Resolve ``name`` on ``llm_council.council_stages`` each time it is called.
-
-    The stage functions were moved here verbatim (#720). Tests and callers patch
-    the gateway calls and config helpers on ``council_stages``, the module this
-    code used to live in, so those names are looked up there at call time, never
-    bound at import. A patch on this module's own attribute also works: it
-    replaces the forwarder.
-    """
-
-    def forward(*args: Any, **kwargs: Any) -> Any:
-        from llm_council import council_stages
-
-        return getattr(council_stages, name)(*args, **kwargs)
-
-    forward.__name__ = name
-    return forward
-
-
-query_model_with_status = _late("query_model_with_status")
-query_model_stream_with_status = _late("query_model_stream_with_status")
-_get_chairman_disabled = _late("_get_chairman_disabled")
-_get_chairman_model = _late("_get_chairman_model")
-_get_synthesis_mode = _late("_get_synthesis_mode")
 
 
 def _record_verdict_parse_error(response: Dict[str, Any], exc: BaseException) -> None:

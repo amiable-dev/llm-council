@@ -11,19 +11,13 @@ import re
 from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from llm_council.layer_contracts import LayerEventType, emit_layer_event
+from llm_council.council_config import _get_exclude_self_votes
 from llm_council.voting import VotingAuthority, get_vote_weight
 
 if TYPE_CHECKING:
     from llm_council.tier_contract import TierContract
 
 logger = logging.getLogger(__name__)
-
-
-def _get_exclude_self_votes() -> bool:
-    """Call-time lookup through council so patched-attr semantics hold."""
-    import llm_council.council as council_module
-
-    return council_module._get_exclude_self_votes()
 
 
 # =============================================================================

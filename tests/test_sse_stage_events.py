@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from llm_council.webhooks.types import WebhookEventType
+from llm_council import council_stage2  # patch where used (#720)
 
 
 class TestEventVocabulary:
@@ -105,7 +106,7 @@ class TestStage2ReviewCallback:
                 "usage": {"total_tokens": 5},
             }
 
-        monkeypatch.setattr(council_stages, "query_model", fake_query_model)
+        monkeypatch.setattr(council_stage2, "query_model", fake_query_model)
         monkeypatch.setattr(council_stages.random, "shuffle", lambda x: None)
         await council_stages.stage2_collect_rankings(
             "q",
@@ -137,9 +138,9 @@ class TestStage2ReviewCallback:
             }
 
         parallel = AsyncMock(side_effect=fake_query_models_parallel)
-        monkeypatch.setattr(council_stages, "query_models_parallel", parallel)
+        monkeypatch.setattr(council_stage2, "query_models_parallel", parallel)
         query_model_spy = AsyncMock()
-        monkeypatch.setattr(council_stages, "query_model", query_model_spy)
+        monkeypatch.setattr(council_stage2, "query_model", query_model_spy)
 
         await council_stages.stage2_collect_rankings("q", self._stage1_results())
         parallel.assert_awaited()  # batch path
@@ -263,12 +264,12 @@ class TestOrchestratorWiring:
         monkeypatch.setattr(
             council_stages, "query_models_with_progress", fake_qmwp
         )
-        monkeypatch.setattr(council_stages, "query_model", fake_query_model)
+        monkeypatch.setattr(council_stage2, "query_model", fake_query_model)
         monkeypatch.setattr(council_stages.random, "shuffle", lambda x: None)
         monkeypatch.setattr(council, "stage3_synthesize_final", fake_stage3)
-        monkeypatch.setattr(
-            council, "_get_council_models", lambda: ["m/a", "m/b"]
-        )
+        # The orchestrator and stage 2 each read the getter in their own module.
+        for module in (council, council_stage2):
+            monkeypatch.setattr(module, "_get_council_models", lambda: ["m/a", "m/b"])
 
         await council.run_council_with_fallback(
             "q", bypass_cache=True, on_event=on_event, webhook_config=webhook_config
