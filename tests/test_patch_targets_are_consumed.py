@@ -186,3 +186,42 @@ def test_grandfathered_entries_are_still_dead():
     current = {(f, target) for f, _, target in dead_patches()}
     stale = sorted(GRANDFATHERED - current)
     assert not stale, f"remove these fixed entries from GRANDFATHERED: {stale}"
+
+
+def _deprecated_council_constants() -> Set[str]:
+    """Names ``council.__getattr__`` serves (keys of ``_DEPRECATED_CONFIG_ATTRS``)."""
+    tree = ast.parse((SRC / PKG / "council.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if (
+            isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "_DEPRECATED_CONFIG_ATTRS" for t in node.targets)
+            and isinstance(node.value, ast.Dict)
+        ):
+            return {k.value for k in node.value.keys if isinstance(k, ast.Constant)}
+    return set()
+
+
+#: the test that pins the deprecated override until #778 removes it
+_DEPRECATION_PINS = {("test_issue725_per_tier_chairman.py", "CHAIRMAN_MODEL")}
+
+
+def test_no_test_uses_the_deprecated_council_constant_override():
+    """Assigning ``llm_council.council.COUNCIL_MODELS`` or a sibling is a
+    deprecated override (#778). When it is removed, a test still using it would
+    keep passing on the real config, so no test may use it except the one that
+    pins the deprecation."""
+    names = _deprecated_council_constants()
+    assert "COUNCIL_MODELS" in names, "could not read _DEPRECATED_CONFIG_ATTRS"
+    dead = [
+        f"  {path.relative_to(REPO).as_posix()}:{line}  {module}.{name}"
+        for path in sorted(TESTS.rglob("test_*.py"))
+        for line, module, name in _patch_targets(path)
+        if module == f"{PKG}.council" and name in names
+        and (path.name, name) not in _DEPRECATION_PINS
+    ]
+    assert not dead, (
+        "these patches use the deprecated council-constant override (#778). "
+        "For the model list use tests/council_overrides.py. For any other "
+        "setting, patch the getter (_get_chairman_model, _get_cache_enabled, ...) "
+        "in the module that calls it:\n" + "\n".join(dead)
+    )

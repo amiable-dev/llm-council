@@ -6,6 +6,8 @@ These tests follow TDD - written BEFORE implementation.
 import pytest
 import asyncio
 from unittest.mock import patch, AsyncMock, MagicMock
+
+from council_overrides import council_models
 from typing import Dict, Any
 
 
@@ -73,7 +75,7 @@ async def test_stage1_returns_structured_results():
     }
 
     with (
-        patch("llm_council.council.COUNCIL_MODELS", ["model-a", "model-b"]),
+        council_models(["model-a", "model-b"]),
         patch("llm_council.council_stages.query_models_with_progress") as mock_query,
     ):
         mock_query.return_value = mock_responses
@@ -106,7 +108,7 @@ async def test_stage1_with_timeout_returns_partial():
     }
 
     with (
-        patch("llm_council.council.COUNCIL_MODELS", ["model-a", "model-b", "model-c", "model-d"]),
+        council_models(["model-a", "model-b", "model-c", "model-d"]),
         patch("llm_council.council_stages.query_models_with_progress") as mock_query,
     ):
         mock_query.return_value = mock_responses
@@ -142,7 +144,7 @@ async def test_run_council_with_fallback_returns_structured_metadata():
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
         patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
-        patch("llm_council.council.COUNCIL_MODELS", ["test"]),
+        council_models(["test"]),
     ):
         mock_s1.return_value = (
             mock_stage1,
@@ -199,7 +201,7 @@ async def test_run_council_with_fallback_partial_on_timeout():
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings", side_effect=slow_stage2),
         patch("llm_council.council.quick_synthesis") as mock_quick,
-        patch("llm_council.council.COUNCIL_MODELS", ["model-a", "model-b"]),
+        council_models(["model-a", "model-b"]),
     ):
         mock_s15.return_value = (
             [{"model": "model-a", "response": "A"}, {"model": "model-b", "response": "B"}],
@@ -227,7 +229,7 @@ async def test_run_council_with_fallback_includes_model_statuses():
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
         patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
-        patch("llm_council.council.COUNCIL_MODELS", ["model-a", "model-b"]),
+        council_models(["model-a", "model-b"]),
     ):
         model_statuses = {
             "model-a": {"status": "ok", "latency_ms": 1200},
@@ -377,7 +379,7 @@ async def test_full_council_fallback_stage1_only():
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings", side_effect=timeout_stage2),
         patch("llm_council.council.quick_synthesis") as mock_quick,
-        patch("llm_council.council.COUNCIL_MODELS", ["a", "b", "c"]),
+        council_models(["a", "b", "c"]),
     ):
         mock_s15.return_value = (
             [
@@ -408,7 +410,7 @@ async def test_full_council_returns_complete_on_success():
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
         patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
-        patch("llm_council.council.COUNCIL_MODELS", ["a", "b"]),
+        council_models(["a", "b"]),
     ):
         mock_s1.return_value = (
             [{"model": "a", "response": "A"}, {"model": "b", "response": "B"}],
@@ -446,7 +448,7 @@ async def test_council_fails_when_all_models_timeout():
 
     with (
         patch("llm_council.council.stage1_collect_responses_with_status") as mock_s1,
-        patch("llm_council.council.COUNCIL_MODELS", ["a", "b", "c"]),
+        council_models(["a", "b", "c"]),
     ):
         # All models timeout
         mock_s1.return_value = (
@@ -487,7 +489,7 @@ async def test_council_with_progress_callback():
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
         patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
-        patch("llm_council.council.COUNCIL_MODELS", ["a"]),
+        council_models(["a"]),
     ):
         mock_s1.return_value = ([{"model": "a", "response": "A"}], {}, {"a": {"status": "ok"}})
         mock_s15.return_value = ([{"model": "a", "response": "A"}], {})

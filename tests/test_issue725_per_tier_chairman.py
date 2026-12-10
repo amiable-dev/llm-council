@@ -218,8 +218,10 @@ class TestTheSynthesisCallUsesIt:
         assert current_tier() is None
 
     @pytest.mark.asyncio
-    async def test_a_test_patch_on_council_still_wins(self):
+    async def test_the_deprecated_override_on_council_still_wins_and_warns(self):
+        """#778: removed in the next major release; until then it must work."""
         from llm_council.council import _get_chairman_model
 
         with patch("llm_council.council.CHAIRMAN_MODEL", "patched/chair", create=True):
-            assert _get_chairman_model() == "patched/chair"
+            with pytest.warns(DeprecationWarning, match="CHAIRMAN_MODEL"):
+                assert _get_chairman_model() == "patched/chair"

@@ -7,6 +7,8 @@ import uuid
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from council_overrides import council_models
+
 import pytest
 from llm_council.council import run_council_with_fallback, MODEL_STATUS_OK
 
@@ -104,7 +106,7 @@ async def test_integration_persistence_enabled(temp_bias_store):
                         "llm_council.bias_persistence._get_bias_store_path",
                         return_value=temp_bias_store,
                     ):
-                        with patch("llm_council.council.COUNCIL_MODELS", ["model1", "model2"]):
+                        with council_models(["model1", "model2"]):
                             # Run council
                             result = await run_council_with_fallback("Test query")
 
@@ -174,7 +176,7 @@ async def test_integration_persistence_disabled(temp_bias_store):
                         "llm_council.bias_persistence._get_bias_store_path",
                         return_value=temp_bias_store,
                     ):
-                        with patch("llm_council.council.COUNCIL_MODELS", ["model1"]):
+                        with council_models(["model1"]):
                             await run_council_with_fallback("Test query")
 
                             # File should NOT exist (or be empty if created but not written)
