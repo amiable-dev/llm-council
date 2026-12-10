@@ -153,7 +153,7 @@ def __getattr__(name: str):
     - Fresh config values on each access (not frozen at import time)
 
     Deprecated (#778): assigning one of these names on this module still
-    overrides config, with a DeprecationWarning, until the next major release.
+    overrides config, with a FutureWarning, until the next major release.
     Configure through llm_council.yaml or the environment.
     """
     if name in _DEPRECATED_CONFIG_ATTRS:
