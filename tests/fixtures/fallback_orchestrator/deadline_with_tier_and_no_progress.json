@@ -124,5 +124,40 @@
   "synthesis": "The quick synthesis."
  },
  "telemetry": [],
- "tier_after": null
+ "tier_after": null,
+ "timeline": [
+  [
+   "layer",
+   "l1_tier_selected"
+  ],
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "model_call",
+   "quick_synthesis"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
 }

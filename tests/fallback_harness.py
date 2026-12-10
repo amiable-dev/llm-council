@@ -24,9 +24,15 @@ import pytest
 from llm_council import bias_persistence, gateway_adapter, layer_contracts, openrouter, telemetry
 from llm_council.observability import external_spend, metrics_adapter
 from llm_council.chairman import current_tier
+from llm_council.performance import integration as performance_integration
+from llm_council.webhooks.dispatcher import WebhookDispatcher
 from llm_council.webhooks.event_bridge import EventBridge
+from llm_council.webhooks.types import WebhookConfig, WebhookDeliveryResult
 
 MODELS = ["test/alpha", "test/beta", "test/gamma"]
+
+#: How long a scripted "hang" waits to be cancelled before failing the scenario.
+HANG_LIMIT = 5.0
 
 #: The configured council and chairman while a scenario runs. Pinned so the
 #: recorded transcripts do not change when the packaged model pools are refreshed.
@@ -116,10 +122,12 @@ class FakeGateway:
         self.script = script
         self.reviews = reviews
         self.never = asyncio.Event()  # never set: a call that waits on it hangs
+        self.timeline: List[Any] = []  # replaced by the scenario's shared timeline
         self.stage1_ok = 0
 
     async def __call__(self, model, messages, timeout=120.0, disable_tools=False, *args, **kwargs):
         stage = _stage_of(messages)
+        self.timeline.append(["model_call", stage])
         self.calls.append(
             {"stage": stage, "model": model, "timeout": timeout, "disable_tools": disable_tools}
         )
@@ -130,7 +138,13 @@ class FakeGateway:
         await asyncio.sleep(0.004 * _answer_slot(model))
         action = self.script(stage, model) if self.script else None
         if action == "hang":
-            await self.never.wait()
+            # Waits to be cancelled by the orchestrator's deadline. Bounded: if
+            # nothing cancels it (a deadline swallowed on the way, as in #779),
+            # the scenario fails within seconds; it must never stall the run.
+            try:
+                await asyncio.wait_for(self.never.wait(), timeout=HANG_LIMIT)
+            except asyncio.TimeoutError:
+                raise AssertionError(f"{stage} call to {model} was never cancelled") from None
         if isinstance(action, tuple) and action[0] == "slow":
             await asyncio.sleep(action[1])  # answers normally, late
             action = None
@@ -162,43 +176,50 @@ def failed(status: str = "error") -> Dict[str, Any]:
 
 
 class RecordingTelemetry:
-    def __init__(self):
+    def __init__(self, timeline: List[Any]):
         self.events: List[Dict[str, Any]] = []
+        self._timeline = timeline
 
     def is_enabled(self) -> bool:
         return True
 
     async def send_event(self, event: Dict[str, Any]) -> None:
+        self._timeline.append(["telemetry", event.get("type")])
         self.events.append(event)
 
 
-def _noting(log: List[str], name: str, cls):
+def _noting(log: List[str], timeline: List[Any], name: str, cls):
     """Wrap `cls.<name>` so each call is noted, then runs as before."""
     original = getattr(cls, name)
 
     async def wrapper(self, *args, **kwargs):
         log.append(name)
+        timeline.append(["bridge", name])
         return await original(self, *args, **kwargs)
 
     return wrapper
 
 
 class _MetricsBackend:
-    def __init__(self, log: List[Any]):
-        self._log = log
+    def __init__(self, log: List[Any], timeline: List[Any]):
+        self._log, self._timeline = log, timeline
 
     def __getattr__(self, method: str):
-        return lambda *args, **kwargs: self._log.append([method, list(args), kwargs])
+        def record(*args, **kwargs):
+            self._timeline.append(["metric", method])
+            self._log.append([method, list(args), kwargs])
+
+        return record
 
 
 class _MetricsAdapter:
-    def __init__(self, log: List[Any]):
-        self.backend = _MetricsBackend(log)
+    def __init__(self, log: List[Any], timeline: List[Any]):
+        self.backend = _MetricsBackend(log, timeline)
 
 
 class _Span:
-    def __init__(self, name: str, log: List[Any]):
-        self._name, self._log = name, log
+    def __init__(self, name: str, log: List[Any], timeline: List[Any]):
+        self._name, self._log, self._timeline = name, log, timeline
 
     def __enter__(self):
         return self
@@ -207,19 +228,30 @@ class _Span:
         return False
 
     def set_attributes(self, attrs):
+        self._timeline.append(["spend_span", self._name])
         self._log.append([self._name, dict(attrs)])
 
 
 class _Tracer:
-    def __init__(self, log: List[Any]):
-        self._log = log
+    def __init__(self, log: List[Any], timeline: List[Any]):
+        self._log, self._timeline = log, timeline
 
     def start_as_current_span(self, name: str):
-        return _Span(name, self._log)
+        return _Span(name, self._log, self._timeline)
 
 
 #: bias-record fields that differ on every run
 _BIAS_VOLATILE = ("timestamp", "ts", "recorded_at")
+
+
+def _collapse(timeline: List[Any]) -> List[Any]:
+    """Drop immediate repeats: a burst of one kind (four reviewer calls, a batch
+    of metrics) is one step in the order of things."""
+    out: List[Any] = []
+    for item in timeline:
+        if not out or out[-1] != item:
+            out.append(item)
+    return out
 
 
 def _plain(value: Any) -> Any:
@@ -254,6 +286,7 @@ async def run_scenario(
     event_raises: bool = False,
     bridge_fails: Sequence[str] = (),
     with_sinks: bool = False,
+    webhook_events: Optional[Sequence[str]] = None,
     **kwargs,
 ) -> Dict[str, Any]:
     from llm_council.council import run_council_with_fallback
@@ -283,11 +316,46 @@ async def run_scenario(
     for method in bridge_fails:
         monkeypatch.setattr(EventBridge, method, _bridge_failure)
 
+    # One timeline across every channel: the order of side effects relative to
+    # each other is behaviour too, and per-channel lists cannot show it.
+    timeline: List[Any] = []
+    gateway.timeline = timeline
+
+    # Layer events, at the hook `emit_layer_event` calls for each one.
+    notify = metrics_adapter._notify_adapters
+
+    def _note_layer_event(event):
+        timeline.append(["layer", event.event_type.value])
+        return notify(event)
+
+    monkeypatch.setattr(metrics_adapter, "_notify_adapters", _note_layer_event)
+
+    # The performance record, where it is written.
+    persist = performance_integration.persist_session_performance_data
+
+    def _note_persist(*args, **kwargs):
+        timeline.append(["performance_record"])
+        return persist(*args, **kwargs)
+
+    monkeypatch.setattr(performance_integration, "persist_session_performance_data", _note_persist)
+
+    # Webhook delivery, at the dispatcher: nothing leaves the process.
+    webhooks: List[Any] = []
+
+    async def _deliver(self, config, payload):
+        timeline.append(["webhook", payload.event])
+        webhooks.append([config.url, payload.event, _plain(payload.data)])
+        return WebhookDeliveryResult(success=True, status_code=200, attempt=1, latency_ms=1)
+
+    monkeypatch.setattr(WebhookDispatcher, "dispatch", _deliver)
+
     # The bridge's lifecycle: started once, always shut down.
     bridge_lifecycle: List[str] = []
     for method in ("start", "shutdown"):
         if method not in bridge_fails:
-            monkeypatch.setattr(EventBridge, method, _noting(bridge_lifecycle, method, EventBridge))
+            monkeypatch.setattr(
+                EventBridge, method, _noting(bridge_lifecycle, timeline, method, EventBridge)
+            )
 
     # Optional sinks, off by default in production. Each is switched on and
     # captured where it is defined, never through the orchestrator's namespace.
@@ -296,14 +364,14 @@ async def run_scenario(
     bias_store = tmp_path / "bias_store.jsonl"
     if with_sinks:
         monkeypatch.setattr(
-            metrics_adapter, "get_metrics_adapter", lambda: _MetricsAdapter(metrics)
+            metrics_adapter, "get_metrics_adapter", lambda: _MetricsAdapter(metrics, timeline)
         )
         monkeypatch.setattr(external_spend, "external_spend_enabled", lambda: True)
-        monkeypatch.setattr(external_spend, "_get_tracer", lambda: _Tracer(spans))
+        monkeypatch.setattr(external_spend, "_get_tracer", lambda: _Tracer(spans, timeline))
         monkeypatch.setattr(bias_persistence, "_get_bias_persistence_enabled", lambda: True)
         monkeypatch.setattr(bias_persistence, "_get_bias_store_path", lambda: bias_store)
 
-    recorded_telemetry = RecordingTelemetry()
+    recorded_telemetry = RecordingTelemetry(timeline)
     if with_telemetry:
         monkeypatch.setattr(telemetry, "_telemetry", recorded_telemetry)
 
@@ -311,11 +379,13 @@ async def run_scenario(
     events: List[Any] = []
 
     async def on_progress(step, total, message):
+        timeline.append(["progress", message])
         progress.append([step, total, message])
         if progress_raises:
             raise RuntimeError("progress consumer failed")
 
     def on_event(payload):
+        timeline.append(["event", payload.event])
         events.append(payload)
         if event_raises:
             raise RuntimeError("event consumer failed")
@@ -324,6 +394,10 @@ async def run_scenario(
         kwargs["on_progress"] = on_progress
     if with_events:
         kwargs["on_event"] = on_event
+    if webhook_events is not None:
+        kwargs["webhook_config"] = WebhookConfig(
+            url="https://hooks.example.test/council", events=list(webhook_events)
+        )
     kwargs.setdefault("models", list(MODELS))
     kwargs.setdefault("bypass_cache", True)
 
@@ -356,6 +430,8 @@ async def run_scenario(
         "depth_decisions": _read_jsonl(tmp_path / ".council" / "depth" / "decisions.jsonl"),
         "tier_after": current_tier(),
         "bridge_lifecycle": bridge_lifecycle,
+        "webhooks": webhooks,
+        "timeline": _collapse(timeline),
         "metrics": _plain(sorted(metrics, key=json.dumps)),
         "external_spend_spans": _plain(spans),
         "bias_records": _read_jsonl(bias_store, drop=_BIAS_VOLATILE),

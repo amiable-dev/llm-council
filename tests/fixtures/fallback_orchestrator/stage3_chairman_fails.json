@@ -497,5 +497,91 @@
   "synthesis": "Error: Unable to generate final synthesis (timeout: timeout from provider)"
  },
  "telemetry": [],
- "tier_after": null
+ "tier_after": null,
+ "timeline": [
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "progress",
+   "Starting council..."
+  ],
+  [
+   "progress",
+   "Stage 1: Querying 3 models..."
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ alpha (1/3) | waiting: beta, gamma"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ beta (2/3) | waiting: gamma"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ gamma (3/3)"
+  ],
+  [
+   "progress",
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   "progress",
+   "Stage 2: Peer review..."
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "progress",
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   "model_call",
+   "stage3"
+  ],
+  [
+   "performance_record"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "progress",
+   "Complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
 }

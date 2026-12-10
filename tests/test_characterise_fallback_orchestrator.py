@@ -38,6 +38,10 @@ from llm_council.verdict import VerdictType
 
 FIXTURES = Path(__file__).parent / "fixtures" / "fallback_orchestrator"
 
+#: The overall deadline in the deadline scenarios. Every fake answer that should
+#: arrive first does so within 0.05s, so a slow machine still has a wide margin.
+DEADLINE = 0.6
+
 BINARY_VERDICT = {
     "status": "ok",
     "latency_ms": 7,
@@ -113,15 +117,15 @@ SCENARIOS = {
     # --- the global deadline fires ---------------------------------------------
     "deadline_in_stage1_some_answered": lambda: {
         "gateway": _gw({"stage1:test/gamma": "hang"}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
     },
     "deadline_in_stage1_one_answered": lambda: {
         "gateway": _gw({"stage1:test/beta": "hang", "stage1:test/gamma": "hang"}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
     },
     "deadline_in_stage1_none_answered": lambda: {
         "gateway": _gw({"stage1": "hang"}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
     },
     "deadline_in_stage1_one_errored_rest_hung": lambda: {
         "gateway": _gw(
@@ -131,37 +135,40 @@ SCENARIOS = {
                 "stage1:test/gamma": "hang",
             }
         ),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
     },
     # Stage 2 has two code paths. With no progress or stream consumer the
     # reviewers run as one batch, and the deadline cancels it:
     "deadline_in_stage2_batch": lambda: {
         "gateway": _gw({"stage2": "hang"}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
         "with_progress": False,
     },
     # SUSPECTED DEFECT (#779), pinned as it behaves today. With a consumer, stage 2
     # watches reviewers one by one and swallows the deadline's cancellation, so
     # the run carries on past `synthesis_deadline` and reports "complete".
     "deadline_in_stage2_incremental_is_ignored": lambda: {
-        "gateway": _gw({"stage2": ("slow", 0.5)}),
-        "synthesis_deadline": 0.2,
+        "gateway": _gw({"stage2": ("slow", 2 * DEADLINE)}),
+        "synthesis_deadline": DEADLINE,
     },
     "deadline_all_sinks": lambda: {
         "gateway": _gw({"stage3": "hang"}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
         "with_sinks": True,
         "with_events": True,
     },
-    "deadline_in_stage3": lambda: {"gateway": _gw({"stage3": "hang"}), "synthesis_deadline": 0.2},
+    "deadline_in_stage3": lambda: {
+        "gateway": _gw({"stage3": "hang"}),
+        "synthesis_deadline": DEADLINE,
+    },
     "deadline_quick_synthesis_fails": lambda: {
         "gateway": _gw({"stage2": "hang", "quick_synthesis": failed("error")}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
         "with_progress": False,
     },
     "deadline_with_tier_and_no_progress": lambda: {
         "gateway": _gw({"stage2": "hang"}),
-        "synthesis_deadline": 0.2,
+        "synthesis_deadline": DEADLINE,
         "models": None,
         "tier_contract": _tier("balanced"),
         "per_model_timeout": 45.0,
@@ -194,6 +201,35 @@ SCENARIOS = {
     # --- consumers that fail ---------------------------------------------------
     "progress_consumer_raises": lambda: {"progress_raises": True},
     "event_consumer_raises": lambda: {"with_events": True, "event_raises": True},
+    # --- webhooks (delivery faked at the dispatcher) ---------------------------
+    "webhook_default_events": lambda: {"webhook_events": ["council.complete", "council.error"]},
+    "webhook_all_stream_events": lambda: {
+        "webhook_events": [
+            "council.deliberation_start",
+            "stage1.response",
+            "council.stage1.complete",
+            "stage2.review",
+            "council.stage2.complete",
+            "stage3.start",
+            "council.complete",
+        ],
+        "with_progress": False,
+    },
+    "webhook_and_stream_consumer": lambda: {
+        "webhook_events": ["council.complete"],
+        "with_events": True,
+    },
+    # SUSPECTED DEFECT (#781): a run that ends at the deadline or in an
+    # unexpected error delivers neither council.complete nor council.error.
+    "webhook_deadline": lambda: {
+        "gateway": _gw({"stage3": "hang"}),
+        "synthesis_deadline": DEADLINE,
+        "webhook_events": ["council.complete", "council.error"],
+    },
+    "webhook_unexpected_error": lambda: {
+        "gateway": _gw({"stage3": "raise"}),
+        "webhook_events": ["council.complete", "council.error"],
+    },
     "bridge_emit_raises": lambda: {"with_events": True, "bridge_fails": ["emit"]},
     # SUSPECTED DEFECT (#781): the L3 start layer event is lost with the bridge.
     "bridge_start_raises": lambda: {"with_events": True, "bridge_fails": ["start"]},

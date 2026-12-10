@@ -603,5 +603,67 @@
   "synthesis": "The synthesis."
  },
  "telemetry": [],
- "tier_after": null
+ "tier_after": null,
+ "timeline": [
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "event",
+   "council.deliberation_start"
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "event",
+   "stage1.response"
+  ],
+  [
+   "event",
+   "council.stage1.complete"
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "event",
+   "stage2.review"
+  ],
+  [
+   "event",
+   "council.stage2.complete"
+  ],
+  [
+   "event",
+   "stage3.start"
+  ],
+  [
+   "model_call",
+   "stage3"
+  ],
+  [
+   "performance_record"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "event",
+   "council.complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
 }

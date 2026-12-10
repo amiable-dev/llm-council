@@ -553,5 +553,99 @@
   "synthesis": "The synthesis."
  },
  "telemetry": [],
- "tier_after": null
+ "tier_after": null,
+ "timeline": [
+  [
+   "layer",
+   "l2_triage_complete"
+  ],
+  [
+   "bridge",
+   "start"
+  ],
+  [
+   "layer",
+   "l3_council_start"
+  ],
+  [
+   "progress",
+   "Starting council..."
+  ],
+  [
+   "progress",
+   "Stage 1: Querying 4 models..."
+  ],
+  [
+   "model_call",
+   "stage1"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ one (1/4) | waiting: two, three, four"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ two (2/4) | waiting: three, four"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ three (3/4) | waiting: four"
+  ],
+  [
+   "progress",
+   "Stage 1: ✓ four (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 1 complete, starting peer review..."
+  ],
+  [
+   "progress",
+   "Stage 2: Peer review..."
+  ],
+  [
+   "model_call",
+   "stage2"
+  ],
+  [
+   "progress",
+   "Stage 2: one reviewed (1/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: two reviewed (2/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: three reviewed (3/4)"
+  ],
+  [
+   "progress",
+   "Stage 2: four reviewed (4/4)"
+  ],
+  [
+   "progress",
+   "Stage 2 complete, synthesizing..."
+  ],
+  [
+   "model_call",
+   "stage3"
+  ],
+  [
+   "performance_record"
+  ],
+  [
+   "layer",
+   "l3_council_complete"
+  ],
+  [
+   "progress",
+   "Complete"
+  ],
+  [
+   "bridge",
+   "shutdown"
+  ]
+ ],
+ "webhooks": []
 }
