@@ -77,6 +77,9 @@ SCENARIOS = {
     "complete_stream_synthesis_no_consumer": lambda: {"stream_synthesis": True},
     "complete_request_id": lambda: {"with_events": True, "request_id": "req-123"},
     # --- where the models come from -------------------------------------------
+    # SUSPECTED DEFECT (#780), pinned as it behaves today: in every scenario
+    # stage 2 is reviewed by the configured council, whatever models stage 1
+    # used; and the triage scenarios ignore the explicit `models` they pass.
     "models_default": lambda: {"models": None},
     "models_from_tier": lambda: {"models": None, "tier_contract": _tier("balanced")},
     "models_explicit_beat_tier": lambda: {"tier_contract": _tier("high")},
@@ -85,6 +88,7 @@ SCENARIOS = {
         "tier_contract": _tier("reasoning"),
         "per_model_timeout": 150.0,
     },
+    # SUSPECTED DEFECT (#781): no shadow-vote event is ever emitted.
     "models_frontier_tier": lambda: {"models": None, "tier_contract": _tier("frontier")},
     "triage_wildcard": lambda: {"use_wildcard": True},
     "triage_optimize_prompts": lambda: {"optimize_prompts": True},
@@ -98,6 +102,7 @@ SCENARIOS = {
     "stage1_one_model_rate_limited": lambda: {
         "gateway": _gw({"stage1:test/beta": failed("rate_limited")})
     },
+    # SUSPECTED DEFECT (#781): this exit emits no completion event.
     "stage1_all_models_fail": lambda: {"gateway": _gw({"stage1": failed("error")})},
     "stage1_gateway_raises": lambda: {"gateway": _gw({"stage1": "raise"})},
     # --- later stages fail -----------------------------------------------------
@@ -135,7 +140,7 @@ SCENARIOS = {
         "synthesis_deadline": 0.2,
         "with_progress": False,
     },
-    # SUSPECTED DEFECT, pinned as it behaves today. With a consumer, stage 2
+    # SUSPECTED DEFECT (#779), pinned as it behaves today. With a consumer, stage 2
     # watches reviewers one by one and swallows the deadline's cancellation, so
     # the run carries on past `synthesis_deadline` and reports "complete".
     "deadline_in_stage2_incremental_is_ignored": lambda: {
@@ -190,6 +195,7 @@ SCENARIOS = {
     "progress_consumer_raises": lambda: {"progress_raises": True},
     "event_consumer_raises": lambda: {"with_events": True, "event_raises": True},
     "bridge_emit_raises": lambda: {"with_events": True, "bridge_fails": ["emit"]},
+    # SUSPECTED DEFECT (#781): the L3 start layer event is lost with the bridge.
     "bridge_start_raises": lambda: {"with_events": True, "bridge_fails": ["start"]},
     "bridge_shutdown_raises": lambda: {"with_events": True, "bridge_fails": ["shutdown"]},
 }
