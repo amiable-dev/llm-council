@@ -201,10 +201,15 @@ def _deprecated_council_constants() -> Set[str]:
     return set()
 
 
-def test_no_patch_sets_a_read_only_council_constant():
-    """``llm_council.council.COUNCIL_MODELS`` and its siblings are computed on
-    read. Setting one changes nothing the council reads, and the test keeps
-    passing on the real config."""
+#: the test that pins the deprecated override until #778 removes it
+_DEPRECATION_PINS = {("test_issue725_per_tier_chairman.py", "CHAIRMAN_MODEL")}
+
+
+def test_no_test_uses_the_deprecated_council_constant_override():
+    """Assigning ``llm_council.council.COUNCIL_MODELS`` or a sibling is a
+    deprecated override (#778). When it is removed, a test still using it would
+    keep passing on the real config, so no test may use it except the one that
+    pins the deprecation."""
     names = _deprecated_council_constants()
     assert "COUNCIL_MODELS" in names, "could not read _DEPRECATED_CONFIG_ATTRS"
     dead = [
@@ -212,9 +217,10 @@ def test_no_patch_sets_a_read_only_council_constant():
         for path in sorted(TESTS.rglob("test_*.py"))
         for line, module, name in _patch_targets(path)
         if module == f"{PKG}.council" and name in names
+        and (path.name, name) not in _DEPRECATION_PINS
     ]
     assert not dead, (
-        "these patches set a read-only council constant, so no code sees them. "
+        "these patches use the deprecated council-constant override (#778). "
         "For the model list use tests/council_overrides.py. For any other "
         "setting, patch the getter (_get_chairman_model, _get_cache_enabled, ...) "
         "in the module that calls it:\n" + "\n".join(dead)

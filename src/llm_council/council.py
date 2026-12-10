@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 # The getters live in council_config.py (#720) so every council module can import
 # them without importing this one. Re-exported here for existing callers.
 from llm_council.council_config import (  # noqa: E402,F401
+    _check_patched_attr,
     _get_cache_enabled,
     _get_chairman_disabled,
     _get_chairman_model,
@@ -151,8 +152,9 @@ def __getattr__(name: str):
     - from llm_council.council import COUNCIL_MODELS (for backwards compatibility)
     - Fresh config values on each access (not frozen at import time)
 
-    Read-only: assigning one of these names on this module changes nothing the
-    council reads. Configure through llm_council.yaml or the environment.
+    Deprecated (#778): assigning one of these names on this module still
+    overrides config, with a DeprecationWarning, until the next major release.
+    Configure through llm_council.yaml or the environment.
     """
     if name in _DEPRECATED_CONFIG_ATTRS:
         return _DEPRECATED_CONFIG_ATTRS[name]()

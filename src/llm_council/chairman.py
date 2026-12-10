@@ -20,6 +20,8 @@ set by the two orchestrators around the work and reset in their ``finally``.
 It propagates into asyncio tasks (``wait_for`` copies the context) and
 ``asyncio.to_thread``, but NOT into a bare ``run_in_executor`` or a manually
 started thread: stage 3 run there would read no tier and use the default's.
+A value assigned to ``llm_council.council.CHAIRMAN_MODEL`` still wins
+(``council_config._get_chairman_model``); deprecated, see #778.
 
 Resolution never raises. It runs at import time (``llm_council.CHAIRMAN_MODEL``,
 the cache module), so a bad tier name must degrade to a known aggregator — with
