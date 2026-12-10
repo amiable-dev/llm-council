@@ -23,16 +23,10 @@ TESTS = REPO / "tests"
 PKG = "llm_council"
 
 #: Patches that predate this check: (test file, "module.name"). A debt list:
-#: entries may be removed, never added. Two kinds:
-#:  - ``council_stages``: these work only because ``council_stage2/3`` call back
-#:    into the patched module to find the name (a ``_late`` forwarder), a
-#:    circular dependency the #720 follow-up removes.
-#:  - ``verification.api``: nothing calls back. ``pipeline.py`` and ``prompt.py``
-#:    import these names from ``file_ops`` directly, so these patches look like
-#:    they reach no code. To be checked and re-pointed with the ``file_ops`` split.
+#: entries may be removed, never added. These work only because
+#: ``council_stage2/3`` call back into the patched module to find the name (a
+#: ``_late`` forwarder), a circular dependency the #720 follow-up removes.
 _STAGES = "llm_council.council_stages"
-_VERIFY_API = "llm_council.verification.api"
-_TRUNCATION = "tests/unit/verification/test_tier_aware_file_truncation.py"
 GRANDFATHERED: Set[Tuple[str, str]] = {
     ("tests/test_adr040_timeout_guardrails.py", f"{_STAGES}.query_model_with_status"),
     ("tests/test_chairman_disabled.py", f"{_STAGES}.query_model_with_status"),
@@ -42,10 +36,6 @@ GRANDFATHERED: Set[Tuple[str, str]] = {
     ("tests/test_stage3_error_surfacing.py", f"{_STAGES}.query_model_with_status"),
     ("tests/test_synthesis_streaming.py", f"{_STAGES}.query_model_stream_with_status"),
     ("tests/test_synthesis_streaming.py", f"{_STAGES}.query_model_with_status"),
-    (_TRUNCATION, f"{_VERIFY_API}._expand_target_paths"),
-    (_TRUNCATION, f"{_VERIFY_API}._fetch_file_at_commit_async"),
-    (_TRUNCATION, f"{_VERIFY_API}._get_git_root_async"),
-    (_TRUNCATION, f"{_VERIFY_API}._get_git_semaphore"),
 }
 
 _PATCHERS = {"patch", "setattr", "delattr", "object"}
@@ -72,7 +62,12 @@ def _split_target(target: str) -> Optional[Tuple[str, str]]:
 
 
 def _aliases(tree: ast.AST) -> Dict[str, str]:
-    """Local names in a test file that refer to ``llm_council`` modules."""
+    """Local names under ``tree`` that refer to ``llm_council`` modules.
+
+    Called per scope: a test file may bind the same local name to different
+    modules in different functions (``from ... import file_ops as api`` in one,
+    ``from ... import api`` in another).
+    """
     found: Dict[str, str] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -92,10 +87,20 @@ def _aliases(tree: ast.AST) -> Dict[str, str]:
 def _patch_targets(path: Path) -> Iterator[Tuple[int, str, str]]:
     """Yield (line, module, name) for each patch aimed at a package module."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    aliases = _aliases(tree)
+    file_aliases = _aliases(tree)
+    # Innermost enclosing function for each call, so its own imports win over
+    # a same-named import elsewhere in the file.
+    scope_of: Dict[int, ast.AST] = {}
+    for scope in ast.walk(tree):
+        if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for inner in ast.walk(scope):
+                if isinstance(inner, ast.Call):
+                    scope_of[id(inner)] = scope  # later (deeper) scopes overwrite
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call) or not node.args:
             continue
+        scope = scope_of.get(id(node))
+        aliases = {**file_aliases, **_aliases(scope)} if scope is not None else file_aliases
         func = node.func
         called = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
         if called not in _PATCHERS:
