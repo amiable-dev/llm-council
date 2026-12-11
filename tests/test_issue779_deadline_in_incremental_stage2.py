@@ -107,3 +107,30 @@ async def test_a_deadline_during_a_progress_callback_still_stops_the_reviewers()
     assert in_callback.is_set(), "the deadline did not land inside the callback"
     await asyncio.sleep(0)
     assert sorted(reviewers.cancelled) == sorted(REVIEWERS[1:])
+
+
+async def test_the_sse_runner_passes_the_high_tier_deadline():
+    """The stream endpoint always attaches a consumer, so it is the caller this
+    fix reaches hardest. It must pass an overall deadline it can live with: an
+    omitted kwarg means the orchestrator's 40 s default (the shape of #648)."""
+    from llm_council.council_usage import TIMEOUT_SYNTHESIS_TRIGGER
+    from llm_council.tier_contract import create_tier_contract
+    from llm_council.webhooks import _council_runner
+
+    seen = {}
+
+    async def fake_council(prompt, **kwargs):
+        seen.update(kwargs)
+        return {"synthesis": "s", "model_responses": {}, "metadata": {"status": "complete"}}
+
+    with patch.object(_council_runner, "run_council_with_fallback", side_effect=fake_council):
+        events = [event async for event in _council_runner.run_council("q")]
+
+    assert events[-1]["event"] == "council.complete"
+    expected = create_tier_contract("high").deadline_ms / 1000
+    assert seen["synthesis_deadline"] == expected
+    assert expected > TIMEOUT_SYNTHESIS_TRIGGER
+    # Only the deadline: the tier itself would change the models and chairman,
+    # and a per-model timeout would change which models make stage 1.
+    assert "tier_contract" not in seen
+    assert "per_model_timeout" not in seen
