@@ -29,8 +29,8 @@ monotonic `seq`. Schema changes are additive-only within `v: 1`.
 A streamed consult has an overall deadline of 180 seconds (the high tier's
 total), scaled by `LLM_COUNCIL_TIMEOUT_MULTIPLIER`. When it is reached, the
 outstanding model calls are cancelled and `council.complete` carries a partial
-result: `metadata.status` is `partial` and the synthesis is a quick one built
-from the answers that arrived. Before #779 this path used a 40-second default
+result: `result.status` is `partial` and `result.synthesis` is a quick one
+built from the answers that arrived. Before #779 this path used a 40-second default
 that peer review ignored.
 
 ## Chairman token streaming (opt-in)

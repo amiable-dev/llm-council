@@ -233,7 +233,7 @@ curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI&stream_tokens
 
 The stream has an overall deadline of 180 seconds (the high tier's total, scaled by
 `LLM_COUNCIL_TIMEOUT_MULTIPLIER`). At the deadline `council.complete` carries a
-partial result (`metadata.status: "partial"`).
+partial result (`result.status: "partial"`).
 
 !!! warning "Do not pass `api_key` in the query string"
     Query strings land in server/proxy logs and browser history. Prefer the
