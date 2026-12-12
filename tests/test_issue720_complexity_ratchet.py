@@ -31,7 +31,7 @@ LIMIT = 15
 #: Each entry is a debt to simplify, not a licence.
 CEILINGS = {
     "unified_config.py::_apply_env_overrides": 56,
-    "council.py::run_council_with_fallback": 47,
+    "council.py::run_council_with_fallback": 31,
     "mcp_server.py::consult_council": 34,
     "council_full.py::run_full_council": 30,
     "council_stage2.py::stage2_collect_rankings": 30,
