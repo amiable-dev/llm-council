@@ -19,6 +19,7 @@ import uuid
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from llm_council.council import run_council_with_fallback
+from llm_council.tier_contract import create_tier_contract
 from llm_council.unified_config import set_request_api_key, clear_request_api_keys
 from llm_council.webhooks.types import WebhookConfig, WebhookEventType
 
@@ -169,6 +170,13 @@ async def _run_council_events(
             council_result = await run_council_with_fallback(
                 prompt,
                 models=model_list,
+                # #779: the overall deadline, as a number. Left out, it is the
+                # orchestrator's 40 s default, which peer review used to ignore
+                # on this path and now obeys. The high tier's total (180 s,
+                # scaled by LLM_COUNCIL_TIMEOUT_MULTIPLIER) is the tier this
+                # endpoint's full council corresponds to. Not `tier_contract=`:
+                # that would also switch the models and chairman to the tier's.
+                synthesis_deadline=create_tier_contract("high").deadline_ms / 1000,
                 webhook_config=webhook_config,
                 on_event=on_event_callback,
                 request_id=request_id,  # Propagate request_id for trace continuity

@@ -36,7 +36,6 @@ from llm_council.rubric import (
 logger = logging.getLogger("llm_council.council_stages")
 
 
-
 # =============================================================================
 # ADR-016 rubric criteria (#592)
 # =============================================================================
@@ -138,6 +137,29 @@ def _render_rubric_score_keys(
     Kept in the same order as the criteria so the prompt reads consistently.
     """
     return "\n".join(f'{indent}"{key}": <1-10>,' for key, _title, _bullets in dimensions)
+
+
+def _reraise_if_stage_cancelled(tasks) -> None:
+    """Tell a cancelled reviewer from a cancelled stage (#779).
+
+    ``CancelledError`` reaches the reviewer loop for two reasons. A reviewer we
+    cancelled ourselves after early consensus: the caller skips it. Or the caller
+    of this whole stage being cancelled, which is how a consult's overall
+    deadline arrives: then every reviewer still running is stopped (each is a
+    model call still being paid for) and the cancellation is raised again. The
+    loop used to treat both as the first, so the deadline was swallowed.
+    """
+    current = asyncio.current_task()
+    if current is not None and current.cancelling():
+        _cancel_unfinished(tasks)
+        raise asyncio.CancelledError()
+
+
+def _cancel_unfinished(tasks) -> None:
+    """Stop every reviewer call still running. Each is a request being paid for."""
+    for task in tasks:
+        if not task.done():
+            task.cancel()
 
 
 async def stage2_collect_rankings(
@@ -313,105 +335,115 @@ Now provide your evaluation and ranking:"""
         ec_num_candidates = len(shuffled_results)
         ec_shadow_logged = False
         ec_terminated = False
-        for coro in asyncio.as_completed(list(tasks.keys())):
-            try:
-                result = await coro
-            except asyncio.CancelledError:
-                continue  # a reviewer we cancelled after early consensus
-            # Find which model this task belonged to
-            for task, model in tasks.items():
-                if task.done() and not task.cancelled() and model not in responses:
-                    try:
-                        task_result = task.result()
-                        if task_result is result:
-                            responses[model] = result
-                            completed_count += 1
-                            # ADR-046 P1: per-reviewer stream event (soft-fail)
-                            if on_review_event is not None and result is not None:
-                                try:
-                                    _rev_parsed = parse_ranking_from_text((result.get("content") or ""))
-                                    await on_review_event(
-                                        "review",
-                                        {
-                                            "reviewer": model,
-                                            "ranking": _rev_parsed.get("ranking", []),
-                                            "parse_ok": bool(_rev_parsed.get("ranking"))
-                                            and not _rev_parsed.get("parse_error", False),
-                                        },
-                                    )
-                                except Exception:
-                                    pass
-                            model_short = model.split("/")[-1] if "/" in model else model
-                            if on_progress is not None:
-                                try:
-                                    await on_progress(
-                                        completed_count,
-                                        len(reviewers),
-                                        f"{model_short} reviewed ({completed_count}/{len(reviewers)})",
-                                    )
-                                except Exception:
-                                    pass
-                            break
-                    except Exception:
-                        pass
-
-            # ADR-044 P2: check for a mathematically decided ranking.
-            if ec_terminated or ec_shadow_logged or result is None:
-                continue
-            try:
-                parsed = parse_ranking_from_text((result.get("content") or ""))
-                borda_update(ec_points, parsed.get("ranking", []), ec_num_candidates)
-                remaining = [m for t, m in tasks.items() if not t.done()]
-                leader = unassailable_leader(ec_points, len(remaining), ec_num_candidates)
-                if leader is None:
-                    continue
-                saved_cost = estimate_reviewers_cost(remaining)
-                if early_consensus_enabled():
-                    for task, model in tasks.items():
-                        if not task.done():
-                            task.cancel()
-                    ec_terminated = True
-                    if on_review_event is not None:
+        try:
+            for coro in asyncio.as_completed(list(tasks.keys())):
+                try:
+                    result = await coro
+                except asyncio.CancelledError:
+                    _reraise_if_stage_cancelled(tasks)
+                    continue  # a reviewer we cancelled after early consensus
+                # Find which model this task belonged to
+                for task, model in tasks.items():
+                    if task.done() and not task.cancelled() and model not in responses:
                         try:
-                            await on_review_event(
-                                "early_termination",
+                            task_result = task.result()
+                            if task_result is result:
+                                responses[model] = result
+                                completed_count += 1
+                                # ADR-046 P1: per-reviewer stream event (soft-fail)
+                                if on_review_event is not None and result is not None:
+                                    try:
+                                        _rev_parsed = parse_ranking_from_text(
+                                            (result.get("content") or "")
+                                        )
+                                        await on_review_event(
+                                            "review",
+                                            {
+                                                "reviewer": model,
+                                                "ranking": _rev_parsed.get("ranking", []),
+                                                "parse_ok": bool(_rev_parsed.get("ranking"))
+                                                and not _rev_parsed.get("parse_error", False),
+                                            },
+                                        )
+                                    except Exception:
+                                        pass
+                                model_short = model.split("/")[-1] if "/" in model else model
+                                if on_progress is not None:
+                                    try:
+                                        await on_progress(
+                                            completed_count,
+                                            len(reviewers),
+                                            f"{model_short} reviewed ({completed_count}/{len(reviewers)})",
+                                        )
+                                    except Exception:
+                                        pass
+                                break
+                        except Exception:
+                            pass
+
+                # ADR-044 P2: check for a mathematically decided ranking.
+                if ec_terminated or ec_shadow_logged or result is None:
+                    continue
+                try:
+                    parsed = parse_ranking_from_text((result.get("content") or ""))
+                    borda_update(ec_points, parsed.get("ranking", []), ec_num_candidates)
+                    remaining = [m for t, m in tasks.items() if not t.done()]
+                    leader = unassailable_leader(ec_points, len(remaining), ec_num_candidates)
+                    if leader is None:
+                        continue
+                    saved_cost = estimate_reviewers_cost(remaining)
+                    if early_consensus_enabled():
+                        for task, model in tasks.items():
+                            if not task.done():
+                                task.cancel()
+                        ec_terminated = True
+                        if on_review_event is not None:
+                            try:
+                                await on_review_event(
+                                    "early_termination",
+                                    {
+                                        "leader": leader,
+                                        "votes_saved": len(remaining),
+                                        "reviewers_cancelled": remaining,
+                                        "est_cost_saved_usd": saved_cost,
+                                    },
+                                )
+                            except Exception:
+                                pass
+                        try:
+                            emit_layer_event(
+                                LayerEventType.L3_EARLY_CONSENSUS_TERMINATION,
                                 {
                                     "leader": leader,
                                     "votes_saved": len(remaining),
                                     "reviewers_cancelled": remaining,
                                     "est_cost_saved_usd": saved_cost,
                                 },
+                                layer_from="L3",
+                                layer_to="L3",
                             )
                         except Exception:
-                            pass
-                    try:
-                        emit_layer_event(
-                            LayerEventType.L3_EARLY_CONSENSUS_TERMINATION,
-                            {
-                                "leader": leader,
-                                "votes_saved": len(remaining),
-                                "reviewers_cancelled": remaining,
-                                "est_cost_saved_usd": saved_cost,
-                            },
-                            layer_from="L3",
-                            layer_to="L3",
+                            pass  # observability never blocks the council
+                    else:
+                        # Shadow mode (default): measure, don't act.
+                        ec_shadow_logged = True
+                        logger.info(
+                            "early-consensus (shadow): ranking decided for %s with %d "
+                            "reviewer(s) outstanding (~$%.6f would be saved)",
+                            leader,
+                            len(remaining),
+                            saved_cost,
                         )
-                    except Exception:
-                        pass  # observability never blocks the council
-                else:
-                    # Shadow mode (default): measure, don't act.
-                    ec_shadow_logged = True
-                    logger.info(
-                        "early-consensus (shadow): ranking decided for %s with %d "
-                        "reviewer(s) outstanding (~$%.6f would be saved)",
-                        leader,
-                        len(remaining),
-                        saved_cost,
-                    )
-            except Exception:
-                pass  # detection is best-effort; never disturb collection
-            if ec_terminated:
-                break
+                except Exception:
+                    pass  # detection is best-effort; never disturb collection
+                if ec_terminated:
+                    break
+        finally:
+            # However the loop ends (#779: a deadline can land on any await in
+            # it, including a progress or stream callback), no reviewer call is
+            # left running. On a normal finish every task is done: a no-op.
+            _cancel_unfinished(tasks)
+
     else:
         # Backward-compatible path: use query_models_parallel when no progress needed
         responses = await query_models_parallel(
@@ -424,7 +456,7 @@ Now provide your evaluation and ranking:"""
 
     for model, response in responses.items():
         if response is not None:
-            full_text = (response.get("content") or "")
+            full_text = response.get("content") or ""
 
             # ADR-016: Parse rubric evaluation if enabled, fall back to holistic
             if eval_config.rubric.enabled:

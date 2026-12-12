@@ -231,6 +231,10 @@ GET /v1/council/stream?prompt=...&stream_tokens=false
 curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI&stream_tokens=true"
 ```
 
+The stream has an overall deadline of 180 seconds (the high tier's total, scaled by
+`LLM_COUNCIL_TIMEOUT_MULTIPLIER`). At the deadline `council.complete` carries a
+partial result (`result.status: "partial"`).
+
 !!! warning "Do not pass `api_key` in the query string"
     Query strings land in server/proxy logs and browser history. Prefer the
     `OPENROUTER_API_KEY` environment variable on the server (BYOK), and keep

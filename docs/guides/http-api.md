@@ -112,7 +112,7 @@ the response's `metadata.evidence` carries `summary` (per-item
 
 ### GET /v1/council/stream
 
-Stream council events via Server-Sent Events (SSE). **Requires authentication.**
+Stream council events via Server-Sent Events (SSE). **Requires authentication.** A streamed consult has an overall deadline of 180 seconds; see [Time limit](streaming.md#time-limit).
 
 ```bash
 curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI" \
