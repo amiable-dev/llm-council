@@ -31,7 +31,7 @@ LIMIT = 15
 #: Each entry is a debt to simplify, not a licence.
 CEILINGS = {
     "unified_config.py::_apply_env_overrides": 56,
-    "council.py::run_council_with_fallback": 31,
+    "council.py::run_council_with_fallback": 27,
     "mcp_server.py::consult_council": 34,
     "council_full.py::run_full_council": 30,
     "council_stage2.py::stage2_collect_rankings": 30,
@@ -41,7 +41,7 @@ CEILINGS = {
     "webhooks/_council_runner.py::_run_council_events": 22,
     "council_stage3.py::stage3_synthesize_final": 21,
     "verification/verdict_extractor.py::build_verification_result": 21,
-    "council.py::run_council_pipeline": 20,
+    "council.py::run_council_pipeline": 16,
     "cli.py::install_skills": 17,
     "verification/formatting.py::format_verification_result": 17,
     "verification/verdict_extractor.py::calculate_confidence_from_agreement": 17,

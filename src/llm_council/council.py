@@ -333,6 +333,71 @@ def _statuses_at_deadline(
     return model_statuses, successful_responses
 
 
+def _escalate_on_deadlock(
+    verdict_type: VerdictType, aggregate_rankings: List[Dict[str, Any]]
+) -> Tuple[VerdictType, bool]:
+    """ADR-025b: a BINARY verdict whose rankings are deadlocked becomes a
+    TIE_BREAKER. Returns the verdict type to synthesise with, and whether it was
+    escalated."""
+    if verdict_type == VerdictType.BINARY and aggregate_rankings:
+        borda_scores = [r.get("borda_score", 0.0) for r in aggregate_rankings if "borda_score" in r]
+        if detect_deadlock(borda_scores, threshold=0.1):
+            import logging
+
+            logging.getLogger(__name__).info(
+                "Deadlock detected. Escalating from BINARY to TIE_BREAKER."
+            )
+            return VerdictType.TIE_BREAKER, True
+    return verdict_type, False
+
+
+def _attach_dissent(
+    metadata: Dict[str, Any], stage2_results: List[Dict[str, Any]], verdict_result: Any
+) -> None:
+    """ADR-025b: put the minority opinion from stage 2, if there is one, on the
+    verdict (BINARY/TIE_BREAKER) or directly in the metadata (SYNTHESIS)."""
+    if not stage2_results:
+        return
+    dissent_text = extract_dissent_from_stage2(stage2_results)
+    if not dissent_text:
+        return
+    if verdict_result is not None:
+        verdict_result.dissent = dissent_text
+        metadata["verdict"] = verdict_result.to_dict()
+    else:
+        metadata["dissent"] = dissent_text
+
+
+def _completion_telemetry_event(
+    session_id: str,
+    council_models: List[str],
+    stage1_results: List[Dict[str, Any]],
+    aggregate_rankings: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """The opt-in ``council_completed`` telemetry event."""
+    return {
+        "type": "council_completed",
+        "session_id": session_id,  # Shared with bias persistence
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "council_size": len(council_models),
+        "responses_received": len(stage1_results),
+        "synthesis_mode": _get_synthesis_mode(),
+        "rankings": [
+            {
+                "model": r["model"],
+                "borda_score": r.get("borda_score"),
+                "vote_count": r.get("vote_count", 0),
+            }
+            for r in aggregate_rankings
+        ],
+        "config": {
+            "exclude_self_votes": _get_exclude_self_votes(),
+            "style_normalization": _get_style_normalization(),
+            "max_reviewers": _get_max_reviewers(),
+        },
+    }
+
+
 async def run_council_with_fallback(
     user_query: str,
     bypass_cache: bool = False,
@@ -607,20 +672,9 @@ async def run_council_with_fallback(
             pass  # Webhook failure shouldn't block council execution
 
         # ADR-025b: Detect deadlock and escalate to TIE_BREAKER if needed
-        effective_verdict_type = verdict_type
-        deadlock_detected = False
-        if verdict_type == VerdictType.BINARY and aggregate_rankings:
-            borda_scores = [
-                r.get("borda_score", 0.0) for r in aggregate_rankings if "borda_score" in r
-            ]
-            if detect_deadlock(borda_scores, threshold=0.1):
-                deadlock_detected = True
-                effective_verdict_type = VerdictType.TIE_BREAKER
-                import logging
-
-                logging.getLogger(__name__).info(
-                    "Deadlock detected. Escalating from BINARY to TIE_BREAKER."
-                )
+        effective_verdict_type, deadlock_detected = _escalate_on_deadlock(
+            verdict_type, aggregate_rankings
+        )
 
         # ADR-046 P1: announce synthesis start to stream consumers
         if on_event is not None or webhook_config is not None:
@@ -709,16 +763,8 @@ async def run_council_with_fallback(
             result["metadata"]["verdict"] = verdict_result.to_dict()
 
         # ADR-025b: Extract constructive dissent from Stage 2 if requested
-        if include_dissent and stage2_results:
-            dissent_text = extract_dissent_from_stage2(stage2_results)
-            if dissent_text:
-                if verdict_result is not None:
-                    verdict_result.dissent = dissent_text
-                    # Update the verdict dict with dissent
-                    result["metadata"]["verdict"] = verdict_result.to_dict()
-                else:
-                    # Add dissent to metadata directly for SYNTHESIS mode
-                    result["metadata"]["dissent"] = dissent_text
+        if include_dissent:
+            _attach_dissent(result["metadata"], stage2_results, verdict_result)
 
         # Add warning if some models failed
         warning = generate_partial_warning(model_statuses, requested_models)
@@ -729,27 +775,9 @@ async def run_council_with_fallback(
         # Emit telemetry event (fire-and-forget)
         telemetry = get_telemetry()
         if telemetry.is_enabled():
-            telemetry_event = {
-                "type": "council_completed",
-                "session_id": session_id,  # Shared with bias persistence
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "council_size": len(council_models),
-                "responses_received": len(stage1_results),
-                "synthesis_mode": _get_synthesis_mode(),
-                "rankings": [
-                    {
-                        "model": r["model"],
-                        "borda_score": r.get("borda_score"),
-                        "vote_count": r.get("vote_count", 0),
-                    }
-                    for r in aggregate_rankings
-                ],
-                "config": {
-                    "exclude_self_votes": _get_exclude_self_votes(),
-                    "style_normalization": _get_style_normalization(),
-                    "max_reviewers": _get_max_reviewers(),
-                },
-            }
+            telemetry_event = _completion_telemetry_event(
+                session_id, council_models, stage1_results, aggregate_rankings
+            )
             # Fire-and-forget
             asyncio.create_task(telemetry.send_event(telemetry_event))
 
