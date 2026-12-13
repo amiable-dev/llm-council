@@ -10,22 +10,30 @@ verdict, attach dissent, and build the events that report how a run ended.
 functions calls, patch it here: `llm_council.council_fallback.<name>`.
 """
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from llm_council.council_config import (
+    _get_chairman_model,
     _get_council_models,
     _get_exclude_self_votes,
     _get_max_reviewers,
     _get_style_normalization,
     _get_synthesis_mode,
 )
+from llm_council.council_rankings import (
+    calculate_aggregate_rankings,
+    emit_shadow_vote_events,
+    should_track_shadow_votes,
+)
 from llm_council.council_stages import generate_partial_warning, quick_synthesis
 from llm_council.council_usage import MODEL_STATUS_ERROR, MODEL_STATUS_TIMEOUT
 from llm_council.dissent import extract_dissent_from_stage2
 from llm_council.gateway_adapter import STATUS_OK
 from llm_council.layer_contracts import LayerEvent, LayerEventType, cross_l2_to_l3
+from llm_council.telemetry import get_telemetry
 from llm_council.tier_contract import TierContract
 from llm_council.triage import run_triage
 from llm_council.verdict import VerdictType, detect_deadlock
@@ -298,3 +306,78 @@ async def _finish_at_deadline(
     result["metadata"]["warning"] = generate_partial_warning(
         result["model_responses"], len(council_models)
     )
+
+
+def _progress_reporter(
+    on_progress: Optional[Callable[[int, int, str], Awaitable[None]]],
+) -> Callable[[int, int, str], Awaitable[None]]:
+    """A progress function that is always safe to await: a no-op without a
+    consumer, and a consumer that raises never disturbs the council."""
+
+    async def report_progress(step: int, total: int, message: str) -> None:
+        if on_progress:
+            try:
+                await on_progress(step, total, message)
+            except Exception:
+                pass  # Progress reporting is best-effort
+
+    return report_progress
+
+
+async def _announce_synthesis_start(event_bridge: EventBridge, *, has_consumer: bool) -> None:
+    """ADR-046 P1: tell stream consumers that synthesis is starting, and who the
+    chairman is. The chairman is read inside the ``try``: a failure to resolve it
+    here must not stop the synthesis that follows."""
+    if not has_consumer:
+        return
+    try:
+        await event_bridge.emit(
+            LayerEvent(
+                event_type=LayerEventType.L3_STAGE3_START,
+                data={"chairman": _get_chairman_model()},
+            )
+        )
+    except Exception:
+        pass
+
+
+async def _shutdown_quietly(event_bridge: EventBridge) -> None:
+    """ADR-025a: always shut the EventBridge down; a failure there never raises."""
+    try:
+        await event_bridge.shutdown()
+    except Exception:
+        pass
+
+
+def _send_completion_telemetry(
+    session_id: str,
+    council_models: List[str],
+    stage1_results: List[Dict[str, Any]],
+    aggregate_rankings: List[Dict[str, Any]],
+) -> None:
+    """Send the opt-in ``council_completed`` event, fire-and-forget: the send is
+    scheduled, never awaited."""
+    telemetry = get_telemetry()
+    if telemetry.is_enabled():
+        telemetry_event = _completion_telemetry_event(
+            session_id, council_models, stage1_results, aggregate_rankings
+        )
+        asyncio.create_task(telemetry.send_event(telemetry_event))
+
+
+def _rank_reviews(
+    stage2_results: List[Dict[str, Any]],
+    label_to_model: Dict[str, Any],
+    tier_contract: Optional[TierContract],
+) -> List[Dict[str, Any]]:
+    """Aggregate the peer reviews into rankings. For a tier in shadow mode
+    (ADR-027, frontier) it also reports the shadow votes for observability."""
+    track_shadows = should_track_shadow_votes(tier_contract)
+    aggregate_rankings = calculate_aggregate_rankings(
+        stage2_results, label_to_model, return_shadow_votes=track_shadows
+    )
+    if track_shadows and aggregate_rankings:
+        shadow_votes = aggregate_rankings[0].get("shadow_votes", [])
+        consensus_winner = aggregate_rankings[0].get("model") if aggregate_rankings else None
+        emit_shadow_vote_events(shadow_votes, consensus_winner)
+    return aggregate_rankings

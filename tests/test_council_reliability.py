@@ -143,7 +143,7 @@ async def test_run_council_with_fallback_returns_structured_metadata():
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
-        patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
+        patch("llm_council.council_fallback.calculate_aggregate_rankings") as mock_agg,
         council_models(["test"]),
     ):
         mock_s1.return_value = (
@@ -228,7 +228,7 @@ async def test_run_council_with_fallback_includes_model_statuses():
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
-        patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
+        patch("llm_council.council_fallback.calculate_aggregate_rankings") as mock_agg,
         council_models(["model-a", "model-b"]),
     ):
         model_statuses = {
@@ -409,7 +409,7 @@ async def test_full_council_returns_complete_on_success():
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
-        patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
+        patch("llm_council.council_fallback.calculate_aggregate_rankings") as mock_agg,
         council_models(["a", "b"]),
     ):
         mock_s1.return_value = (
@@ -488,7 +488,7 @@ async def test_council_with_progress_callback():
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings") as mock_s2,
         patch("llm_council.council.stage3_synthesize_final") as mock_s3,
-        patch("llm_council.council.calculate_aggregate_rankings") as mock_agg,
+        patch("llm_council.council_fallback.calculate_aggregate_rankings") as mock_agg,
         council_models(["a"]),
     ):
         mock_s1.return_value = ([{"model": "a", "response": "A"}], {}, {"a": {"status": "ok"}})
