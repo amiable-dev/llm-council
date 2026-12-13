@@ -167,3 +167,132 @@ class TestAttachDissent:
             council._attach_dissent(metadata, [{"model": "a"}], None)
         council._attach_dissent(metadata, [], None)
         assert metadata == {}
+
+
+class TestCompletionEventData:
+    TIER = SimpleNamespace(tier="high")
+
+    def _result(self, status="complete", synthesis_type="full"):
+        return {
+            "model_responses": {"a": {}, "b": {}},
+            "metadata": {"status": status, "synthesis_type": synthesis_type},
+        }
+
+    def test_it_reports_the_result_and_the_tier(self):
+        assert council._completion_event_data(self._result(), self.TIER) == {
+            "status": "complete",
+            "synthesis_type": "full",
+            "model_count": 2,
+            "tier": "high",
+        }
+
+    def test_no_tier_is_reported_as_none(self):
+        assert council._completion_event_data(self._result(), None)["tier"] is None
+
+    def test_extra_fields_follow_the_common_ones(self):
+        data = council._completion_event_data(
+            self._result("partial", "partial"), None, timeout=True
+        )
+        assert list(data) == ["status", "synthesis_type", "model_count", "tier", "timeout"]
+        assert data["timeout"] is True and data["status"] == "partial"
+
+
+class TestEmitBestEffort:
+    async def test_it_emits_one_layer_event(self):
+        from llm_council.layer_contracts import LayerEventType
+
+        seen = []
+
+        class Bridge:
+            async def emit(self, event):
+                seen.append((event.event_type, event.data))
+
+        await council._emit_best_effort(Bridge(), LayerEventType.L3_STAGE_COMPLETE, {"stage": 1})
+        assert seen == [(LayerEventType.L3_STAGE_COMPLETE, {"stage": 1})]
+
+    async def test_a_failing_bridge_never_raises(self):
+        from llm_council.layer_contracts import LayerEventType
+
+        class Bridge:
+            async def emit(self, event):
+                raise RuntimeError("bridge down")
+
+        await council._emit_best_effort(Bridge(), LayerEventType.L3_STAGE_COMPLETE, {})
+
+
+class TestFinishAtDeadline:
+    """What the result holds once the overall deadline has fired."""
+
+    def _blank(self):
+        return {
+            "synthesis": "",
+            "model_responses": {},
+            "metadata": {"status": "complete", "synthesis_type": "full", "warning": None},
+        }
+
+    async def _finish(self, shared, models, quick=None):
+        result = self._blank()
+        progress = []
+
+        async def report(step, total, message):
+            progress.append(message)
+
+        async def fake_quick(query, responses, timeout, outcome):
+            self.quick_args = (query, dict(responses), timeout)
+            outcome.update((quick or {}).get("outcome", {}))
+            return (quick or {}).get("text", "quick text"), {}
+
+        with patch.object(council, "quick_synthesis", fake_quick):
+            await council._finish_at_deadline(
+                result,
+                user_query="q",
+                shared_raw_responses=shared,
+                council_models=models,
+                synthesis_deadline=2.0,
+                per_model_timeout=33.0,
+                announce_synthesis=lambda: report(0, 0, "announce"),
+            )
+        return result, progress
+
+    OK = {"status": "ok", "content": "answer", "latency_ms": 1}
+
+    async def test_several_answers_give_a_partial_synthesis(self):
+        result, progress = await self._finish({"a": self.OK, "b": self.OK}, ["a", "b", "c"])
+        md = result["metadata"]
+        assert (md["status"], md["synthesis_type"], md["completed_models"]) == (
+            "partial",
+            "partial",
+            2,
+        )
+        assert result["synthesis"] == "quick text"
+        assert result["model_responses"]["c"]["status"] == "timeout"
+        assert md["warning"]
+        assert progress == ["announce"]
+        # #660: the tier's per-model budget reaches the only synthesis left.
+        assert self.quick_args[0] == "q" and self.quick_args[2] == 33.0
+        assert set(self.quick_args[1]) == {"a", "b", "c"}
+
+    async def test_one_answer_is_stage1_only(self):
+        result, _ = await self._finish({"a": self.OK}, ["a", "b"])
+        assert result["metadata"]["synthesis_type"] == "stage1_only"
+        assert result["metadata"]["status"] == "partial"
+
+    async def test_a_failed_chairman_is_labelled_as_one_models_raw_text(self):
+        result, _ = await self._finish(
+            {"a": self.OK, "b": self.OK},
+            ["a", "b"],
+            quick={"text": "raw", "outcome": {"chairman": "failed", "source_model": "a"}},
+        )
+        md = result["metadata"]
+        assert md["synthesis_type"] == "single_model_raw"
+        assert md["fallback_source_model"] == "a"
+        assert result["synthesis"] == "raw"
+
+    async def test_no_answers_is_a_failure_and_no_synthesis_is_attempted(self):
+        self.quick_args = None
+        result, progress = await self._finish({}, ["a", "b"])
+        md = result["metadata"]
+        assert (md["status"], md["synthesis_type"], md["completed_models"]) == ("failed", "none", 0)
+        assert result["synthesis"] == "Error: Council timed out before any models responded."
+        assert md["warning"]
+        assert progress == [] and self.quick_args is None

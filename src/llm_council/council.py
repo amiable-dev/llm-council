@@ -398,6 +398,89 @@ def _completion_telemetry_event(
     }
 
 
+async def _emit_best_effort(
+    event_bridge: EventBridge, event_type: LayerEventType, data: Dict[str, Any]
+) -> None:
+    """Send one event to the webhook/stream bridge (ADR-025a). A failure there
+    never blocks or fails the council."""
+    try:
+        await event_bridge.emit(LayerEvent(event_type=event_type, data=data))
+    except Exception:
+        pass
+
+
+def _completion_event_data(
+    result: Dict[str, Any], tier_contract: Optional[TierContract], **extra: Any
+) -> Dict[str, Any]:
+    """Payload of the L3 "council complete" event (ADR-024), for every way a
+    run ends. ``extra`` carries what is specific to one ending (``timeout``,
+    ``error``)."""
+    return {
+        "status": result["metadata"].get("status"),
+        "synthesis_type": result["metadata"].get("synthesis_type"),
+        "model_count": len(result.get("model_responses", {})),
+        "tier": tier_contract.tier if tier_contract else None,
+        **extra,
+    }
+
+
+async def _finish_at_deadline(
+    result: Dict[str, Any],
+    *,
+    user_query: str,
+    shared_raw_responses: Dict[str, Dict[str, Any]],
+    council_models: List[str],
+    synthesis_deadline: float,
+    per_model_timeout: float,
+    announce_synthesis: Callable[[], Awaitable[None]],
+) -> None:
+    """Fill ``result`` once the overall deadline has fired (ADR-012).
+
+    Uses the answers stage 1 recorded as they arrived, which survive the
+    pipeline's cancellation. With at least one answer it makes a quick
+    synthesis; with none it reports failure, keeping the per-model diagnostics.
+    """
+    result["metadata"]["status"] = "partial"
+
+    model_statuses, successful_responses = _statuses_at_deadline(
+        shared_raw_responses, council_models, synthesis_deadline
+    )
+    result["model_responses"] = model_statuses
+    result["metadata"]["completed_models"] = len(successful_responses)
+
+    if successful_responses:
+        await announce_synthesis()
+
+        # #660: pass the tier's per-model budget explicitly. The default is
+        # 15s, which a heavyweight chairman cannot meet — and this is the
+        # only synthesis attempt left, so failing it costs the verdict.
+        fallback_outcome: Dict[str, Any] = {}
+        synthesis, _usage = await quick_synthesis(
+            user_query,
+            result["model_responses"],
+            timeout=per_model_timeout,
+            outcome=fallback_outcome,
+        )
+        result["synthesis"] = synthesis
+        if fallback_outcome.get("chairman") == "failed":
+            # Not a synthesis at all — one member's raw text. Labelling it
+            # "partial" let the consult surface present it as deliberation.
+            result["metadata"]["synthesis_type"] = "single_model_raw"
+            result["metadata"]["fallback_source_model"] = fallback_outcome.get("source_model")
+        else:
+            result["metadata"]["synthesis_type"] = (
+                "partial" if len(successful_responses) > 1 else "stage1_only"
+            )
+    else:
+        result["metadata"]["status"] = "failed"
+        result["metadata"]["synthesis_type"] = "none"
+        result["synthesis"] = "Error: Council timed out before any models responded."
+
+    result["metadata"]["warning"] = generate_partial_warning(
+        result["model_responses"], len(council_models)
+    )
+
+
 async def run_council_with_fallback(
     user_query: str,
     bypass_cache: bool = False,
@@ -600,14 +683,11 @@ async def run_council_with_fallback(
         )
 
         # ADR-025a: Emit Stage 1 complete webhook event
-        try:
-            stage1_event = LayerEvent(
-                event_type=LayerEventType.L3_STAGE_COMPLETE,
-                data={"stage": 1, "responses": len(stage1_results)},
-            )
-            await event_bridge.emit(stage1_event)
-        except Exception:
-            pass  # Webhook failure shouldn't block council execution
+        await _emit_best_effort(
+            event_bridge,
+            LayerEventType.L3_STAGE_COMPLETE,
+            {"stage": 1, "responses": len(stage1_results)},
+        )
 
         # Stage 1.5: Style normalization (if enabled)
         responses_for_review, stage1_5_usage = await stage1_5_normalize_styles(stage1_results)
@@ -662,14 +742,11 @@ async def run_council_with_fallback(
         )
 
         # ADR-025a: Emit Stage 2 complete webhook event
-        try:
-            stage2_event = LayerEvent(
-                event_type=LayerEventType.L3_STAGE_COMPLETE,
-                data={"stage": 2, "rankings": len(stage2_results)},
-            )
-            await event_bridge.emit(stage2_event)
-        except Exception:
-            pass  # Webhook failure shouldn't block council execution
+        await _emit_best_effort(
+            event_bridge,
+            LayerEventType.L3_STAGE_COMPLETE,
+            {"stage": 2, "rankings": len(stage2_results)},
+        )
 
         # ADR-025b: Detect deadlock and escalate to TIE_BREAKER if needed
         effective_verdict_type, deadlock_detected = _escalate_on_deadlock(
@@ -782,12 +859,7 @@ async def run_council_with_fallback(
             asyncio.create_task(telemetry.send_event(telemetry_event))
 
         # ADR-024: Emit L3 Complete Event
-        complete_event_data = {
-            "status": result["metadata"].get("status", "ok"),
-            "synthesis_type": result["metadata"].get("synthesis_type"),
-            "model_count": len(result.get("model_responses", {})),
-            "tier": tier_contract.tier if tier_contract else None,
-        }
+        complete_event_data = _completion_event_data(result, tier_contract)
         emit_layer_event(
             LayerEventType.L3_COUNCIL_COMPLETE,
             complete_event_data,
@@ -796,14 +868,9 @@ async def run_council_with_fallback(
         )
 
         # ADR-025a: Emit council complete webhook event
-        try:
-            complete_event = LayerEvent(
-                event_type=LayerEventType.L3_COUNCIL_COMPLETE,
-                data=complete_event_data,
-            )
-            await event_bridge.emit(complete_event)
-        except Exception:
-            pass  # Webhook failure shouldn't block council completion
+        await _emit_best_effort(
+            event_bridge, LayerEventType.L3_COUNCIL_COMPLETE, complete_event_data
+        )
 
         await report_progress(total_steps, total_steps, "Complete")
         return result
@@ -814,63 +881,22 @@ async def run_council_with_fallback(
 
     except asyncio.TimeoutError:
         # Global timeout - synthesize from what we have
-        # IMPORTANT: Use shared_raw_responses which was populated incrementally
-        # even as the pipeline was cancelled. This preserves diagnostic info.
-        result["metadata"]["status"] = "partial"
-
-        model_statuses, successful_responses = _statuses_at_deadline(
-            shared_raw_responses, council_models, synthesis_deadline
+        await _finish_at_deadline(
+            result,
+            user_query=user_query,
+            shared_raw_responses=shared_raw_responses,
+            council_models=council_models,
+            synthesis_deadline=synthesis_deadline,
+            per_model_timeout=per_model_timeout,
+            announce_synthesis=lambda: report_progress(
+                total_steps - 1, total_steps, "Timeout - quick synthesis..."
+            ),
         )
-
-        result["model_responses"] = model_statuses
-        result["metadata"]["completed_models"] = len(successful_responses)
-
-        if successful_responses:
-            # We have some responses - do quick synthesis
-            await report_progress(total_steps - 1, total_steps, "Timeout - quick synthesis...")
-
-            # #660: pass the tier's per-model budget explicitly. The default is
-            # 15s, which a heavyweight chairman cannot meet — and this is the
-            # only synthesis attempt left, so failing it costs the verdict.
-            fallback_outcome: Dict[str, Any] = {}
-            synthesis, usage = await quick_synthesis(
-                user_query,
-                result["model_responses"],
-                timeout=per_model_timeout,
-                outcome=fallback_outcome,
-            )
-            result["synthesis"] = synthesis
-            if fallback_outcome.get("chairman") == "failed":
-                # Not a synthesis at all — one member's raw text. Labelling it
-                # "partial" let the consult surface present it as deliberation.
-                result["metadata"]["synthesis_type"] = "single_model_raw"
-                result["metadata"]["fallback_source_model"] = fallback_outcome.get("source_model")
-            else:
-                result["metadata"]["synthesis_type"] = (
-                    "partial" if len(successful_responses) > 1 else "stage1_only"
-                )
-            result["metadata"]["warning"] = generate_partial_warning(
-                result["model_responses"], requested_models
-            )
-        else:
-            # No responses at all - but now we have diagnostic info!
-            result["metadata"]["status"] = "failed"
-            result["metadata"]["synthesis_type"] = "none"
-            result["synthesis"] = "Error: Council timed out before any models responded."
-            result["metadata"]["warning"] = generate_partial_warning(
-                result["model_responses"], requested_models
-            )
 
         # ADR-024: Emit L3 Complete Event (timeout/partial)
         emit_layer_event(
             LayerEventType.L3_COUNCIL_COMPLETE,
-            {
-                "status": result["metadata"].get("status", "partial"),
-                "synthesis_type": result["metadata"].get("synthesis_type"),
-                "model_count": len(result.get("model_responses", {})),
-                "tier": tier_contract.tier if tier_contract else None,
-                "timeout": True,
-            },
+            _completion_event_data(result, tier_contract, timeout=True),
             layer_from="L3",
             layer_to="L2",
         )
@@ -887,13 +913,7 @@ async def run_council_with_fallback(
         # ADR-024: Emit L3 Complete Event (error)
         emit_layer_event(
             LayerEventType.L3_COUNCIL_COMPLETE,
-            {
-                "status": "failed",
-                "synthesis_type": "none",
-                "model_count": len(result.get("model_responses", {})),
-                "tier": tier_contract.tier if tier_contract else None,
-                "error": str(e),
-            },
+            _completion_event_data(result, tier_contract, error=str(e)),
             layer_from="L3",
             layer_to="L2",
         )
