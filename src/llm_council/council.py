@@ -211,6 +211,193 @@ from llm_council.council_stages import (  # noqa: E402
 )
 
 
+def _select_council_models(
+    user_query: str,
+    models: Optional[List[str]],
+    tier_contract: Optional[TierContract],
+    use_wildcard: bool,
+    optimize_prompts: bool,
+) -> Tuple[List[str], Optional[Dict[str, Any]]]:
+    """Which models sit on this council, and the triage metadata if triage ran.
+
+    Precedence: triage (ADR-020, when wildcard or optimisation is on) > explicit
+    ``models`` > the tier's models (ADR-022) > the configured council.
+    """
+    if use_wildcard or optimize_prompts:
+        triage_result = run_triage(
+            user_query,
+            tier_contract=tier_contract,
+            include_wildcard=use_wildcard,
+            optimize_prompts=optimize_prompts,
+        )
+
+        # ADR-024 (Observability): Record L2 -> L3 boundary
+        cross_l2_to_l3(triage_result, tier_contract)
+
+        return triage_result.resolved_models, triage_result.metadata
+    if models is not None:
+        return models, None
+    if tier_contract is not None:
+        return tier_contract.allowed_models, None
+    return _get_council_models(), None
+
+
+def _stream_callbacks(event_bridge: EventBridge, *, has_consumer: bool, stream_synthesis: bool):
+    """The per-model stream callbacks (ADR-046 P1), or three ``None``s.
+
+    Wired ONLY when a stream consumer exists (SSE ``on_event`` or webhooks):
+    otherwise every stage takes its exact pre-P1 code path. Returns
+    ``(on_model_complete, on_review_event, on_synthesis_delta)``. Each callback
+    is best-effort: a failed emit never blocks deliberation.
+    """
+    if not has_consumer:
+        return None, None, None
+
+    on_synthesis_delta = None
+    if stream_synthesis:
+
+        async def on_synthesis_delta(text: str) -> None:
+            try:
+                await event_bridge.emit(
+                    LayerEvent(
+                        event_type=LayerEventType.L3_SYNTHESIS_DELTA,
+                        data={"text": text},
+                    )
+                )
+            except Exception:
+                pass
+
+    async def on_model_complete(model: str, model_result: Dict[str, Any]) -> None:
+        try:
+            await event_bridge.emit(
+                LayerEvent(
+                    event_type=LayerEventType.L3_STAGE1_RESPONSE,
+                    data={
+                        "model": model,
+                        "response": model_result.get("content"),
+                        "status": model_result.get("status"),
+                        "latency_ms": model_result.get("latency_ms"),
+                        "usage": model_result.get("usage"),
+                    },
+                )
+            )
+        except Exception:
+            pass  # streaming is best-effort, never blocks deliberation
+
+    async def on_review_event(kind: str, data: Dict[str, Any]) -> None:
+        try:
+            event_type = (
+                LayerEventType.L3_EARLY_CONSENSUS_TERMINATION
+                if kind == "early_termination"
+                else LayerEventType.L3_STAGE2_REVIEW
+            )
+            await event_bridge.emit(LayerEvent(event_type=event_type, data=data))
+        except Exception:
+            pass
+
+    return on_model_complete, on_review_event, on_synthesis_delta
+
+
+def _statuses_at_deadline(
+    shared_raw_responses: Dict[str, Dict[str, Any]],
+    council_models: List[str],
+    synthesis_deadline: float,
+) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, str]]:
+    """Per-model status when the overall deadline fired, and the usable answers.
+
+    Built from the responses stage 1 recorded as they arrived, which survive the
+    pipeline's cancellation. A model with no record is marked as timed out.
+    """
+    model_statuses: Dict[str, Dict[str, Any]] = {}
+    successful_responses: Dict[str, str] = {}
+
+    for model, response in shared_raw_responses.items():
+        model_statuses[model] = {
+            "status": response.get("status", MODEL_STATUS_ERROR),
+            "latency_ms": response.get("latency_ms", 0),
+        }
+        if response.get("error"):
+            model_statuses[model]["error"] = response["error"]
+        if response.get("status") == STATUS_OK and response.get("content"):
+            model_statuses[model]["response"] = response.get("content", "")
+            successful_responses[model] = response.get("content", "")
+
+    for model in council_models:
+        if model not in model_statuses:
+            model_statuses[model] = {
+                "status": MODEL_STATUS_TIMEOUT,
+                "latency_ms": int(synthesis_deadline * 1000),
+                "error": f"Global timeout after {synthesis_deadline}s",
+            }
+
+    return model_statuses, successful_responses
+
+
+def _escalate_on_deadlock(
+    verdict_type: VerdictType, aggregate_rankings: List[Dict[str, Any]]
+) -> Tuple[VerdictType, bool]:
+    """ADR-025b: a BINARY verdict whose rankings are deadlocked becomes a
+    TIE_BREAKER. Returns the verdict type to synthesise with, and whether it was
+    escalated."""
+    if verdict_type == VerdictType.BINARY and aggregate_rankings:
+        borda_scores = [r.get("borda_score", 0.0) for r in aggregate_rankings if "borda_score" in r]
+        if detect_deadlock(borda_scores, threshold=0.1):
+            import logging
+
+            logging.getLogger(__name__).info(
+                "Deadlock detected. Escalating from BINARY to TIE_BREAKER."
+            )
+            return VerdictType.TIE_BREAKER, True
+    return verdict_type, False
+
+
+def _attach_dissent(
+    metadata: Dict[str, Any], stage2_results: List[Dict[str, Any]], verdict_result: Any
+) -> None:
+    """ADR-025b: put the minority opinion from stage 2, if there is one, on the
+    verdict (BINARY/TIE_BREAKER) or directly in the metadata (SYNTHESIS)."""
+    if not stage2_results:
+        return
+    dissent_text = extract_dissent_from_stage2(stage2_results)
+    if not dissent_text:
+        return
+    if verdict_result is not None:
+        verdict_result.dissent = dissent_text
+        metadata["verdict"] = verdict_result.to_dict()
+    else:
+        metadata["dissent"] = dissent_text
+
+
+def _completion_telemetry_event(
+    session_id: str,
+    council_models: List[str],
+    stage1_results: List[Dict[str, Any]],
+    aggregate_rankings: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """The opt-in ``council_completed`` telemetry event."""
+    return {
+        "type": "council_completed",
+        "session_id": session_id,  # Shared with bias persistence
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "council_size": len(council_models),
+        "responses_received": len(stage1_results),
+        "synthesis_mode": _get_synthesis_mode(),
+        "rankings": [
+            {
+                "model": r["model"],
+                "borda_score": r.get("borda_score"),
+                "vote_count": r.get("vote_count", 0),
+            }
+            for r in aggregate_rankings
+        ],
+        "config": {
+            "exclude_self_votes": _get_exclude_self_votes(),
+            "style_normalization": _get_style_normalization(),
+            "max_reviewers": _get_max_reviewers(),
+        },
+    }
+
+
 async def run_council_with_fallback(
     user_query: str,
     bypass_cache: bool = False,
@@ -285,8 +472,6 @@ async def run_council_with_fallback(
             }
         }
     """
-    triage_metadata = None
-
     # ADR-025a: Initialize EventBridge for webhook notifications
     event_bridge = EventBridge(
         webhook_config=webhook_config,
@@ -299,27 +484,9 @@ async def run_council_with_fallback(
     if tier_contract:
         cross_l1_to_l2(tier_contract, user_query)
 
-    # ADR-020: Apply triage if wildcard or optimization enabled
-    if use_wildcard or optimize_prompts:
-        triage_result = run_triage(
-            user_query,
-            tier_contract=tier_contract,
-            include_wildcard=use_wildcard,
-            optimize_prompts=optimize_prompts,
-        )
-
-        # ADR-024 (Observability): Record L2 -> L3 boundary
-        cross_l2_to_l3(triage_result, tier_contract)
-
-        council_models = triage_result.resolved_models
-        triage_metadata = triage_result.metadata
-    # Determine models to use: explicit > tier_contract > default
-    elif models is not None:
-        council_models = models
-    elif tier_contract is not None:
-        council_models = tier_contract.allowed_models
-    else:
-        council_models = _get_council_models()
+    council_models, triage_metadata = _select_council_models(
+        user_query, models, tier_contract, use_wildcard, optimize_prompts
+    )
 
     requested_models = len(council_models)
 
@@ -388,50 +555,11 @@ async def run_council_with_fallback(
     # ADR-046 P1: rich per-model stream events. Wired ONLY when a stream
     # consumer exists (SSE on_event or webhooks) — otherwise the callbacks
     # stay None and every stage takes its exact pre-P1 code path.
-    on_model_complete = None
-    on_review_event = None
-    on_synthesis_delta = None
-    if on_event is not None or webhook_config is not None:
-        if stream_synthesis:
-
-            async def on_synthesis_delta(text: str) -> None:
-                try:
-                    await event_bridge.emit(
-                        LayerEvent(
-                            event_type=LayerEventType.L3_SYNTHESIS_DELTA,
-                            data={"text": text},
-                        )
-                    )
-                except Exception:
-                    pass
-
-        async def on_model_complete(model: str, model_result: Dict[str, Any]) -> None:
-            try:
-                await event_bridge.emit(
-                    LayerEvent(
-                        event_type=LayerEventType.L3_STAGE1_RESPONSE,
-                        data={
-                            "model": model,
-                            "response": model_result.get("content"),
-                            "status": model_result.get("status"),
-                            "latency_ms": model_result.get("latency_ms"),
-                            "usage": model_result.get("usage"),
-                        },
-                    )
-                )
-            except Exception:
-                pass  # streaming is best-effort, never blocks deliberation
-
-        async def on_review_event(kind: str, data: Dict[str, Any]) -> None:
-            try:
-                event_type = (
-                    LayerEventType.L3_EARLY_CONSENSUS_TERMINATION
-                    if kind == "early_termination"
-                    else LayerEventType.L3_STAGE2_REVIEW
-                )
-                await event_bridge.emit(LayerEvent(event_type=event_type, data=data))
-            except Exception:
-                pass
+    on_model_complete, on_review_event, on_synthesis_delta = _stream_callbacks(
+        event_bridge,
+        has_consumer=on_event is not None or webhook_config is not None,
+        stream_synthesis=stream_synthesis,
+    )
 
     # Generate session_id early to share between bias persistence and telemetry
     session_id = str(uuid.uuid4())
@@ -544,20 +672,9 @@ async def run_council_with_fallback(
             pass  # Webhook failure shouldn't block council execution
 
         # ADR-025b: Detect deadlock and escalate to TIE_BREAKER if needed
-        effective_verdict_type = verdict_type
-        deadlock_detected = False
-        if verdict_type == VerdictType.BINARY and aggregate_rankings:
-            borda_scores = [
-                r.get("borda_score", 0.0) for r in aggregate_rankings if "borda_score" in r
-            ]
-            if detect_deadlock(borda_scores, threshold=0.1):
-                deadlock_detected = True
-                effective_verdict_type = VerdictType.TIE_BREAKER
-                import logging
-
-                logging.getLogger(__name__).info(
-                    "Deadlock detected. Escalating from BINARY to TIE_BREAKER."
-                )
+        effective_verdict_type, deadlock_detected = _escalate_on_deadlock(
+            verdict_type, aggregate_rankings
+        )
 
         # ADR-046 P1: announce synthesis start to stream consumers
         if on_event is not None or webhook_config is not None:
@@ -646,16 +763,8 @@ async def run_council_with_fallback(
             result["metadata"]["verdict"] = verdict_result.to_dict()
 
         # ADR-025b: Extract constructive dissent from Stage 2 if requested
-        if include_dissent and stage2_results:
-            dissent_text = extract_dissent_from_stage2(stage2_results)
-            if dissent_text:
-                if verdict_result is not None:
-                    verdict_result.dissent = dissent_text
-                    # Update the verdict dict with dissent
-                    result["metadata"]["verdict"] = verdict_result.to_dict()
-                else:
-                    # Add dissent to metadata directly for SYNTHESIS mode
-                    result["metadata"]["dissent"] = dissent_text
+        if include_dissent:
+            _attach_dissent(result["metadata"], stage2_results, verdict_result)
 
         # Add warning if some models failed
         warning = generate_partial_warning(model_statuses, requested_models)
@@ -666,27 +775,9 @@ async def run_council_with_fallback(
         # Emit telemetry event (fire-and-forget)
         telemetry = get_telemetry()
         if telemetry.is_enabled():
-            telemetry_event = {
-                "type": "council_completed",
-                "session_id": session_id,  # Shared with bias persistence
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-                "council_size": len(council_models),
-                "responses_received": len(stage1_results),
-                "synthesis_mode": _get_synthesis_mode(),
-                "rankings": [
-                    {
-                        "model": r["model"],
-                        "borda_score": r.get("borda_score"),
-                        "vote_count": r.get("vote_count", 0),
-                    }
-                    for r in aggregate_rankings
-                ],
-                "config": {
-                    "exclude_self_votes": _get_exclude_self_votes(),
-                    "style_normalization": _get_style_normalization(),
-                    "max_reviewers": _get_max_reviewers(),
-                },
-            }
+            telemetry_event = _completion_telemetry_event(
+                session_id, council_models, stage1_results, aggregate_rankings
+            )
             # Fire-and-forget
             asyncio.create_task(telemetry.send_event(telemetry_event))
 
@@ -727,29 +818,9 @@ async def run_council_with_fallback(
         # even as the pipeline was cancelled. This preserves diagnostic info.
         result["metadata"]["status"] = "partial"
 
-        # Build model_responses from shared dict (preserved across cancellation)
-        model_statuses: Dict[str, Dict[str, Any]] = {}
-        successful_responses: Dict[str, str] = {}
-
-        for model, response in shared_raw_responses.items():
-            model_statuses[model] = {
-                "status": response.get("status", MODEL_STATUS_ERROR),
-                "latency_ms": response.get("latency_ms", 0),
-            }
-            if response.get("error"):
-                model_statuses[model]["error"] = response["error"]
-            if response.get("status") == STATUS_OK and response.get("content"):
-                model_statuses[model]["response"] = response.get("content", "")
-                successful_responses[model] = response.get("content", "")
-
-        # Mark models that didn't respond as timeout
-        for model in council_models:
-            if model not in model_statuses:
-                model_statuses[model] = {
-                    "status": MODEL_STATUS_TIMEOUT,
-                    "latency_ms": int(synthesis_deadline * 1000),
-                    "error": f"Global timeout after {synthesis_deadline}s",
-                }
+        model_statuses, successful_responses = _statuses_at_deadline(
+            shared_raw_responses, council_models, synthesis_deadline
+        )
 
         result["model_responses"] = model_statuses
         result["metadata"]["completed_models"] = len(successful_responses)
