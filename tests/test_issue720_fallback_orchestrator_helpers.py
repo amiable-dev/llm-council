@@ -1,4 +1,5 @@
-"""#720: the jobs lifted out of `run_council_with_fallback`, each tested alone.
+"""#720: the jobs lifted out of `run_council_with_fallback` into
+`council_fallback.py`, each tested alone.
 
 The recorded scenarios in `test_characterise_fallback_orchestrator.py` pin the
 orchestrator end to end. These pin each helper's own rule, so a failure names
@@ -8,7 +9,7 @@ the job that broke.
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from llm_council import council
+from llm_council import council_fallback as fallback
 from llm_council.verdict import VerdictType
 
 
@@ -16,20 +17,20 @@ class TestSelectCouncilModels:
     TIER = SimpleNamespace(allowed_models=["tier/a", "tier/b"])
 
     def test_explicit_models_beat_the_tier(self):
-        assert council._select_council_models("q", ["x/1"], self.TIER, False, False) == (
+        assert fallback._select_council_models("q", ["x/1"], self.TIER, False, False) == (
             ["x/1"],
             None,
         )
 
     def test_the_tier_beats_the_configured_council(self):
-        assert council._select_council_models("q", None, self.TIER, False, False) == (
+        assert fallback._select_council_models("q", None, self.TIER, False, False) == (
             ["tier/a", "tier/b"],
             None,
         )
 
     def test_the_configured_council_is_the_last_resort(self):
-        with patch.object(council, "_get_council_models", return_value=["cfg/1"]):
-            assert council._select_council_models("q", None, None, False, False) == (
+        with patch.object(fallback, "_get_council_models", return_value=["cfg/1"]):
+            assert fallback._select_council_models("q", None, None, False, False) == (
                 ["cfg/1"],
                 None,
             )
@@ -37,10 +38,10 @@ class TestSelectCouncilModels:
     def test_triage_beats_explicit_models(self):
         triage = SimpleNamespace(resolved_models=["t/1"], metadata={"domain": "d"})
         with (
-            patch.object(council, "run_triage", return_value=triage) as run,
-            patch.object(council, "cross_l2_to_l3") as crossed,
+            patch.object(fallback, "run_triage", return_value=triage) as run,
+            patch.object(fallback, "cross_l2_to_l3") as crossed,
         ):
-            got = council._select_council_models("q", ["x/1"], self.TIER, True, False)
+            got = fallback._select_council_models("q", ["x/1"], self.TIER, True, False)
         assert got == (["t/1"], {"domain": "d"})
         assert run.call_args.kwargs == {
             "tier_contract": self.TIER,
@@ -58,7 +59,7 @@ class TestStatusesAtDeadline:
             "m/empty": {"status": "ok", "content": ""},
             "m/bare": {},
         }
-        statuses, answers = council._statuses_at_deadline(
+        statuses, answers = fallback._statuses_at_deadline(
             shared, ["m/ok", "m/err", "m/empty", "m/bare", "m/late"], 1.5
         )
         assert answers == {"m/ok": "answer"}
@@ -77,11 +78,11 @@ class TestStatusesAtDeadline:
 
 class TestStreamCallbacks:
     def test_no_consumer_means_no_callbacks(self):
-        got = council._stream_callbacks(object(), has_consumer=False, stream_synthesis=True)
+        got = fallback._stream_callbacks(object(), has_consumer=False, stream_synthesis=True)
         assert got == (None, None, None)
 
     def test_the_delta_callback_is_opt_in(self):
-        on_model, on_review, on_delta = council._stream_callbacks(
+        on_model, on_review, on_delta = fallback._stream_callbacks(
             object(), has_consumer=True, stream_synthesis=False
         )
         assert on_model is not None and on_review is not None and on_delta is None
@@ -98,7 +99,7 @@ class TestStreamCallbacks:
                 emitted.append((event.event_type.name, event.data))
 
         bridge = Bridge()
-        on_model, on_review, on_delta = council._stream_callbacks(
+        on_model, on_review, on_delta = fallback._stream_callbacks(
             bridge, has_consumer=True, stream_synthesis=True
         )
         await on_model("m/1", {"content": "c", "status": "ok", "latency_ms": 3, "usage": {}})
@@ -125,47 +126,47 @@ class TestEscalateOnDeadlock:
     CLEAR = [{"model": "a", "borda_score": 2.0}, {"model": "b", "borda_score": 0.0}]
 
     def test_a_tied_binary_verdict_becomes_a_tie_breaker(self):
-        assert council._escalate_on_deadlock(VerdictType.BINARY, self.TIED) == (
+        assert fallback._escalate_on_deadlock(VerdictType.BINARY, self.TIED) == (
             VerdictType.TIE_BREAKER,
             True,
         )
 
     def test_a_clear_binary_verdict_stays_binary(self):
-        assert council._escalate_on_deadlock(VerdictType.BINARY, self.CLEAR) == (
+        assert fallback._escalate_on_deadlock(VerdictType.BINARY, self.CLEAR) == (
             VerdictType.BINARY,
             False,
         )
 
     def test_only_binary_escalates(self):
-        assert council._escalate_on_deadlock(VerdictType.SYNTHESIS, self.TIED) == (
+        assert fallback._escalate_on_deadlock(VerdictType.SYNTHESIS, self.TIED) == (
             VerdictType.SYNTHESIS,
             False,
         )
 
     def test_no_rankings_no_escalation(self):
-        assert council._escalate_on_deadlock(VerdictType.BINARY, []) == (VerdictType.BINARY, False)
+        assert fallback._escalate_on_deadlock(VerdictType.BINARY, []) == (VerdictType.BINARY, False)
 
 
 class TestAttachDissent:
     def test_without_a_verdict_dissent_goes_in_the_metadata(self):
         metadata = {}
-        with patch.object(council, "extract_dissent_from_stage2", return_value="minority view"):
-            council._attach_dissent(metadata, [{"model": "a"}], None)
+        with patch.object(fallback, "extract_dissent_from_stage2", return_value="minority view"):
+            fallback._attach_dissent(metadata, [{"model": "a"}], None)
         assert metadata == {"dissent": "minority view"}
 
     def test_with_a_verdict_dissent_goes_on_the_verdict(self):
         verdict = SimpleNamespace(dissent=None)
         verdict.to_dict = lambda: {"dissent": verdict.dissent}
         metadata = {}
-        with patch.object(council, "extract_dissent_from_stage2", return_value="minority view"):
-            council._attach_dissent(metadata, [{"model": "a"}], verdict)
+        with patch.object(fallback, "extract_dissent_from_stage2", return_value="minority view"):
+            fallback._attach_dissent(metadata, [{"model": "a"}], verdict)
         assert metadata == {"verdict": {"dissent": "minority view"}}
 
     def test_no_dissent_or_no_reviews_changes_nothing(self):
         metadata = {}
-        with patch.object(council, "extract_dissent_from_stage2", return_value=None):
-            council._attach_dissent(metadata, [{"model": "a"}], None)
-        council._attach_dissent(metadata, [], None)
+        with patch.object(fallback, "extract_dissent_from_stage2", return_value=None):
+            fallback._attach_dissent(metadata, [{"model": "a"}], None)
+        fallback._attach_dissent(metadata, [], None)
         assert metadata == {}
 
 
@@ -179,7 +180,7 @@ class TestCompletionEventData:
         }
 
     def test_it_reports_the_result_and_the_tier(self):
-        assert council._completion_event_data(self._result(), self.TIER) == {
+        assert fallback._completion_event_data(self._result(), self.TIER) == {
             "status": "complete",
             "synthesis_type": "full",
             "model_count": 2,
@@ -187,10 +188,10 @@ class TestCompletionEventData:
         }
 
     def test_no_tier_is_reported_as_none(self):
-        assert council._completion_event_data(self._result(), None)["tier"] is None
+        assert fallback._completion_event_data(self._result(), None)["tier"] is None
 
     def test_extra_fields_follow_the_common_ones(self):
-        data = council._completion_event_data(
+        data = fallback._completion_event_data(
             self._result("partial", "partial"), None, timeout=True
         )
         assert list(data) == ["status", "synthesis_type", "model_count", "tier", "timeout"]
@@ -207,7 +208,7 @@ class TestEmitBestEffort:
             async def emit(self, event):
                 seen.append((event.event_type, event.data))
 
-        await council._emit_best_effort(Bridge(), LayerEventType.L3_STAGE_COMPLETE, {"stage": 1})
+        await fallback._emit_best_effort(Bridge(), LayerEventType.L3_STAGE_COMPLETE, {"stage": 1})
         assert seen == [(LayerEventType.L3_STAGE_COMPLETE, {"stage": 1})]
 
     async def test_a_failing_bridge_never_raises(self):
@@ -217,7 +218,7 @@ class TestEmitBestEffort:
             async def emit(self, event):
                 raise RuntimeError("bridge down")
 
-        await council._emit_best_effort(Bridge(), LayerEventType.L3_STAGE_COMPLETE, {})
+        await fallback._emit_best_effort(Bridge(), LayerEventType.L3_STAGE_COMPLETE, {})
 
 
 class TestFinishAtDeadline:
@@ -242,8 +243,8 @@ class TestFinishAtDeadline:
             outcome.update((quick or {}).get("outcome", {}))
             return (quick or {}).get("text", "quick text"), {}
 
-        with patch.object(council, "quick_synthesis", fake_quick):
-            await council._finish_at_deadline(
+        with patch.object(fallback, "quick_synthesis", fake_quick):
+            await fallback._finish_at_deadline(
                 result,
                 user_query="q",
                 shared_raw_responses=shared,

@@ -258,10 +258,10 @@ class TestQuickSynthesisBudget:
     def test_call_sites_pass_an_explicit_timeout(self):
         """#648's lesson: the defect class here is an omitted kwarg that reads as
         correct code, so pin the call sites rather than the default."""
-        # #720: scan both orchestrator files.
+        # #720: scan the orchestrator files and the fallback helpers.
         source = "\n".join(
             Path("src/llm_council", name).read_text()
-            for name in ("council.py", "council_full.py")
+            for name in ("council.py", "council_full.py", "council_fallback.py")
         )
         calls = [
             node
@@ -270,7 +270,7 @@ class TestQuickSynthesisBudget:
             and isinstance(node.func, ast.Name)
             and node.func.id == "quick_synthesis"
         ]
-        assert calls, "expected quick_synthesis to be called in council.py"
+        assert calls, "expected quick_synthesis to be called in the orchestrator files"
         for call in calls:
             kwargs = {kw.arg for kw in call.keywords}
             assert "timeout" in kwargs, (

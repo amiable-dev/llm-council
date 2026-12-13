@@ -27,7 +27,7 @@ class TestCouncilTierContractParameter:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Quick response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -52,7 +52,7 @@ class TestCouncilTierContractParameter:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Quick response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -82,7 +82,7 @@ class TestTierContractUsesAllowedModels:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Quick response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -111,7 +111,7 @@ class TestTierContractUsesAllowedModels:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Quick response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -200,7 +200,7 @@ class TestBackwardCompatibility:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Quick response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -231,7 +231,7 @@ class TestTierContractMetadata:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Quick response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},

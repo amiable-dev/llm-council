@@ -200,7 +200,7 @@ async def test_run_council_with_fallback_partial_on_timeout():
         ),
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings", side_effect=slow_stage2),
-        patch("llm_council.council.quick_synthesis") as mock_quick,
+        patch("llm_council.council_fallback.quick_synthesis") as mock_quick,
         council_models(["model-a", "model-b"]),
     ):
         mock_s15.return_value = (
@@ -378,7 +378,7 @@ async def test_full_council_fallback_stage1_only():
         ),
         patch("llm_council.council.stage1_5_normalize_styles") as mock_s15,
         patch("llm_council.council.stage2_collect_rankings", side_effect=timeout_stage2),
-        patch("llm_council.council.quick_synthesis") as mock_quick,
+        patch("llm_council.council_fallback.quick_synthesis") as mock_quick,
         council_models(["a", "b", "c"]),
     ):
         mock_s15.return_value = (
