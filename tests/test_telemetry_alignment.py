@@ -25,7 +25,7 @@ class TestTelemetryUnification:
             patch("llm_council.council.stage2_collect_rankings") as mock_stage2,
             patch("llm_council.council.stage3_synthesize_final") as mock_stage3,
             patch("llm_council.council.persist_session_bias_data", mock_persist),
-            patch("llm_council.council.get_telemetry", return_value=mock_telemetry_client),
+            patch("llm_council.council_fallback.get_telemetry", return_value=mock_telemetry_client),
         ):
             # Setup minimal working mocks
             mock_stage1.return_value = (

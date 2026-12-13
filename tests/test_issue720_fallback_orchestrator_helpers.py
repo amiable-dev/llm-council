@@ -297,3 +297,128 @@ class TestFinishAtDeadline:
         assert result["synthesis"] == "Error: Council timed out before any models responded."
         assert md["warning"]
         assert progress == [] and self.quick_args is None
+
+
+class TestProgressReporter:
+    async def test_it_forwards_to_the_consumer(self):
+        seen = []
+
+        async def consumer(step, total, message):
+            seen.append((step, total, message))
+
+        await fallback._progress_reporter(consumer)(1, 5, "msg")
+        assert seen == [(1, 5, "msg")]
+
+    async def test_no_consumer_is_a_no_op(self):
+        await fallback._progress_reporter(None)(1, 5, "msg")
+
+    async def test_a_failing_consumer_never_raises(self):
+        async def consumer(step, total, message):
+            raise RuntimeError("client gone")
+
+        await fallback._progress_reporter(consumer)(1, 5, "msg")
+
+
+class _Bridge:
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.emitted = []
+        self.shut = 0
+
+    async def emit(self, event):
+        if self.fail:
+            raise RuntimeError("bridge down")
+        self.emitted.append((event.event_type.name, event.data))
+
+    async def shutdown(self):
+        self.shut += 1
+        if self.fail:
+            raise RuntimeError("bridge down")
+
+
+class TestAnnounceSynthesisStart:
+    async def test_it_names_the_chairman_to_a_consumer(self):
+        bridge = _Bridge()
+        with patch.object(fallback, "_get_chairman_model", return_value="chair/1"):
+            await fallback._announce_synthesis_start(bridge, has_consumer=True)
+        assert bridge.emitted == [("L3_STAGE3_START", {"chairman": "chair/1"})]
+
+    async def test_no_consumer_no_event_and_the_chairman_is_not_read(self):
+        bridge = _Bridge()
+        with patch.object(fallback, "_get_chairman_model", side_effect=AssertionError):
+            await fallback._announce_synthesis_start(bridge, has_consumer=False)
+        assert bridge.emitted == []
+
+    async def test_a_failure_reading_the_chairman_or_emitting_never_raises(self):
+        with patch.object(fallback, "_get_chairman_model", side_effect=RuntimeError):
+            await fallback._announce_synthesis_start(_Bridge(), has_consumer=True)
+        with patch.object(fallback, "_get_chairman_model", return_value="c"):
+            await fallback._announce_synthesis_start(_Bridge(fail=True), has_consumer=True)
+
+
+class TestShutdownQuietly:
+    async def test_it_shuts_the_bridge_down_and_never_raises(self):
+        for fail in (False, True):
+            bridge = _Bridge(fail=fail)
+            await fallback._shutdown_quietly(bridge)
+            assert bridge.shut == 1
+
+
+class TestSendCompletionTelemetry:
+    def _telemetry(self, enabled):
+        sent = []
+
+        async def send_event(event):
+            sent.append(event)
+
+        return SimpleNamespace(is_enabled=lambda: enabled, send_event=send_event), sent
+
+    async def test_enabled_telemetry_gets_one_event_without_being_awaited(self):
+        import asyncio
+
+        telemetry, sent = self._telemetry(True)
+        with patch.object(fallback, "get_telemetry", return_value=telemetry):
+            fallback._send_completion_telemetry("sid", ["a", "b"], [{"model": "a"}], [])
+            assert sent == []  # fire-and-forget: nothing has run yet
+            await asyncio.sleep(0)
+        assert [(e["type"], e["session_id"], e["council_size"]) for e in sent] == [
+            ("council_completed", "sid", 2)
+        ]
+
+    async def test_disabled_telemetry_gets_nothing(self):
+        import asyncio
+
+        telemetry, sent = self._telemetry(False)
+        with patch.object(fallback, "get_telemetry", return_value=telemetry):
+            fallback._send_completion_telemetry("sid", ["a"], [], [])
+            await asyncio.sleep(0)
+        assert sent == []
+
+
+class TestRankReviews:
+    RANKED = [{"model": "a", "shadow_votes": [{"reviewer": "f/1"}]}, {"model": "b"}]
+
+    def _rank(self, track, ranked):
+        with (
+            patch.object(fallback, "should_track_shadow_votes", return_value=track),
+            patch.object(fallback, "calculate_aggregate_rankings", return_value=ranked) as agg,
+            patch.object(fallback, "emit_shadow_vote_events") as shadow,
+        ):
+            got = fallback._rank_reviews(["s2"], {"Response A": {}}, "tier")
+        return got, agg, shadow
+
+    def test_without_shadow_tracking_it_only_ranks(self):
+        got, agg, shadow = self._rank(False, self.RANKED)
+        assert got is self.RANKED
+        agg.assert_called_once_with(["s2"], {"Response A": {}}, return_shadow_votes=False)
+        shadow.assert_not_called()
+
+    def test_with_shadow_tracking_it_reports_the_shadow_votes_and_the_winner(self):
+        got, agg, shadow = self._rank(True, self.RANKED)
+        assert got is self.RANKED
+        agg.assert_called_once_with(["s2"], {"Response A": {}}, return_shadow_votes=True)
+        shadow.assert_called_once_with([{"reviewer": "f/1"}], "a")
+
+    def test_with_shadow_tracking_but_no_rankings_nothing_is_reported(self):
+        _, _, shadow = self._rank(True, [])
+        shadow.assert_not_called()

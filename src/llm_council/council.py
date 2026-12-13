@@ -215,13 +215,18 @@ from llm_council.council_stages import (  # noqa: E402
 # not import this module: to replace a name one of them calls, patch
 # llm_council.council_fallback.
 from llm_council.council_fallback import (  # noqa: E402
+    _announce_synthesis_start,
     _attach_dissent,
     _completion_event_data,
     _completion_telemetry_event,
     _emit_best_effort,
     _escalate_on_deadlock,
     _finish_at_deadline,
+    _progress_reporter,
+    _rank_reviews,
     _select_council_models,
+    _send_completion_telemetry,
+    _shutdown_quietly,
     _statuses_at_deadline,
     _stream_callbacks,
 )
@@ -370,13 +375,7 @@ async def run_council_with_fallback(
     # asyncio.wait_for timeout, we'll have per-model status from completed queries
     shared_raw_responses: Dict[str, Dict[str, Any]] = {}
 
-    # Helper for progress reporting
-    async def report_progress(step: int, total: int, message: str):
-        if on_progress:
-            try:
-                await on_progress(step, total, message)
-            except Exception:
-                pass  # Progress reporting is best-effort
+    report_progress = _progress_reporter(on_progress)
 
     total_steps = requested_models * 2 + 3  # stage1 + stage2 + synthesis + finalize
     await report_progress(0, total_steps, "Starting council...")
@@ -458,17 +457,8 @@ async def run_council_with_fallback(
             on_review_event=on_review_event,
         )
 
-        # ADR-027: Track shadow votes for frontier tier
-        track_shadows = should_track_shadow_votes(tier_contract)
-        aggregate_rankings = calculate_aggregate_rankings(
-            stage2_results, label_to_model, return_shadow_votes=track_shadows
-        )
-
-        # ADR-027: Emit shadow vote events for observability
-        if track_shadows and aggregate_rankings:
-            shadow_votes = aggregate_rankings[0].get("shadow_votes", [])
-            consensus_winner = aggregate_rankings[0].get("model") if aggregate_rankings else None
-            emit_shadow_vote_events(shadow_votes, consensus_winner)
+        # ADR-027: rank, and report shadow votes for a frontier tier
+        aggregate_rankings = _rank_reviews(stage2_results, label_to_model, tier_contract)
 
         # ADR-018: Persist bias data for cross-session analysis
         # Only if enabled in config (checked inside function)
@@ -500,16 +490,9 @@ async def run_council_with_fallback(
         )
 
         # ADR-046 P1: announce synthesis start to stream consumers
-        if on_event is not None or webhook_config is not None:
-            try:
-                await event_bridge.emit(
-                    LayerEvent(
-                        event_type=LayerEventType.L3_STAGE3_START,
-                        data={"chairman": _get_chairman_model()},
-                    )
-                )
-            except Exception:
-                pass
+        await _announce_synthesis_start(
+            event_bridge, has_consumer=on_event is not None or webhook_config is not None
+        )
 
         # Stage 3: Full synthesis (with verdict type support)
         stage3_result, stage3_usage, verdict_result = await stage3_synthesize_final(
@@ -596,13 +579,7 @@ async def run_council_with_fallback(
             result["metadata"]["status"] = "partial"
 
         # Emit telemetry event (fire-and-forget)
-        telemetry = get_telemetry()
-        if telemetry.is_enabled():
-            telemetry_event = _completion_telemetry_event(
-                session_id, council_models, stage1_results, aggregate_rankings
-            )
-            # Fire-and-forget
-            asyncio.create_task(telemetry.send_event(telemetry_event))
+        _send_completion_telemetry(session_id, council_models, stage1_results, aggregate_rankings)
 
         # ADR-024: Emit L3 Complete Event
         complete_event_data = _completion_event_data(result, tier_contract)
@@ -669,10 +646,7 @@ async def run_council_with_fallback(
 
     finally:
         reset_current_tier(tier_token)
-        try:  # ADR-025a: always shut the EventBridge down
-            await event_bridge.shutdown()
-        except Exception:
-            pass  # Shutdown failure shouldn't raise
+        await _shutdown_quietly(event_bridge)
 
 
 # #720: run_full_council lives in council_full.py so both orchestrator files fit
