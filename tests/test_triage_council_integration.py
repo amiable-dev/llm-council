@@ -59,7 +59,7 @@ class TestCouncilTriageIntegration:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -84,7 +84,7 @@ class TestCouncilTriageIntegration:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -110,13 +110,13 @@ class TestCouncilTriageIntegration:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 )
 
-                with patch("llm_council.council.run_triage") as mock_triage:
+                with patch("llm_council.council_fallback.run_triage") as mock_triage:
                     from llm_council.triage import TriageResult
 
                     # Mock triage returns council models + wildcard
@@ -149,7 +149,7 @@ class TestCouncilTriageIntegration:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -180,7 +180,7 @@ class TestTriageMetadataInResult:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
@@ -211,7 +211,7 @@ class TestPromptOptimizationIntegration:
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             )
 
-            with patch("llm_council.council.quick_synthesis") as mock_synthesis:
+            with patch("llm_council.council_fallback.quick_synthesis") as mock_synthesis:
                 mock_synthesis.return_value = (
                     "Response",
                     {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},

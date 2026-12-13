@@ -101,11 +101,11 @@ async def test_council_emits_layer_events():
     with (
         patch("llm_council.council.emit_layer_event") as mock_emit,
         patch("llm_council.council.cross_l1_to_l2") as mock_l1,
-        patch("llm_council.council.cross_l2_to_l3") as mock_l2,
+        patch("llm_council.council_fallback.cross_l2_to_l3") as mock_l2,
         patch("llm_council.council_stages.query_models_with_progress") as mock_query,
         patch("llm_council.council.stage3_synthesize_final") as mock_synth,
         patch("llm_council.council.stage2_collect_rankings") as mock_stage2,
-        patch("llm_council.council.run_triage") as mock_triage,
+        patch("llm_council.council_fallback.run_triage") as mock_triage,
         patch("llm_council.council.stage1_5_normalize_styles") as mock_stage15_normalize_styles,
     ):
         # Setup mocks

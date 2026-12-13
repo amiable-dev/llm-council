@@ -29,6 +29,7 @@ ONE_WAY = {
     "verification/blob_selection.py": {"file_ops"},
     "config_models.py": {"unified_config"},
     "council_config.py": {"council", "council_full", "council_stages"},
+    "council_fallback.py": {"council", "council_full"},
     "council_full.py": {"council"},
     "council_rankings.py": {"council", "council_full", "council_stages"},
     "council_stage2.py": {"council", "council_full", "council_stages"},

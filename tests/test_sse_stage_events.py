@@ -267,8 +267,11 @@ class TestOrchestratorWiring:
         monkeypatch.setattr(council_stage2, "query_model", fake_query_model)
         monkeypatch.setattr(council_stages.random, "shuffle", lambda x: None)
         monkeypatch.setattr(council, "stage3_synthesize_final", fake_stage3)
-        # The orchestrator and stage 2 each read the getter in their own module.
-        for module in (council, council_stage2):
+        # Model selection (council_fallback) and stage 2 each read the getter
+        # in their own module.
+        from llm_council import council_fallback
+
+        for module in (council_fallback, council_stage2):
             monkeypatch.setattr(module, "_get_council_models", lambda: ["m/a", "m/b"])
 
         await council.run_council_with_fallback(
