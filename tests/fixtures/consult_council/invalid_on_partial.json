@@ -1,0 +1,16 @@
+{
+ "orchestrator_call": null,
+ "output": [
+  "{",
+  "  \"error\": \"invalid_on_partial\",",
+  "  \"detail\": \"unrecognised on_partial value 'strict'\",",
+  "  \"allowed\": [",
+  "    \"synthesise\",",
+  "    \"error\",",
+  "    \"return_raw\"",
+  "  ],",
+  "  \"hint\": \"on_partial controls what happens when the council does not complete; it is not silently defaulted because a typo would turn a strictness request into permissiveness.\"",
+  "}"
+ ],
+ "progress": null
+}

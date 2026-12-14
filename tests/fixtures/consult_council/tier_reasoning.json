@@ -1,0 +1,31 @@
+{
+ "orchestrator_call": {
+  "include_dissent": false,
+  "per_model_timeout": 300,
+  "query": "What should we do?",
+  "synthesis_deadline": 600,
+  "tier": "reasoning",
+  "tier_deadline_ms": 600000,
+  "verdict_type": "synthesis"
+ },
+ "output": [
+  "### Chairman's Synthesis",
+  "",
+  "The synthesis.",
+  "",
+  "### Council Rankings",
+  "- test/alpha: 1.0",
+  "- test/beta: 0.5",
+  "- test/gamma: 0.0",
+  "",
+  "### Cost & Tokens",
+  "Council usage: ~120 tokens · ~$0.0160",
+  "",
+  "### Council Status",
+  "```json",
+  "{\"status\": \"complete\", \"synthesis_type\": \"full\", \"models_responded\": 3, \"models_requested\": 3, \"peer_review\": true, \"tier\": null, \"failed_models\": []}",
+  "```",
+  ""
+ ],
+ "progress": null
+}
