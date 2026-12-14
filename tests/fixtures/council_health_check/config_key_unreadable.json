@@ -1,0 +1,11 @@
+{
+ "answer": {
+  "config_warnings": [
+   "Reading council configuration failed (RuntimeError: boom); consult_council would fail on this configuration."
+  ],
+  "message": "Configuration could not be loaded (RuntimeError: boom).",
+  "ready": false,
+  "version": "9.9.9"
+ },
+ "model_calls": []
+}
