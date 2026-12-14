@@ -1,0 +1,29 @@
+{
+ "answer": {
+  "api_key_configured": false,
+  "chairman_model": "cfg/chair",
+  "council_size": 3,
+  "default_tier": "high",
+  "estimated_duration": {
+   "balanced": "up to 90s server budget (most models)",
+   "high": "up to 180s server budget (all 3 models)",
+   "quick": "up to 30s server budget (fastest models)",
+   "reasoning": "up to 600s server budget (extended thinking; raise MCP_TIMEOUT)"
+  },
+  "external_telemetry": {
+   "enabled": false,
+   "reason": "off"
+  },
+  "key_source": "environment",
+  "message": "OPENROUTER_API_KEY not configured. Set it in environment or .env file.",
+  "models": [
+   "cfg/one",
+   "cfg/two",
+   "cfg/three"
+  ],
+  "ready": false,
+  "ready_scope": "connectivity_only",
+  "version": "9.9.9"
+ },
+ "model_calls": []
+}

@@ -1,0 +1,62 @@
+{
+ "answer": {
+  "api_connectivity": {
+   "caveat": "This probe covers a lite model only; it does not exercise the chairman or the council models. See the top-level ready_scope for whether the chairman was probed separately.",
+   "latency_ms": 50,
+   "probe_scope": "connectivity_only",
+   "status": "ok",
+   "test_model": "probe/lite"
+  },
+  "api_key_configured": true,
+  "chairman_connectivity": {
+   "latency_ms": 50,
+   "model": "cfg/chair",
+   "status": "ok"
+  },
+  "chairman_model": "cfg/chair",
+  "council_size": 3,
+  "default_tier": "high",
+  "estimated_duration": {
+   "balanced": "unknown (most models)",
+   "high": "unknown (all 3 models)",
+   "quick": "unknown (fastest models)",
+   "reasoning": "unknown (extended thinking; raise MCP_TIMEOUT)"
+  },
+  "external_telemetry": {
+   "enabled": false,
+   "reason": "off"
+  },
+  "key_source": "environment",
+  "message": "Council is ready. Use consult_council to ask questions.",
+  "models": [
+   "cfg/one",
+   "cfg/two",
+   "cfg/three"
+  ],
+  "ready": true,
+  "ready_scope": "chairman_probed",
+  "version": "9.9.9"
+ },
+ "model_calls": [
+  {
+   "messages": [
+    {
+     "content": "ping",
+     "role": "user"
+    }
+   ],
+   "model": "probe/lite",
+   "timeout": 10.0
+  },
+  {
+   "messages": [
+    {
+     "content": "ping",
+     "role": "user"
+    }
+   ],
+   "model": "cfg/chair",
+   "timeout": 30.0
+  }
+ ]
+}

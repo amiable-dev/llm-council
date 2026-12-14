@@ -1,0 +1,66 @@
+{
+ "answer": {
+  "api_connectivity": {
+   "caveat": "This probe covers a lite model only; it does not exercise the chairman or the council models. See the top-level ready_scope for whether the chairman was probed separately.",
+   "latency_ms": 50,
+   "probe_scope": "connectivity_only",
+   "status": "ok",
+   "test_model": "probe/lite"
+  },
+  "api_key_configured": true,
+  "chairman_connectivity": {
+   "latency_ms": 50,
+   "model": "cfg/chair",
+   "status": "ok"
+  },
+  "chairman_model": "cfg/chair",
+  "config_warnings": [
+   "council.models and the resolved tier pool disagree: a real consult_council run at the 'high' tier uses [], not ['cfg/one', 'cfg/two', 'cfg/three']. Set tiers.pools.high.models to match, or rely on the tier pool."
+  ],
+  "configured_council_models": [
+   "cfg/one",
+   "cfg/two",
+   "cfg/three"
+  ],
+  "council_size": 0,
+  "default_tier": "high",
+  "estimated_duration": {
+   "balanced": "up to 90s server budget (most models)",
+   "high": "up to 180s server budget (all 0 models)",
+   "quick": "up to 30s server budget (fastest models)",
+   "reasoning": "up to 600s server budget (extended thinking; raise MCP_TIMEOUT)"
+  },
+  "external_telemetry": {
+   "enabled": false,
+   "reason": "off"
+  },
+  "key_source": "environment",
+  "message": "Tier 'high' resolved to no models, so the council has nothing to deliberate with. Configure tiers.pools.high.models or council.models.",
+  "models": [],
+  "ready": false,
+  "ready_scope": "chairman_probed",
+  "version": "9.9.9"
+ },
+ "model_calls": [
+  {
+   "messages": [
+    {
+     "content": "ping",
+     "role": "user"
+    }
+   ],
+   "model": "probe/lite",
+   "timeout": 10.0
+  },
+  {
+   "messages": [
+    {
+     "content": "ping",
+     "role": "user"
+    }
+   ],
+   "model": "cfg/chair",
+   "timeout": 30.0
+  }
+ ]
+}
