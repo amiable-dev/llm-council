@@ -354,12 +354,18 @@ async def consult_council(
     # underneath, so a single surviving member's raw response was presented with
     # the authority of a completed council.
     from .consult_render import (
+        details_section,
+        dissent_section,
+        evidence_notes,
         incomplete_error,
         is_partial,
-        peer_review_ran,
+        quality_metrics_section,
+        rankings_section,
         render_consult_body,
         render_raw_responses,
         status_block,
+        tier_line,
+        verdict_section,
     )
 
     # #660: the caller's declared policy for an incomplete council, applied
@@ -377,134 +383,27 @@ async def consult_council(
 
     result = render_consult_body(metadata, model_responses, synthesis)
 
-    tier_used = metadata.get("tier")
-    if metadata.get("status") == "complete" and tier_used:
-        result += f"\n*Tier: {tier_used}*\n"
-
+    result += tier_line(metadata)
     # #619 (ADR-042): surface what happened to caller-supplied evidence.
-    if evidence_prep:
-        m = evidence_prep["metrics"]
-        result += (
-            f"\n*Evidence: {m['evidence_items_kept']}/{m['evidence_items_requested']} "
-            f"item(s) rendered ({m['evidence_chars_rendered']} chars)*\n"
-        )
-        downgraded = [r["evidence_id"] for r in evidence_prep["summary"] if r["downgraded"]]
-        if downgraded:
-            result += (
-                f"> **Note**: 'blocking' evidence downgraded to informational for "
-                f"consult ({', '.join(downgraded)}) — consult has no gate; use "
-                f"verify() for gate semantics.\n"
-            )
-        dropped = [r["evidence_id"] for r in evidence_prep["summary"] if r["status"] != "rendered"]
-        if dropped:
-            result += (
-                f"> **Note**: dropped over the {tier}-tier evidence budget "
-                f"({', '.join(dropped)}) — whole items are dropped, never truncated.\n"
-            )
-
-    # ADR-025b: Add verdict result for BINARY/TIE_BREAKER modes
-    verdict = metadata.get("verdict")
-    if verdict:
-        result += "\n### Verdict\n"
-        result += f"**Decision**: {verdict.get('verdict', 'unknown').upper()}\n"
-        result += f"**Confidence**: {verdict.get('confidence', 0):.0%}\n"
-        result += f"**Rationale**: {verdict.get('rationale', 'No rationale provided')}\n"
-        if verdict.get("deadlocked"):
-            result += f"\n> *Note: Council was deadlocked. Chairman cast deciding vote.*\n"
-        if verdict.get("dissent"):
-            result += f"\n**Dissent**: {verdict.get('dissent')}\n"
-
-    # #660 (F4): council.py stores dissent under metadata["dissent"] for
-    # SYNTHESIS mode, but the only rendering here was the ADR-025b verdict block
-    # above — which exists solely for binary/tie_breaker. So in the DEFAULT
-    # verdict_type, include_dissent=true ran the extraction and threw the result
-    # away. Absence is now explained rather than left to look like agreement.
-    if include_dissent and not (verdict and verdict.get("dissent")):
-        dissent_text = metadata.get("dissent")
-        if dissent_text:
-            result += f"\n### Dissent\n{dissent_text}\n"
-        elif not peer_review_ran(metadata):
-            result += (
-                "\n### Dissent\n*None extracted: peer review did not run, so there "
-                "are no reviewer evaluations to draw a minority opinion from.*\n"
-            )
-        else:
-            result += (
-                "\n### Dissent\n*None extracted: no reviewer scored a response far "
-                "enough from the median to register as a minority opinion.*\n"
-            )
-
-    # Add council rankings if available
-    aggregate = metadata.get("aggregate_rankings", [])
-    if aggregate:
-        result += "\n### Council Rankings\n"
-        for entry in aggregate[:5]:  # Top 5
-            score = entry.get("borda_score", "N/A")
-            result += f"- {entry['model']}: {score}\n"
-
-    # ADR-036: Add quality metrics if available
-    quality_metrics = metadata.get("quality_metrics")
-    if quality_metrics:
-        result += "\n### Quality Metrics\n"
-        core = quality_metrics.get("core", {})
-
-        # Consensus Strength Score
-        css = core.get("consensus_strength", 0.0)
-        css_bar = "█" * int(css * 10) + "░" * (10 - int(css * 10))
-        result += f"- **Consensus Strength**: {css:.2f} [{css_bar}]\n"
-
-        # Deliberation Depth Index
-        ddi = core.get("deliberation_depth", 0.0)
-        ddi_bar = "█" * int(ddi * 10) + "░" * (10 - int(ddi * 10))
-        result += f"- **Deliberation Depth**: {ddi:.2f} [{ddi_bar}]\n"
-
-        # Synthesis Attribution Score
-        sas = core.get("synthesis_attribution", {})
-        if sas:
-            grounded = "✓" if sas.get("grounded", False) else "✗"
-            result += f"- **Synthesis Grounded**: {grounded} (alignment: {sas.get('max_source_alignment', 0):.2f})\n"
-            if sas.get("hallucination_risk", 0) > 0.3:
-                result += f"  - ⚠️ Hallucination risk: {sas.get('hallucination_risk', 0):.2f}\n"
-
-        # Quality alerts
-        alerts = quality_metrics.get("quality_alerts", [])
-        if alerts:
-            result += f"\n**Alerts**: {', '.join(alerts)}\n"
+    result += evidence_notes(evidence_prep, tier)
+    # ADR-025b: verdict for BINARY/TIE_BREAKER modes.
+    result += verdict_section(metadata.get("verdict"))
+    # #660 (F4): dissent in the default verdict type, or why there is none.
+    result += dissent_section(metadata, include_dissent=include_dissent)
+    result += rankings_section(metadata)
+    # ADR-036
+    result += quality_metrics_section(metadata)
 
     # ADR-011: cost/token summary. One dense line by default; full per-model /
     # per-stage breakdown only under include_details (progressive disclosure).
     from .cost_summary import format_cost_summary
 
-    usage_summary = format_cost_summary(
-        metadata.get("usage"), include_details=include_details
-    )
+    usage_summary = format_cost_summary(metadata.get("usage"), include_details=include_details)
     if usage_summary:
         result += "\n### Cost & Tokens\n" + usage_summary + "\n"
 
     if include_details:
-        result += "\n\n### Council Details\n"
-
-        # Add per-model status (ADR-012)
-        result += "\n#### Model Status\n"
-        for model, info in model_responses.items():
-            model_short = model.split("/")[-1]
-            status_icon = "✓" if info.get("status") == "ok" else "✗"
-            latency = info.get("latency_ms", 0)
-            result += (
-                f"- {status_icon} {model_short}: {info.get('status', 'unknown')} ({latency}ms)\n"
-            )
-
-        # Add Stage 1 details (Individual Responses) - only successful ones
-        result += "\n#### Stage 1: Individual Opinions\n"
-        for model, info in model_responses.items():
-            if info.get("status") == "ok" and info.get("response"):
-                result += f"\n**{model}**:\n{info['response']}\n"
-
-        # Add Stage 2 details (Rankings) if available
-        label_to_model = metadata.get("label_to_model", {})
-        if label_to_model:
-            result += "\n#### Stage 2: Peer Review\n"
-            result += f"*Label mappings: {json.dumps(label_to_model)}*\n"
+        result += details_section(metadata, model_responses)
 
     # #660 (F1c): machine-readable outcome, emitted unconditionally so a caller
     # can branch on `status`/`peer_review` without parsing the prose above. A

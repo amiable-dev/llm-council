@@ -39,6 +39,13 @@ __all__ = [
     "is_partial",
     "incomplete_error",
     "render_raw_responses",
+    "tier_line",
+    "evidence_notes",
+    "verdict_section",
+    "dissent_section",
+    "rankings_section",
+    "quality_metrics_section",
+    "details_section",
 ]
 
 # Synthesis types that mean "stage 2 never ran" — the quick_synthesis fallback
@@ -83,9 +90,7 @@ def _counts(metadata: Dict[str, Any], model_responses: Dict[str, Dict[str, Any]]
     return responded, requested
 
 
-def synthesis_heading(
-    metadata: Dict[str, Any], model_responses: Dict[str, Dict[str, Any]]
-) -> str:
+def synthesis_heading(metadata: Dict[str, Any], model_responses: Dict[str, Dict[str, Any]]) -> str:
     """The heading this particular result has earned.
 
     ``### Chairman's Synthesis`` is reserved for output the chairman actually
@@ -110,9 +115,7 @@ def synthesis_heading(
 
     if synthesis_type in _NO_PEER_REVIEW:
         # quick_synthesis did produce a synthesis, but over stage-1 drafts only.
-        return (
-            f"### Partial synthesis — {responded} of {requested} models, no peer review"
-        )
+        return f"### Partial synthesis — {responded} of {requested} models, no peer review"
 
     if synthesis_type == "full" and status == "complete":
         return "### Chairman's Synthesis"
@@ -136,9 +139,7 @@ def degradation_notice(metadata: Dict[str, Any]) -> Optional[str]:
     return f"> **Note**: {warning}"
 
 
-def status_block(
-    metadata: Dict[str, Any], model_responses: Dict[str, Dict[str, Any]]
-) -> str:
+def status_block(metadata: Dict[str, Any], model_responses: Dict[str, Dict[str, Any]]) -> str:
     """Machine-readable outcome, so a caller can branch without parsing prose.
 
     Emitted for complete runs too: a block that shows up only on degradation is
@@ -226,17 +227,162 @@ def render_raw_responses(
     synthesis would have ironed out.
     """
     responded, requested = _counts(metadata, model_responses)
-    parts = [
-        f"### Raw council responses — {responded} of {requested} models, no synthesis"
-    ]
+    parts = [f"### Raw council responses — {responded} of {requested} models, no synthesis"]
     notice = degradation_notice(metadata)
     if notice:
         parts.append(notice)
     parts.append(
-        "*Returned unsynthesised at the caller's request (`on_partial=\"return_raw\"`). "
+        '*Returned unsynthesised at the caller\'s request (`on_partial="return_raw"`). '
         "These are individual model answers, not a council verdict.*"
     )
     for model, info in model_responses.items():
         if info.get("status") == _OK and info.get("response"):
             parts.append(f"#### {model}\n\n{info['response']}")
     return "\n\n".join(parts) + "\n"
+
+
+# --- sections of the answer (#720) ------------------------------------------
+#
+# Each function returns text to append to the answer, or "" when its section
+# does not apply. They were one long run of `if` blocks in `consult_council`.
+
+
+def tier_line(metadata: Dict[str, Any]) -> str:
+    """Name the tier, on a complete run that had one."""
+    tier_used = metadata.get("tier")
+    if metadata.get("status") == "complete" and tier_used:
+        return f"\n*Tier: {tier_used}*\n"
+    return ""
+
+
+def evidence_notes(evidence_prep: Optional[Dict[str, Any]], tier: str) -> str:
+    """#619 (ADR-042): what happened to caller-supplied evidence."""
+    if not evidence_prep:
+        return ""
+    m = evidence_prep["metrics"]
+    text = (
+        f"\n*Evidence: {m['evidence_items_kept']}/{m['evidence_items_requested']} "
+        f"item(s) rendered ({m['evidence_chars_rendered']} chars)*\n"
+    )
+    downgraded = [r["evidence_id"] for r in evidence_prep["summary"] if r["downgraded"]]
+    if downgraded:
+        text += (
+            f"> **Note**: 'blocking' evidence downgraded to informational for "
+            f"consult ({', '.join(downgraded)}) — consult has no gate; use "
+            f"verify() for gate semantics.\n"
+        )
+    dropped = [r["evidence_id"] for r in evidence_prep["summary"] if r["status"] != "rendered"]
+    if dropped:
+        text += (
+            f"> **Note**: dropped over the {tier}-tier evidence budget "
+            f"({', '.join(dropped)}) — whole items are dropped, never truncated.\n"
+        )
+    return text
+
+
+def verdict_section(verdict: Optional[Dict[str, Any]]) -> str:
+    """ADR-025b: the verdict, for BINARY/TIE_BREAKER modes."""
+    if not verdict:
+        return ""
+    text = "\n### Verdict\n"
+    text += f"**Decision**: {verdict.get('verdict', 'unknown').upper()}\n"
+    text += f"**Confidence**: {verdict.get('confidence', 0):.0%}\n"
+    text += f"**Rationale**: {verdict.get('rationale', 'No rationale provided')}\n"
+    if verdict.get("deadlocked"):
+        text += "\n> *Note: Council was deadlocked. Chairman cast deciding vote.*\n"
+    if verdict.get("dissent"):
+        text += f"\n**Dissent**: {verdict.get('dissent')}\n"
+    return text
+
+
+def dissent_section(metadata: Dict[str, Any], *, include_dissent: bool) -> str:
+    """#660 (F4): dissent for the default verdict type.
+
+    The orchestrator stores dissent under ``metadata["dissent"]`` for SYNTHESIS
+    mode, and the verdict block renders it only for binary/tie_breaker. So in
+    the default verdict type a requested dissent used to be extracted and thrown
+    away. Absence is explained rather than left to look like agreement.
+    """
+    verdict = metadata.get("verdict")
+    if not include_dissent or (verdict and verdict.get("dissent")):
+        return ""
+    dissent_text = metadata.get("dissent")
+    if dissent_text:
+        return f"\n### Dissent\n{dissent_text}\n"
+    if not peer_review_ran(metadata):
+        return (
+            "\n### Dissent\n*None extracted: peer review did not run, so there "
+            "are no reviewer evaluations to draw a minority opinion from.*\n"
+        )
+    return (
+        "\n### Dissent\n*None extracted: no reviewer scored a response far "
+        "enough from the median to register as a minority opinion.*\n"
+    )
+
+
+def rankings_section(metadata: Dict[str, Any]) -> str:
+    """The top five of the aggregate rankings."""
+    aggregate = metadata.get("aggregate_rankings", [])
+    if not aggregate:
+        return ""
+    text = "\n### Council Rankings\n"
+    for entry in aggregate[:5]:
+        score = entry.get("borda_score", "N/A")
+        text += f"- {entry['model']}: {score}\n"
+    return text
+
+
+def _bar(value: float) -> str:
+    filled = int(value * 10)
+    return "█" * filled + "░" * (10 - filled)
+
+
+def quality_metrics_section(metadata: Dict[str, Any]) -> str:
+    """ADR-036: consensus strength, deliberation depth, grounding and alerts."""
+    quality_metrics = metadata.get("quality_metrics")
+    if not quality_metrics:
+        return ""
+    text = "\n### Quality Metrics\n"
+    core = quality_metrics.get("core", {})
+
+    css = core.get("consensus_strength", 0.0)
+    text += f"- **Consensus Strength**: {css:.2f} [{_bar(css)}]\n"
+
+    ddi = core.get("deliberation_depth", 0.0)
+    text += f"- **Deliberation Depth**: {ddi:.2f} [{_bar(ddi)}]\n"
+
+    sas = core.get("synthesis_attribution", {})
+    if sas:
+        grounded = "✓" if sas.get("grounded", False) else "✗"
+        text += f"- **Synthesis Grounded**: {grounded} (alignment: {sas.get('max_source_alignment', 0):.2f})\n"
+        if sas.get("hallucination_risk", 0) > 0.3:
+            text += f"  - ⚠️ Hallucination risk: {sas.get('hallucination_risk', 0):.2f}\n"
+
+    alerts = quality_metrics.get("quality_alerts", [])
+    if alerts:
+        text += f"\n**Alerts**: {', '.join(alerts)}\n"
+    return text
+
+
+def details_section(metadata: Dict[str, Any], model_responses: Dict[str, Dict[str, Any]]) -> str:
+    """The `include_details` block: per-model status (ADR-012), each successful
+    stage-1 answer, and the stage-2 label mappings when peer review ran."""
+    text = "\n\n### Council Details\n"
+
+    text += "\n#### Model Status\n"
+    for model, info in model_responses.items():
+        model_short = model.split("/")[-1]
+        status_icon = "✓" if info.get("status") == "ok" else "✗"
+        latency = info.get("latency_ms", 0)
+        text += f"- {status_icon} {model_short}: {info.get('status', 'unknown')} ({latency}ms)\n"
+
+    text += "\n#### Stage 1: Individual Opinions\n"
+    for model, info in model_responses.items():
+        if info.get("status") == "ok" and info.get("response"):
+            text += f"\n**{model}**:\n{info['response']}\n"
+
+    label_to_model = metadata.get("label_to_model", {})
+    if label_to_model:
+        text += "\n#### Stage 2: Peer Review\n"
+        text += f"*Label mappings: {json.dumps(label_to_model)}*\n"
+    return text

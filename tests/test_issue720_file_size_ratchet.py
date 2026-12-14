@@ -22,7 +22,7 @@ LIMIT = 40_000
 
 #: Oversized when #720 landed. Each entry is a debt to split, not a licence.
 CEILINGS = {
-    "mcp_server.py": 46_083,
+    "mcp_server.py": 41_263,
 }
 
 
