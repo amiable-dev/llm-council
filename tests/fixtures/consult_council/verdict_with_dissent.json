@@ -1,0 +1,38 @@
+{
+ "orchestrator_call": {
+  "include_dissent": true,
+  "per_model_timeout": 90,
+  "query": "What should we do?",
+  "synthesis_deadline": 180,
+  "tier": "high",
+  "tier_deadline_ms": 180000,
+  "verdict_type": "binary"
+ },
+ "output": [
+  "### Chairman's Synthesis",
+  "",
+  "{\"verdict\": \"approved\", \"confidence\": 0.9, \"rationale\": \"It holds.\"}",
+  "",
+  "### Verdict",
+  "**Decision**: APPROVED",
+  "**Confidence**: 90%",
+  "**Rationale**: It holds.",
+  "",
+  "**Dissent**: Minority perspectives: cfg/one scored significantly lower (gave 2.0, median was 9.0); cfg/one scored significantly lower (gave 1.0, median was 8.0); cfg/one scored significantly lower (gave 1.0, median was 7.0)",
+  "",
+  "### Council Rankings",
+  "- test/alpha: 1.0",
+  "- test/beta: 0.5",
+  "- test/gamma: 0.0",
+  "",
+  "### Cost & Tokens",
+  "Council usage: ~120 tokens · ~$0.0160",
+  "",
+  "### Council Status",
+  "```json",
+  "{\"status\": \"complete\", \"synthesis_type\": \"full\", \"models_responded\": 3, \"models_requested\": 3, \"peer_review\": true, \"tier\": null, \"failed_models\": []}",
+  "```",
+  ""
+ ],
+ "progress": null
+}

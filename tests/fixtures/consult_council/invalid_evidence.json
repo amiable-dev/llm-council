@@ -1,0 +1,11 @@
+{
+ "orchestrator_call": null,
+ "output": [
+  "{",
+  "  \"error\": \"invalid_evidence\",",
+  "  \"detail\": \"1 validation error for EvidenceItem\\nsource\\n  Field required [type=missing, input_value={'content': 'no source'}, input_type=dict]\\n    For further information visit https://errors.pydantic.dev/<version>/v/missing\",",
+  "  \"hint\": \"each evidence item needs source (tool@version charset) and content; see the evidence argument docs\"",
+  "}"
+ ],
+ "progress": null
+}

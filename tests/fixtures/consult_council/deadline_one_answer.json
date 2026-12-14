@@ -1,0 +1,25 @@
+{
+ "orchestrator_call": {
+  "include_dissent": false,
+  "per_model_timeout": 90,
+  "query": "What should we do?",
+  "synthesis_deadline": 180,
+  "tier": "high",
+  "tier_deadline_ms": 180000,
+  "verdict_type": "synthesis"
+ },
+ "output": [
+  "### Partial synthesis — 1 of 3 models, no peer review",
+  "",
+  "> **Note**: This answer is based on 1 of 3 intended models. Did not respond: beta (timeout), gamma (timeout).",
+  "",
+  "The quick synthesis.",
+  "",
+  "### Council Status",
+  "```json",
+  "{\"status\": \"partial\", \"synthesis_type\": \"stage1_only\", \"models_responded\": 1, \"models_requested\": 3, \"peer_review\": false, \"tier\": null, \"failed_models\": [{\"model\": \"test/beta\", \"status\": \"timeout\"}, {\"model\": \"test/gamma\", \"status\": \"timeout\"}]}",
+  "```",
+  ""
+ ],
+ "progress": null
+}

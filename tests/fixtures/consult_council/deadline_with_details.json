@@ -1,0 +1,42 @@
+{
+ "orchestrator_call": {
+  "include_dissent": false,
+  "per_model_timeout": 90,
+  "query": "What should we do?",
+  "synthesis_deadline": 180,
+  "tier": "high",
+  "tier_deadline_ms": 180000,
+  "verdict_type": "synthesis"
+ },
+ "output": [
+  "### Partial synthesis — 3 of 3 models, no peer review",
+  "",
+  "The quick synthesis.",
+  "",
+  "",
+  "### Council Details",
+  "",
+  "#### Model Status",
+  "- ✓ alpha: ok (7ms)",
+  "- ✓ beta: ok (7ms)",
+  "- ✓ gamma: ok (7ms)",
+  "",
+  "#### Stage 1: Individual Opinions",
+  "",
+  "**test/alpha**:",
+  "Answer from test/alpha.",
+  "",
+  "**test/beta**:",
+  "Answer from test/beta.",
+  "",
+  "**test/gamma**:",
+  "Answer from test/gamma.",
+  "",
+  "### Council Status",
+  "```json",
+  "{\"status\": \"partial\", \"synthesis_type\": \"partial\", \"models_responded\": 3, \"models_requested\": 3, \"peer_review\": false, \"tier\": null, \"failed_models\": []}",
+  "```",
+  ""
+ ],
+ "progress": null
+}
