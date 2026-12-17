@@ -1,0 +1,2142 @@
+{
+  "ACCURACY_CEILING_ENABLED=' true'": {
+    "changes": {
+      "evaluation.rubric.accuracy_ceiling_enabled": false
+    }
+  },
+  "ACCURACY_CEILING_ENABLED=''": {
+    "changes": {}
+  },
+  "ACCURACY_CEILING_ENABLED='0'": {
+    "changes": {
+      "evaluation.rubric.accuracy_ceiling_enabled": false
+    }
+  },
+  "ACCURACY_CEILING_ENABLED='1'": {
+    "changes": {}
+  },
+  "ACCURACY_CEILING_ENABLED='TRUE'": {
+    "changes": {}
+  },
+  "ACCURACY_CEILING_ENABLED='false'": {
+    "changes": {
+      "evaluation.rubric.accuracy_ceiling_enabled": false
+    }
+  },
+  "ACCURACY_CEILING_ENABLED='garbage'": {
+    "changes": {
+      "evaluation.rubric.accuracy_ceiling_enabled": false
+    }
+  },
+  "ACCURACY_CEILING_ENABLED='on'": {
+    "changes": {
+      "evaluation.rubric.accuracy_ceiling_enabled": false
+    }
+  },
+  "ACCURACY_CEILING_ENABLED='true'": {
+    "changes": {}
+  },
+  "ACCURACY_CEILING_ENABLED='yes'": {
+    "changes": {}
+  },
+  "ANTHROPIC_API_KEY=' padded '": {
+    "changes": {
+      "credentials.anthropic": " padded ",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "ANTHROPIC_API_KEY=''": {
+    "changes": {}
+  },
+  "ANTHROPIC_API_KEY='some-value'": {
+    "changes": {
+      "credentials.anthropic": "some-value",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "BIAS_AUDIT_ENABLED=' true'": {
+    "changes": {}
+  },
+  "BIAS_AUDIT_ENABLED=''": {
+    "changes": {}
+  },
+  "BIAS_AUDIT_ENABLED='0'": {
+    "changes": {}
+  },
+  "BIAS_AUDIT_ENABLED='1'": {
+    "changes": {
+      "evaluation.bias.audit_enabled": true
+    }
+  },
+  "BIAS_AUDIT_ENABLED='TRUE'": {
+    "changes": {
+      "evaluation.bias.audit_enabled": true
+    }
+  },
+  "BIAS_AUDIT_ENABLED='false'": {
+    "changes": {}
+  },
+  "BIAS_AUDIT_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "BIAS_AUDIT_ENABLED='on'": {
+    "changes": {}
+  },
+  "BIAS_AUDIT_ENABLED='true'": {
+    "changes": {
+      "evaluation.bias.audit_enabled": true
+    }
+  },
+  "BIAS_AUDIT_ENABLED='yes'": {
+    "changes": {
+      "evaluation.bias.audit_enabled": true
+    }
+  },
+  "BIAS_PERSISTENCE_ENABLED=' true'": {
+    "changes": {}
+  },
+  "BIAS_PERSISTENCE_ENABLED=''": {
+    "changes": {}
+  },
+  "BIAS_PERSISTENCE_ENABLED='0'": {
+    "changes": {}
+  },
+  "BIAS_PERSISTENCE_ENABLED='1'": {
+    "changes": {
+      "evaluation.bias.persistence_enabled": true
+    }
+  },
+  "BIAS_PERSISTENCE_ENABLED='TRUE'": {
+    "changes": {
+      "evaluation.bias.persistence_enabled": true
+    }
+  },
+  "BIAS_PERSISTENCE_ENABLED='false'": {
+    "changes": {}
+  },
+  "BIAS_PERSISTENCE_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "BIAS_PERSISTENCE_ENABLED='on'": {
+    "changes": {}
+  },
+  "BIAS_PERSISTENCE_ENABLED='true'": {
+    "changes": {
+      "evaluation.bias.persistence_enabled": true
+    }
+  },
+  "BIAS_PERSISTENCE_ENABLED='yes'": {
+    "changes": {
+      "evaluation.bias.persistence_enabled": true
+    }
+  },
+  "GOOGLE_API_KEY=' padded '": {
+    "changes": {
+      "credentials.google": " padded ",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "GOOGLE_API_KEY=''": {
+    "changes": {}
+  },
+  "GOOGLE_API_KEY='some-value'": {
+    "changes": {
+      "credentials.google": "some-value",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED=' true'": {
+    "changes": {
+      "model_intelligence.audition.enabled": false
+    }
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='0'": {
+    "changes": {
+      "model_intelligence.audition.enabled": false
+    }
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='false'": {
+    "changes": {
+      "model_intelligence.audition.enabled": false
+    }
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='garbage'": {
+    "changes": {
+      "model_intelligence.audition.enabled": false
+    }
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='on'": {
+    "changes": {
+      "model_intelligence.audition.enabled": false
+    }
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_ENABLED='yes'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS=' 7 '": {
+    "changes": {
+      "model_intelligence.audition.evaluation.min_sessions": 7
+    }
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS='-1'": {
+    "errors": [
+      [
+        "model_intelligence.audition.evaluation.min_sessions",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS='0'": {
+    "errors": [
+      [
+        "model_intelligence.audition.evaluation.min_sessions",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS='7'": {
+    "changes": {
+      "model_intelligence.audition.evaluation.min_sessions": 7
+    }
+  },
+  "LLM_COUNCIL_AUDITION_EVAL_SESSIONS='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS=' 7 '": {
+    "errors": [
+      [
+        "model_intelligence.audition.max_audition_seats",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS='-1'": {
+    "errors": [
+      [
+        "model_intelligence.audition.max_audition_seats",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS='0'": {
+    "changes": {
+      "model_intelligence.audition.max_audition_seats": 0
+    }
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS='7'": {
+    "errors": [
+      [
+        "model_intelligence.audition.max_audition_seats",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_MAX_SEATS='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS=' 7 '": {
+    "changes": {
+      "model_intelligence.audition.shadow.min_sessions": 7
+    }
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS='-1'": {
+    "errors": [
+      [
+        "model_intelligence.audition.shadow.min_sessions",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS='0'": {
+    "errors": [
+      [
+        "model_intelligence.audition.shadow.min_sessions",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS='7'": {
+    "changes": {
+      "model_intelligence.audition.shadow.min_sessions": 7
+    }
+  },
+  "LLM_COUNCIL_AUDITION_SHADOW_SESSIONS='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_CACHE=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE='1'": {
+    "changes": {
+      "cache.enabled": true
+    }
+  },
+  "LLM_COUNCIL_CACHE='TRUE'": {
+    "changes": {
+      "cache.enabled": true
+    }
+  },
+  "LLM_COUNCIL_CACHE='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE='true'": {
+    "changes": {
+      "cache.enabled": true
+    }
+  },
+  "LLM_COUNCIL_CACHE='yes'": {
+    "changes": {
+      "cache.enabled": true
+    }
+  },
+  "LLM_COUNCIL_CACHE_DIR=' padded '": {
+    "changes": {
+      "cache.directory": " padded "
+    }
+  },
+  "LLM_COUNCIL_CACHE_DIR=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE_DIR='some-value'": {
+    "changes": {
+      "cache.directory": "some-value"
+    }
+  },
+  "LLM_COUNCIL_CACHE_TTL=' 7 '": {
+    "changes": {
+      "cache.ttl_seconds": 7
+    }
+  },
+  "LLM_COUNCIL_CACHE_TTL=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE_TTL='-1'": {
+    "errors": [
+      [
+        "cache.ttl_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CACHE_TTL='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CACHE_TTL='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_CACHE_TTL='7'": {
+    "changes": {
+      "cache.ttl_seconds": 7
+    }
+  },
+  "LLM_COUNCIL_CACHE_TTL='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_CHAIRMAN=' padded '": {
+    "changes": {
+      "council.chairman": " padded "
+    }
+  },
+  "LLM_COUNCIL_CHAIRMAN=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN='some-value'": {
+    "changes": {
+      "council.chairman": "some-value"
+    }
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='1'": {
+    "changes": {
+      "council.chairman_disabled": true
+    }
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='TRUE'": {
+    "changes": {
+      "council.chairman_disabled": true
+    }
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='true'": {
+    "changes": {
+      "council.chairman_disabled": true
+    }
+  },
+  "LLM_COUNCIL_CHAIRMAN_DISABLED='yes'": {
+    "changes": {
+      "council.chairman_disabled": true
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER=' true'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.enabled": false
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='0'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.enabled": false
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='false'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.enabled": false
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='garbage'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.enabled": false
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='on'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.enabled": false
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_BREAKER='yes'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS=' 7 '": {
+    "changes": {
+      "model_intelligence.circuit_breaker.min_requests": 7
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS='-1'": {
+    "errors": [
+      [
+        "model_intelligence.circuit_breaker.min_requests",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS='0'": {
+    "errors": [
+      [
+        "model_intelligence.circuit_breaker.min_requests",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS='7'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.min_requests": 7
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_MIN_REQUESTS='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='-1'": {
+    "errors": [
+      [
+        "model_intelligence.circuit_breaker.failure_threshold",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='0'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.failure_threshold": 0.0
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='0.5'": {
+    "changes": {
+      "model_intelligence.circuit_breaker.failure_threshold": 0.5
+    }
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='1.5'": {
+    "errors": [
+      [
+        "model_intelligence.circuit_breaker.failure_threshold",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='2.5'": {
+    "errors": [
+      [
+        "model_intelligence.circuit_breaker.failure_threshold",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='7'": {
+    "errors": [
+      [
+        "model_intelligence.circuit_breaker.failure_threshold",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_CIRCUIT_THRESHOLD='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_COST_SCALE=' linear'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_COST_SCALE=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_COST_SCALE='LOG_RATIO'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_COST_SCALE='exponential'": {
+    "changes": {
+      "model_intelligence.scoring.cost_scale": "exponential"
+    }
+  },
+  "LLM_COUNCIL_COST_SCALE='linear'": {
+    "changes": {
+      "model_intelligence.scoring.cost_scale": "linear"
+    }
+  },
+  "LLM_COUNCIL_COST_SCALE='nonsense'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DEFAULT_GATEWAY=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DEFAULT_GATEWAY='REQUESTY'": {
+    "errors": [
+      [
+        "gateways.default",
+        "value_error"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DEFAULT_GATEWAY='nonsense'": {
+    "errors": [
+      [
+        "gateways.default",
+        "value_error"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DEFAULT_GATEWAY='requesty'": {
+    "changes": {
+      "gateways.default": "requesty"
+    }
+  },
+  "LLM_COUNCIL_DEFAULT_TIER=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DEFAULT_TIER='QUICK'": {
+    "errors": [
+      [
+        "tiers.default",
+        "value_error"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DEFAULT_TIER='frontier'": {
+    "changes": {
+      "tiers.default": "frontier"
+    }
+  },
+  "LLM_COUNCIL_DEFAULT_TIER='nonsense'": {
+    "errors": [
+      [
+        "tiers.default",
+        "value_error"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DEFAULT_TIER='quick'": {
+    "changes": {
+      "tiers.default": "quick"
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED=' true'": {
+    "changes": {
+      "model_intelligence.discovery.enabled": false
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='0'": {
+    "changes": {
+      "model_intelligence.discovery.enabled": false
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='false'": {
+    "changes": {
+      "model_intelligence.discovery.enabled": false
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='garbage'": {
+    "changes": {
+      "model_intelligence.discovery.enabled": false
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='on'": {
+    "changes": {
+      "model_intelligence.discovery.enabled": false
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_ENABLED='yes'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL=' 7 '": {
+    "errors": [
+      [
+        "model_intelligence.discovery.refresh_interval_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='-1'": {
+    "errors": [
+      [
+        "model_intelligence.discovery.refresh_interval_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='0'": {
+    "errors": [
+      [
+        "model_intelligence.discovery.refresh_interval_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='59'": {
+    "errors": [
+      [
+        "model_intelligence.discovery.refresh_interval_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='600'": {
+    "changes": {
+      "model_intelligence.discovery.refresh_interval_seconds": 600
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='7'": {
+    "errors": [
+      [
+        "model_intelligence.discovery.refresh_interval_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_INTERVAL='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES=' 7 '": {
+    "changes": {
+      "model_intelligence.discovery.min_candidates_per_tier": 7
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES='-1'": {
+    "errors": [
+      [
+        "model_intelligence.discovery.min_candidates_per_tier",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES='0'": {
+    "errors": [
+      [
+        "model_intelligence.discovery.min_candidates_per_tier",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES='7'": {
+    "changes": {
+      "model_intelligence.discovery.min_candidates_per_tier": 7
+    }
+  },
+  "LLM_COUNCIL_DISCOVERY_MIN_CANDIDATES='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES=' true'": {
+    "changes": {
+      "council.exclude_self_votes": false
+    }
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='0'": {
+    "changes": {
+      "council.exclude_self_votes": false
+    }
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='false'": {
+    "changes": {
+      "council.exclude_self_votes": false
+    }
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='garbage'": {
+    "changes": {
+      "council.exclude_self_votes": false
+    }
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='on'": {
+    "changes": {
+      "council.exclude_self_votes": false
+    }
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_EXCLUDE_SELF_VOTES='yes'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_GATEWAY_FALLBACK_CHAIN=','": {
+    "changes": {
+      "gateways.fallback.chain": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_GATEWAY_FALLBACK_CHAIN='nonsense'": {
+    "changes": {
+      "gateways.fallback.chain": [
+        "nonsense"
+      ]
+    }
+  },
+  "LLM_COUNCIL_GATEWAY_FALLBACK_CHAIN='requesty, direct'": {
+    "changes": {
+      "gateways.fallback.chain": [
+        "requesty",
+        "direct"
+      ]
+    }
+  },
+  "LLM_COUNCIL_GATEWAY_FALLBACK_CHAIN='requesty,,direct'": {
+    "changes": {
+      "gateways.fallback.chain": [
+        "requesty",
+        "",
+        "direct"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS=' 7 '": {
+    "changes": {
+      "council.max_reviewers": 7
+    }
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS='-1'": {
+    "changes": {
+      "council.max_reviewers": -1
+    }
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS='0'": {
+    "changes": {
+      "council.max_reviewers": 0
+    }
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS='7'": {
+    "changes": {
+      "council.max_reviewers": 7
+    }
+  },
+  "LLM_COUNCIL_MAX_REVIEWERS='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_METRICS_BACKEND=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_BACKEND='StatsD'": {
+    "changes": {
+      "observability.metrics.backend": "statsd"
+    }
+  },
+  "LLM_COUNCIL_METRICS_BACKEND='none'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_BACKEND='nonsense'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_BACKEND='prometheus'": {
+    "changes": {
+      "observability.metrics.backend": "prometheus"
+    }
+  },
+  "LLM_COUNCIL_METRICS_ENABLED=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='1'": {
+    "changes": {
+      "observability.metrics.enabled": true
+    }
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='TRUE'": {
+    "changes": {
+      "observability.metrics.enabled": true
+    }
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='true'": {
+    "changes": {
+      "observability.metrics.enabled": true
+    }
+  },
+  "LLM_COUNCIL_METRICS_ENABLED='yes'": {
+    "changes": {
+      "observability.metrics.enabled": true
+    }
+  },
+  "LLM_COUNCIL_MODE=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODE='CONSENSUS'": {
+    "errors": [
+      [
+        "council.synthesis_mode",
+        "literal_error"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_MODE='consensus'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODE='debate'": {
+    "changes": {
+      "council.synthesis_mode": "debate"
+    }
+  },
+  "LLM_COUNCIL_MODE='nonsense'": {
+    "errors": [
+      [
+        "council.synthesis_mode",
+        "literal_error"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_MODELS=' , '": {
+    "changes": {
+      "council.models": []
+    }
+  },
+  "LLM_COUNCIL_MODELS=','": {
+    "changes": {
+      "council.models": []
+    }
+  },
+  "LLM_COUNCIL_MODELS='one/a'": {
+    "changes": {
+      "council.models": [
+        "one/a"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS='one/a, two/b'": {
+    "changes": {
+      "council.models": [
+        "one/a",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS='one/a,,two/b'": {
+    "changes": {
+      "council.models": [
+        "one/a",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_BALANCED=' , '": {
+    "changes": {
+      "tiers.pools.balanced.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_BALANCED=','": {
+    "changes": {
+      "tiers.pools.balanced.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_BALANCED='one/a'": {
+    "changes": {
+      "tiers.pools.balanced.models": [
+        "one/a"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_BALANCED='one/a, two/b'": {
+    "changes": {
+      "tiers.pools.balanced.models": [
+        "one/a",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_BALANCED='one/a,,two/b'": {
+    "changes": {
+      "tiers.pools.balanced.models": [
+        "one/a",
+        "",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_HIGH=' , '": {
+    "changes": {
+      "tiers.pools.high.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_HIGH=','": {
+    "changes": {
+      "tiers.pools.high.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_HIGH='one/a'": {
+    "changes": {
+      "tiers.pools.high.models": [
+        "one/a"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_HIGH='one/a, two/b'": {
+    "changes": {
+      "tiers.pools.high.models": [
+        "one/a",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_HIGH='one/a,,two/b'": {
+    "changes": {
+      "tiers.pools.high.models": [
+        "one/a",
+        "",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_QUICK=' , '": {
+    "changes": {
+      "tiers.pools.quick.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_QUICK=','": {
+    "changes": {
+      "tiers.pools.quick.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_QUICK='one/a'": {
+    "changes": {
+      "tiers.pools.quick.models": [
+        "one/a"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_QUICK='one/a, two/b'": {
+    "changes": {
+      "tiers.pools.quick.models": [
+        "one/a",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_QUICK='one/a,,two/b'": {
+    "changes": {
+      "tiers.pools.quick.models": [
+        "one/a",
+        "",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_REASONING=' , '": {
+    "changes": {
+      "tiers.pools.reasoning.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_REASONING=','": {
+    "changes": {
+      "tiers.pools.reasoning.models": [
+        "",
+        ""
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_REASONING='one/a'": {
+    "changes": {
+      "tiers.pools.reasoning.models": [
+        "one/a"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_REASONING='one/a, two/b'": {
+    "changes": {
+      "tiers.pools.reasoning.models": [
+        "one/a",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODELS_REASONING='one/a,,two/b'": {
+    "changes": {
+      "tiers.pools.reasoning.models": [
+        "one/a",
+        "",
+        "two/b"
+      ]
+    }
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='1'": {
+    "changes": {
+      "model_intelligence.enabled": true
+    }
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='TRUE'": {
+    "changes": {
+      "model_intelligence.enabled": true
+    }
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='true'": {
+    "changes": {
+      "model_intelligence.enabled": true
+    }
+  },
+  "LLM_COUNCIL_MODEL_INTELLIGENCE='yes'": {
+    "changes": {
+      "model_intelligence.enabled": true
+    }
+  },
+  "LLM_COUNCIL_NORMALIZER_MODEL=' padded '": {
+    "changes": {
+      "council.normalizer_model": " padded "
+    }
+  },
+  "LLM_COUNCIL_NORMALIZER_MODEL=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_NORMALIZER_MODEL='some-value'": {
+    "changes": {
+      "council.normalizer_model": "some-value"
+    }
+  },
+  "LLM_COUNCIL_OLLAMA_BASE_URL=' padded '": {
+    "changes": {
+      "gateways.providers.ollama.base_url": " padded "
+    }
+  },
+  "LLM_COUNCIL_OLLAMA_BASE_URL=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_OLLAMA_BASE_URL='some-value'": {
+    "changes": {
+      "gateways.providers.ollama.base_url": "some-value"
+    }
+  },
+  "LLM_COUNCIL_OLLAMA_TIMEOUT=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_OLLAMA_TIMEOUT='-1'": {
+    "errors": [
+      [
+        "gateways.timeout_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_OLLAMA_TIMEOUT='0'": {
+    "errors": [
+      [
+        "gateways.timeout_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_OLLAMA_TIMEOUT='2.5'": {
+    "changes": {
+      "gateways.providers.ollama.timeout_seconds": 2.5
+    }
+  },
+  "LLM_COUNCIL_OLLAMA_TIMEOUT='7'": {
+    "changes": {
+      "gateways.providers.ollama.timeout_seconds": 7.0
+    }
+  },
+  "LLM_COUNCIL_OLLAMA_TIMEOUT='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED=' true'": {
+    "changes": {
+      "triage.prompt_optimization.enabled": false
+    }
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='0'": {
+    "changes": {
+      "triage.prompt_optimization.enabled": false
+    }
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='false'": {
+    "changes": {
+      "triage.prompt_optimization.enabled": false
+    }
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='garbage'": {
+    "changes": {
+      "triage.prompt_optimization.enabled": false
+    }
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='on'": {
+    "changes": {
+      "triage.prompt_optimization.enabled": false
+    }
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_PROMPT_OPTIMIZATION_ENABLED='yes'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_REASONING_ENABLED=' true'": {
+    "changes": {
+      "model_intelligence.reasoning.enabled": false
+    }
+  },
+  "LLM_COUNCIL_REASONING_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='0'": {
+    "changes": {
+      "model_intelligence.reasoning.enabled": false
+    }
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='false'": {
+    "changes": {
+      "model_intelligence.reasoning.enabled": false
+    }
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='garbage'": {
+    "changes": {
+      "model_intelligence.reasoning.enabled": false
+    }
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='on'": {
+    "changes": {
+      "model_intelligence.reasoning.enabled": false
+    }
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_REASONING_ENABLED='yes'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STATSD_HOST=' padded '": {
+    "changes": {
+      "observability.metrics.statsd_host": " padded "
+    }
+  },
+  "LLM_COUNCIL_STATSD_HOST=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STATSD_HOST='some-value'": {
+    "changes": {
+      "observability.metrics.statsd_host": "some-value"
+    }
+  },
+  "LLM_COUNCIL_STATSD_PORT=' 7 '": {
+    "changes": {
+      "observability.metrics.statsd_port": 7
+    }
+  },
+  "LLM_COUNCIL_STATSD_PORT=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STATSD_PORT='-1'": {
+    "errors": [
+      [
+        "observability.metrics.statsd_port",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_STATSD_PORT='0'": {
+    "errors": [
+      [
+        "observability.metrics.statsd_port",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_STATSD_PORT='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_STATSD_PORT='7'": {
+    "changes": {
+      "observability.metrics.statsd_port": 7
+    }
+  },
+  "LLM_COUNCIL_STATSD_PORT='70000'": {
+    "errors": [
+      [
+        "observability.metrics.statsd_port",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_STATSD_PORT='8125'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STATSD_PORT='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION=' auto'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION='AUTO'": {
+    "changes": {
+      "council.style_normalization": "auto"
+    }
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION='auto'": {
+    "changes": {
+      "council.style_normalization": "auto"
+    }
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION='junk'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION='true'": {
+    "changes": {
+      "council.style_normalization": true
+    }
+  },
+  "LLM_COUNCIL_STYLE_NORMALIZATION='yes'": {
+    "changes": {
+      "council.style_normalization": true
+    }
+  },
+  "LLM_COUNCIL_TELEMETRY=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TELEMETRY='Anonymous'": {
+    "changes": {
+      "telemetry.level": "anonymous"
+    }
+  },
+  "LLM_COUNCIL_TELEMETRY='debug'": {
+    "changes": {
+      "telemetry.level": "debug"
+    }
+  },
+  "LLM_COUNCIL_TELEMETRY='nonsense'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TELEMETRY='off'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TELEMETRY_ENDPOINT=' padded '": {
+    "changes": {
+      "telemetry.endpoint": " padded "
+    }
+  },
+  "LLM_COUNCIL_TELEMETRY_ENDPOINT=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TELEMETRY_ENDPOINT='some-value'": {
+    "changes": {
+      "telemetry.endpoint": "some-value"
+    }
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='-1'": {
+    "errors": [
+      [
+        "timeouts.multiplier",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='0'": {
+    "errors": [
+      [
+        "timeouts.multiplier",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='0.01'": {
+    "errors": [
+      [
+        "timeouts.multiplier",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='0.1'": {
+    "changes": {
+      "timeouts.multiplier": 0.1
+    }
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='10'": {
+    "changes": {
+      "timeouts.multiplier": 10.0
+    }
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='2.5'": {
+    "changes": {
+      "timeouts.multiplier": 2.5
+    }
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='7'": {
+    "changes": {
+      "timeouts.multiplier": 7.0
+    }
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='99'": {
+    "errors": [
+      [
+        "timeouts.multiplier",
+        "less_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_TIMEOUT_MULTIPLIER='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='1'": {
+    "changes": {
+      "triage.enabled": true
+    }
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='TRUE'": {
+    "changes": {
+      "triage.enabled": true
+    }
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='true'": {
+    "changes": {
+      "triage.enabled": true
+    }
+  },
+  "LLM_COUNCIL_TRIAGE_ENABLED='yes'": {
+    "changes": {
+      "triage.enabled": true
+    }
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='1'": {
+    "changes": {
+      "webhooks.enabled": true
+    }
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='TRUE'": {
+    "changes": {
+      "webhooks.enabled": true
+    }
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='true'": {
+    "changes": {
+      "webhooks.enabled": true
+    }
+  },
+  "LLM_COUNCIL_WEBHOOKS_ENABLED='yes'": {
+    "changes": {
+      "webhooks.enabled": true
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY=' OFF '": {
+    "changes": {
+      "webhooks.https_only": false
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY='0'": {
+    "changes": {
+      "webhooks.https_only": false
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY='false'": {
+    "changes": {
+      "webhooks.https_only": false
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY='no'": {
+    "changes": {
+      "webhooks.https_only": false
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY='off'": {
+    "changes": {
+      "webhooks.https_only": false
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_HTTPS_ONLY='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES=' 7 '": {
+    "changes": {
+      "webhooks.max_retries": 7
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES='-1'": {
+    "errors": [
+      [
+        "webhooks.max_retries",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES='0'": {
+    "changes": {
+      "webhooks.max_retries": 0
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES='3.5'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES='7'": {
+    "changes": {
+      "webhooks.max_retries": 7
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_RETRIES='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_WEBHOOK_TIMEOUT=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WEBHOOK_TIMEOUT='-1'": {
+    "errors": [
+      [
+        "webhooks.timeout_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_WEBHOOK_TIMEOUT='0'": {
+    "errors": [
+      [
+        "webhooks.timeout_seconds",
+        "greater_than_equal"
+      ]
+    ],
+    "raises": "ValidationError"
+  },
+  "LLM_COUNCIL_WEBHOOK_TIMEOUT='2.5'": {
+    "changes": {
+      "webhooks.timeout_seconds": 2.5
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_TIMEOUT='7'": {
+    "changes": {
+      "webhooks.timeout_seconds": 7.0
+    }
+  },
+  "LLM_COUNCIL_WEBHOOK_TIMEOUT='abc'": {
+    "raises": "ValueError"
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED=' true'": {
+    "changes": {
+      "triage.wildcard.enabled": false
+    }
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='0'": {
+    "changes": {
+      "triage.wildcard.enabled": false
+    }
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='1'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='TRUE'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='false'": {
+    "changes": {
+      "triage.wildcard.enabled": false
+    }
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='garbage'": {
+    "changes": {
+      "triage.wildcard.enabled": false
+    }
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='on'": {
+    "changes": {
+      "triage.wildcard.enabled": false
+    }
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_WILDCARD_ENABLED='yes'": {
+    "changes": {}
+  },
+  "NOT_DIAMOND_API_KEY=' padded '": {
+    "changes": {
+      "credentials.not_diamond": " padded ",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "NOT_DIAMOND_API_KEY=''": {
+    "changes": {}
+  },
+  "NOT_DIAMOND_API_KEY='some-value'": {
+    "changes": {
+      "credentials.not_diamond": "some-value",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "OPENAI_API_KEY=' padded '": {
+    "changes": {
+      "credentials.openai": " padded ",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "OPENAI_API_KEY=''": {
+    "changes": {}
+  },
+  "OPENAI_API_KEY='some-value'": {
+    "changes": {
+      "credentials.openai": "some-value",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "OPENROUTER_API_KEY=' padded '": {
+    "changes": {
+      "credentials.openrouter": " padded ",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "OPENROUTER_API_KEY=''": {
+    "changes": {}
+  },
+  "OPENROUTER_API_KEY='some-value'": {
+    "changes": {
+      "credentials.openrouter": "some-value",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "REQUESTY_API_KEY=' padded '": {
+    "changes": {
+      "credentials.requesty": " padded ",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "REQUESTY_API_KEY=''": {
+    "changes": {}
+  },
+  "REQUESTY_API_KEY='some-value'": {
+    "changes": {
+      "credentials.requesty": "some-value",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER=' true'": {
+    "changes": {}
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER=''": {
+    "changes": {}
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='0'": {
+    "changes": {}
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='1'": {
+    "changes": {
+      "evaluation.rubric.randomize_dimension_order": true
+    }
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='TRUE'": {
+    "changes": {
+      "evaluation.rubric.randomize_dimension_order": true
+    }
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='false'": {
+    "changes": {}
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='garbage'": {
+    "changes": {}
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='on'": {
+    "changes": {}
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='true'": {
+    "changes": {
+      "evaluation.rubric.randomize_dimension_order": true
+    }
+  },
+  "RUBRIC_RANDOMIZE_DIMENSION_ORDER='yes'": {
+    "changes": {
+      "evaluation.rubric.randomize_dimension_order": true
+    }
+  },
+  "RUBRIC_SCORING_ENABLED=' true'": {
+    "changes": {}
+  },
+  "RUBRIC_SCORING_ENABLED=''": {
+    "changes": {}
+  },
+  "RUBRIC_SCORING_ENABLED='0'": {
+    "changes": {}
+  },
+  "RUBRIC_SCORING_ENABLED='1'": {
+    "changes": {
+      "evaluation.rubric.enabled": true
+    }
+  },
+  "RUBRIC_SCORING_ENABLED='TRUE'": {
+    "changes": {
+      "evaluation.rubric.enabled": true
+    }
+  },
+  "RUBRIC_SCORING_ENABLED='false'": {
+    "changes": {}
+  },
+  "RUBRIC_SCORING_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "RUBRIC_SCORING_ENABLED='on'": {
+    "changes": {}
+  },
+  "RUBRIC_SCORING_ENABLED='true'": {
+    "changes": {
+      "evaluation.rubric.enabled": true
+    }
+  },
+  "RUBRIC_SCORING_ENABLED='yes'": {
+    "changes": {
+      "evaluation.rubric.enabled": true
+    }
+  },
+  "SAFETY_GATE_ENABLED=' true'": {
+    "changes": {}
+  },
+  "SAFETY_GATE_ENABLED=''": {
+    "changes": {}
+  },
+  "SAFETY_GATE_ENABLED='0'": {
+    "changes": {}
+  },
+  "SAFETY_GATE_ENABLED='1'": {
+    "changes": {
+      "evaluation.safety.enabled": true
+    }
+  },
+  "SAFETY_GATE_ENABLED='TRUE'": {
+    "changes": {
+      "evaluation.safety.enabled": true
+    }
+  },
+  "SAFETY_GATE_ENABLED='false'": {
+    "changes": {}
+  },
+  "SAFETY_GATE_ENABLED='garbage'": {
+    "changes": {}
+  },
+  "SAFETY_GATE_ENABLED='on'": {
+    "changes": {}
+  },
+  "SAFETY_GATE_ENABLED='true'": {
+    "changes": {
+      "evaluation.safety.enabled": true
+    }
+  },
+  "SAFETY_GATE_ENABLED='yes'": {
+    "changes": {
+      "evaluation.safety.enabled": true
+    }
+  },
+  "combined:a_variable_the_function_does_not_read": {
+    "changes": {}
+  },
+  "combined:all_audition_settings": {
+    "changes": {
+      "model_intelligence.audition.enabled": false,
+      "model_intelligence.audition.evaluation.min_sessions": 4,
+      "model_intelligence.audition.max_audition_seats": 2,
+      "model_intelligence.audition.shadow.min_sessions": 3
+    }
+  },
+  "combined:all_circuit_breaker_settings": {
+    "changes": {
+      "model_intelligence.circuit_breaker.enabled": false,
+      "model_intelligence.circuit_breaker.failure_threshold": 0.5,
+      "model_intelligence.circuit_breaker.min_requests": 9
+    }
+  },
+  "combined:all_credentials": {
+    "changes": {
+      "credentials.anthropic": "k-anthropic",
+      "credentials.google": "k-google",
+      "credentials.not_diamond": "k-not-diamond",
+      "credentials.openai": "k-openai",
+      "credentials.openrouter": "k-openrouter",
+      "credentials.requesty": "k-requesty",
+      "removed": [
+        "credentials"
+      ]
+    }
+  },
+  "combined:all_webhook_settings": {
+    "changes": {
+      "webhooks.enabled": true,
+      "webhooks.https_only": false,
+      "webhooks.max_retries": 4,
+      "webhooks.timeout_seconds": 9.0
+    }
+  },
+  "combined:every_tier_pool": {
+    "changes": {
+      "tiers.pools.balanced.models": [
+        "b/one",
+        "b/two"
+      ],
+      "tiers.pools.high.models": [
+        "h/one"
+      ],
+      "tiers.pools.quick.models": [
+        "q/one"
+      ],
+      "tiers.pools.reasoning.models": [
+        "r/one"
+      ]
+    }
+  },
+  "combined:ollama_url_and_timeout": {
+    "changes": {
+      "gateways.providers.ollama.base_url": "http://ollama:11434",
+      "gateways.providers.ollama.timeout_seconds": 30.0
+    }
+  },
+  "combined:one_bad_number_among_good_settings": {
+    "raises": "ValueError"
+  },
+  "combined:one_of_everything": {
+    "changes": {
+      "cache.ttl_seconds": 60,
+      "council.chairman": "c/chair",
+      "council.max_reviewers": 2,
+      "council.models": [
+        "c/one",
+        "c/two"
+      ],
+      "council.style_normalization": "auto",
+      "council.synthesis_mode": "debate",
+      "credentials.openrouter": "k-openrouter",
+      "evaluation.bias.audit_enabled": true,
+      "evaluation.rubric.enabled": true,
+      "gateways.default": "requesty",
+      "gateways.fallback.chain": [
+        "requesty",
+        "direct"
+      ],
+      "gateways.providers.ollama.base_url": "http://ollama:11434",
+      "model_intelligence.audition.shadow.min_sessions": 3,
+      "model_intelligence.circuit_breaker.failure_threshold": 0.5,
+      "model_intelligence.discovery.refresh_interval_seconds": 60,
+      "model_intelligence.enabled": true,
+      "model_intelligence.reasoning.enabled": false,
+      "model_intelligence.scoring.cost_scale": "linear",
+      "observability.metrics.backend": "statsd",
+      "observability.metrics.statsd_port": 9125,
+      "removed": [
+        "credentials"
+      ],
+      "telemetry.level": "debug",
+      "tiers.default": "quick",
+      "tiers.pools.high.models": [
+        "h/one",
+        "h/two"
+      ],
+      "timeouts.multiplier": 2.0,
+      "triage.enabled": true,
+      "triage.prompt_optimization.enabled": false,
+      "triage.wildcard.enabled": false,
+      "webhooks.https_only": false
+    }
+  },
+  "combined:unprefixed_prompt_optimization_name": {
+    "changes": {}
+  },
+  "combined:unprefixed_wildcard_name": {
+    "changes": {}
+  },
+  "over_a_file:another_tier_pool_leaves_the_file_pool": {
+    "changes": {
+      "tiers.pools.high.models": [
+        "env/high"
+      ]
+    }
+  },
+  "over_a_file:bad_number_raises_despite_the_file_value": {
+    "raises": "ValueError"
+  },
+  "over_a_file:chairman_replaced": {
+    "changes": {
+      "council.chairman": "env/chair"
+    }
+  },
+  "over_a_file:council_models_replaced": {
+    "changes": {
+      "council.models": [
+        "env/one"
+      ]
+    }
+  },
+  "over_a_file:flag_empty_leaves_the_file_value": {
+    "changes": {}
+  },
+  "over_a_file:flag_garbage_turns_a_file_true_off": {
+    "changes": {
+      "triage.enabled": false
+    }
+  },
+  "over_a_file:flag_off": {
+    "changes": {
+      "triage.enabled": false
+    }
+  },
+  "over_a_file:https_only_empty_leaves_the_file_value": {
+    "changes": {}
+  },
+  "over_a_file:https_only_garbage_turns_a_file_false_on": {
+    "changes": {
+      "webhooks.https_only": true
+    }
+  },
+  "over_a_file:multiplier": {
+    "changes": {
+      "timeouts.multiplier": 1.5
+    }
+  },
+  "over_a_file:nested_flag_off": {
+    "changes": {
+      "triage.wildcard.enabled": false
+    }
+  },
+  "over_a_file:nothing_set": {
+    "changes": {}
+  },
+  "over_a_file:retries": {
+    "changes": {
+      "webhooks.max_retries": 5
+    }
+  },
+  "over_a_file:style_normalization_junk_turns_a_file_true_off": {
+    "changes": {
+      "council.style_normalization": false
+    }
+  },
+  "over_a_file:telemetry_level": {
+    "changes": {
+      "telemetry.level": "off"
+    }
+  },
+  "over_a_file:tier": {
+    "changes": {
+      "tiers.default": "high"
+    }
+  },
+  "over_a_file:tier_pool_replaced": {
+    "changes": {
+      "tiers.pools.quick.models": [
+        "env/quick"
+      ]
+    }
+  },
+  "over_a_file:unknown_telemetry_level_leaves_the_file_value": {
+    "changes": {}
+  }
+}

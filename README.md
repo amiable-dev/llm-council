@@ -281,7 +281,7 @@ council:
     log_escalations: true
 ```
 
-**Priority**: YAML config > Environment variables > Defaults
+**Priority**: Environment variables > YAML config > Defaults (an environment variable overrides the same setting in the file)
 
 #### Option 3: JSON Configuration (Legacy)
 
