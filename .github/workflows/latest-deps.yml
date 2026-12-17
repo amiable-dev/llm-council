@@ -1,0 +1,41 @@
+# #799: the suite against the NEWEST dependency versions, ignoring uv.lock.
+#
+# The required checks in ci.yml install from the lockfile, so a third-party
+# release cannot fail a pull request. This job keeps the early warning that an
+# unlocked install used to give: it shows what a fresh `pip install` gets today.
+# It runs on a schedule and on request, NEVER per pull request, and nothing
+# waits on it. A failure here means "a new release broke something": fix it or
+# pin the dependency, then let Dependabot move the lock.
+name: Latest dependencies
+on:
+  schedule:
+    - cron: "41 5 * * 1"  # 05:41 UTC every Monday
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    name: Test against newest versions
+    runs-on: ubuntu-latest
+    if: github.repository == 'amiable-dev/llm-council'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78  # v7
+
+      - name: Install newest versions
+        run: uv pip install --system -e ".[dev,http,mcp]"
+
+      - name: Show what was installed
+        run: uv pip list --system
+
+      - name: Run tests
+        run: python -m pytest tests/ -q
