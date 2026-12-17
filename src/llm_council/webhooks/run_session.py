@@ -39,7 +39,7 @@ import time
 from typing import Any, Awaitable, Callable, Dict, Optional, ParamSpec, Set, TypeVar
 
 from ..council_config import _get_council_models
-from ..council_usage import PUBLIC_FAILURE_MESSAGES
+from ..council_usage import is_public_failure_message
 from .event_bridge import DispatchMode, EventBridge
 from .types import WebhookConfig, WebhookEventType
 
@@ -109,7 +109,7 @@ class _Session:
         if failed:
             # #803: only a message the council wrote itself goes to the caller.
             text = stage3.get("response")
-            if text not in PUBLIC_FAILURE_MESSAGES:
+            if not is_public_failure_message(text):
                 text = _WITHHELD
             await self._emit(WebhookEventType.ERROR, {"status": "failed", "error": text})
             return
@@ -187,8 +187,13 @@ def deliver_council_webhooks(fn: Callable[P, Awaitable[R]]) -> Callable[P, Await
             await session.fail(e)
             await session.close(background=True)
             raise
-        await session.finish(result)
-        await session.close(background)
+        try:
+            await session.finish(result)
+        except Exception as e:
+            # Reporting the result must never replace it.
+            logger.warning("Webhook terminal event not sent: %s", type(e).__name__)
+        finally:
+            await session.close(background)
         return result
 
     return wrapper

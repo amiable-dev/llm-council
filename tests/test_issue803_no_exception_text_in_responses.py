@@ -234,3 +234,58 @@ class TestOnlyKnownMessagesReachACaller:
         session._bridge = Bridge()
         await session.finish(([], [], {"model": "error", "response": ALL_MODELS_FAILED_FULL}, {}))
         assert sent[0]["error"] == ALL_MODELS_FAILED_FULL
+
+
+class TestAFailureValueThatIsNotText:
+    """A list or dict cannot be looked up in a set; that must not raise."""
+
+    @pytest.mark.parametrize("value", [["a", SECRET], {"detail": SECRET}, 7, b"bytes"])
+    def test_the_stream_withholds_it(self, value):
+        from llm_council.webhooks._council_runner import _failure_text_for_caller
+
+        sent = _failure_text_for_caller("req-1", value)
+        assert sent.startswith("Council deliberation failed.") and "LEAK" not in sent
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("value", [["a", SECRET], {"detail": SECRET}, 7])
+    async def test_the_webhook_withholds_it(self, value):
+        from llm_council.webhooks import run_session
+
+        sent = []
+
+        class Bridge:
+            async def emit_webhook(self, event, data, duration):
+                sent.append(data)
+
+        session = run_session._Session()
+        session._bridge = Bridge()
+        await session.finish(([], [], {"model": "error", "response": value}, {}))
+        assert sent[0]["error"].startswith("Council deliberation failed")
+        assert "LEAK" not in str(sent[0])
+
+    @pytest.mark.asyncio
+    async def test_the_webhook_session_is_closed_even_if_finishing_raises(self):
+        """The run's result must come back, and the bridge must be shut down."""
+        from llm_council.webhooks import run_session
+        from llm_council.webhooks.types import WebhookConfig
+
+        closed = []
+
+        class Session(run_session._Session):
+            async def start(self, *args, **kwargs):
+                pass
+
+            async def finish(self, result):
+                raise TypeError("boom")
+
+            async def close(self, background):
+                closed.append(background)
+
+        @run_session.deliver_council_webhooks
+        async def run(user_query, models=None, webhook_config=None, webhook_delivery="await"):
+            return "the result"
+
+        with patch.object(run_session, "_Session", Session):
+            result = await run("q", webhook_config=WebhookConfig(url="https://example.com/h"))
+        assert result == "the result"
+        assert closed == [False]

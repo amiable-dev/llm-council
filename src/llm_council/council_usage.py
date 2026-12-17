@@ -50,6 +50,12 @@ PUBLIC_FAILURE_MESSAGES = frozenset(
     {ALL_MODELS_FAILED, TIMED_OUT_BEFORE_ANY_ANSWER, ALL_MODELS_FAILED_FULL}
 )
 
+
+def is_public_failure_message(value: Any) -> bool:
+    """True only for one of the messages above. Anything that is not a string
+    (a list or dict cannot even be looked up in a set) is not."""
+    return isinstance(value, str) and value in PUBLIC_FAILURE_MESSAGES
+
 # #648: sanity ceiling for a stage budget, in seconds. The largest value any
 # supported configuration can produce is reasoning's 300s per-model budget at
 # the maximum LLM_COUNCIL_TIMEOUT_MULTIPLIER of 10.0 = 3000s, so anything above

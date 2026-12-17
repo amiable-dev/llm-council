@@ -20,7 +20,7 @@ import uuid
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from llm_council.council import run_council_with_fallback
-from llm_council.council_usage import PUBLIC_FAILURE_MESSAGES
+from llm_council.council_usage import is_public_failure_message
 from llm_council.tier_contract import create_tier_contract
 from llm_council.unified_config import set_request_api_key, clear_request_api_keys
 from llm_council.webhooks.types import WebhookConfig, WebhookEventType
@@ -46,7 +46,7 @@ def _failure_text_for_caller(request_id: str, synthesis: Any) -> str:
     when a run raises, #803): it goes to the server log (%r keeps it on one
     line) and the caller gets the request id to quote.
     """
-    if synthesis in PUBLIC_FAILURE_MESSAGES:
+    if is_public_failure_message(synthesis):
         return str(synthesis)
     logger.error("Council deliberation failed (reference %s): %r", request_id, synthesis)
     return str(_generic_error(request_id)["error"])
