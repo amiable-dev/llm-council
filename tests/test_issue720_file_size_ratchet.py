@@ -25,11 +25,16 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "llm_council"
 
 LIMIT = 30_000
 
+#: How far a ceiling may sit above its file. Without this a file that shrank
+#: could grow back to its old ceiling; with it, shrinking a file by more than
+#: this much means lowering its ceiling in the same change.
+SLACK = 1_000
+
 #: The limit before it was lowered. No ceiling may sit above it.
 PREVIOUS_LIMIT = 40_000
 
 #: Over 30K when the limit was lowered. Each entry is a debt to split, not a
-#: licence: the file may shrink, and may not grow by one character.
+#: licence: the file may shrink, and may not grow past its ceiling.
 CEILINGS = {
     "mcp_server.py": 36_411,
     "unified_config.py": 36_267,
@@ -78,3 +83,13 @@ def test_the_limit_only_falls():
 def test_no_ceiling_is_looser_than_the_limit_it_replaced():
     loose = {rel: cap for rel, cap in CEILINGS.items() if cap > PREVIOUS_LIMIT}
     assert not loose, f"a ceiling above the old {PREVIOUS_LIMIT:,} limit: {loose}"
+
+
+def test_a_ceiling_follows_its_file_down():
+    sizes = dict(_sizes())
+    loose = {
+        rel: f"ceiling {cap:,}, file {sizes[rel]:,}: lower the ceiling to {sizes[rel]:,}"
+        for rel, cap in CEILINGS.items()
+        if rel in sizes and cap - sizes[rel] > SLACK
+    }
+    assert not loose, f"a ceiling more than {SLACK:,} above its file: {loose}"
