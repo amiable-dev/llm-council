@@ -27,13 +27,15 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78  # v7
 
+      # Installed from uv.lock (hash-verified). This check is required, so its
+      # result must change only when this repository does: an unlocked install
+      # let a mypy release fail master on 2026-12-17 (#799). Newest versions are
+      # tried on a schedule by latest-deps.yml.
       - name: Install dependencies
-        run: |
-          uv pip install --system -e ".[dev,http,mcp]"
+        run: uv sync --locked --extra dev --extra http --extra mcp
 
       - name: Run tests
-        run: |
-          pytest tests/ -v --cov=src --cov-report=xml
+        run: uv run --no-sync pytest tests/ -v --cov=src --cov-report=xml
 
       - name: Upload coverage
         uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac  # v5
@@ -60,12 +62,10 @@ jobs:
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78  # v7
 
       - name: Install dependencies
-        run: |
-          uv pip install --system -e ".[dev,http,mcp]"
+        run: uv sync --locked --extra dev --extra http --extra mcp
 
       - name: Run the git launch tests
-        run: |
-          pytest tests/test_ghsa_v5x5_git_executable.py -v
+        run: uv run --no-sync pytest tests/test_ghsa_v5x5_git_executable.py -v
 
   lint:
     name: Lint
