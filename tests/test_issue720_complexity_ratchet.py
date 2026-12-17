@@ -30,7 +30,6 @@ LIMIT = 15
 #: Over the limit when this test landed: "file::function" -> complexity.
 #: Each entry is a debt to simplify, not a licence.
 CEILINGS = {
-    "unified_config.py::_apply_env_overrides": 56,
     "council_full.py::run_full_council": 30,
     "council_stage2.py::stage2_collect_rankings": 30,
     "verification/pipeline.py::_run_verification_pipeline": 30,

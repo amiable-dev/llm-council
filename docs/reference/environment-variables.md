@@ -85,7 +85,10 @@ settings; see the [Railway](../deployment/railway.md) and
 | `LLM_COUNCIL_CIRCUIT_THRESHOLD` | Failure-rate threshold to open a breaker | 0.25 |
 | `LLM_COUNCIL_DEFAULT_GATEWAY` | Default gateway (openrouter/requesty/direct) | openrouter |
 | `LLM_COUNCIL_GATEWAY_FALLBACK_CHAIN` | Comma-separated gateway fallback order (ADR-023) | — |
+| `ANTHROPIC_API_KEY` | Anthropic API key, used by the `direct` gateway | — |
+| `GOOGLE_API_KEY` | Google API key, used by the `direct` gateway | — |
 | `NOT_DIAMOND_API_KEY` | Not Diamond routing API key (ADR-020, optional) | — |
+| `OPENAI_API_KEY` | OpenAI API key, used by the `direct` gateway | — |
 | `OPENROUTER_API_KEY` | OpenRouter API key (primary gateway) | — |
 | `REQUESTY_API_KEY` | Requesty API key | — |
 

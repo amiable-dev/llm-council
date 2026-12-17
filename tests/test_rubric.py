@@ -892,7 +892,7 @@ class TestRubricDimensionOrder:
         """The pydantic `validation_alias` alone does NOT read the environment.
 
         `UnifiedConfig` is a plain BaseModel, not BaseSettings — env vars are
-        applied by `_apply_env_overrides`, so a flag missing from that function
+        applied from the table in `env_overrides.py`, so a flag missing from that table
         is unsettable in practice however it is declared. Caught exactly that
         way during #592: the flag existed and read False no matter what.
         """
