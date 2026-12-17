@@ -49,7 +49,9 @@ def _limit(environ: Mapping[str, str], name: str) -> Optional[int]:
     text = environ.get(name, "").strip()
     if not text:
         return None
-    if not (text.isascii() and text.isdigit()):
+    # 18 digits is more than any real limit and far below the length at which
+    # Python refuses to convert a string to an int.
+    if not (text.isascii() and text.isdigit() and len(text) <= 18):
         raise Misconfigured(f"{name} must be a whole number of 0 or more (0 means no limit).")
     return int(text) or None
 

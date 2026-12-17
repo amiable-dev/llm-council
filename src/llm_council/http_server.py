@@ -620,8 +620,13 @@ def _stream(
             ),
         )
     _take_slot(limits)
-    return _CountedStream(
-        council_event_generator(prompt, models, effective_api_key, stream_tokens=stream_tokens),
-        media_type="text/event-stream",
-        headers=headers,
-    )
+    try:
+        return _CountedStream(
+            council_event_generator(prompt, models, effective_api_key, stream_tokens=stream_tokens),
+            media_type="text/event-stream",
+            headers=headers,
+        )
+    except BaseException:
+        # No response exists to give the slot back when it ends.
+        _slots.give()
+        raise

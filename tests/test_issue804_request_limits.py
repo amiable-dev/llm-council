@@ -37,6 +37,14 @@ class TestFromEnv:
             limits.from_env({name: bad})
         assert bad not in str(error.value) or bad in name
 
+    def test_an_absurdly_long_number_is_the_same_error_not_a_crash(self):
+        """Python refuses to convert a number of more than 4300 digits."""
+        with pytest.raises(limits.Misconfigured, match=limits.PROMPT_ENV):
+            limits.from_env({limits.PROMPT_ENV: "9" * 5000})
+
+    def test_a_large_but_sensible_number_is_accepted(self):
+        assert limits.from_env({limits.PROMPT_ENV: "2000000000"}).max_prompt_chars == 2_000_000_000
+
 
 class TestCountModels:
     @pytest.mark.parametrize(
@@ -212,6 +220,18 @@ class TestConcurrency:
             failing.get("/v1/council/stream", params={"prompt": "q"})
         except Exception:
             pass
+        assert http_server._slots.in_use == 0
+
+    def test_a_stream_that_cannot_even_be_built_gives_the_slot_back(self, client, monkeypatch):
+        from llm_council import http_server
+
+        def refuses(*args, **kwargs):
+            raise RuntimeError("boom")
+
+        monkeypatch.setenv(limits.CONCURRENT_ENV, "1")
+        monkeypatch.setattr(http_server, "council_event_generator", refuses)
+        failing = TestClient(http_server.app, raise_server_exceptions=False)
+        assert failing.get("/v1/council/stream", params={"prompt": "q"}).status_code == 500
         assert http_server._slots.in_use == 0
 
     def test_a_slot_is_held_while_a_run_is_in_progress(self, client, monkeypatch):
