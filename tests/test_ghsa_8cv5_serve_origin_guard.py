@@ -106,6 +106,13 @@ class TestRefusal:
         assert _refusal(origin="https://council.example.com", hosts={"council.example.com"}) is None
         assert _refusal(origin="http://app.example.com", origins={"https://app.example.com"})
 
+    def test_a_local_page_on_another_loopback_name_is_let_through(self):
+        """`localhost:3000` calling `127.0.0.1:8000` is cross-site to a browser,
+        but the page is on this machine, as the Origin rule already accepts."""
+        assert _refusal(origin="http://localhost:3000", site="cross-site") is None
+        assert _refusal(origin="https://evil.example", site="cross-site") is not None
+        assert _refusal(origin=None, site="cross-site") is not None
+
     def test_the_reason_names_the_setting_but_not_the_value(self):
         reason = _refusal(host="evil-rebind.example")
         assert "LLM_COUNCIL_SERVE_ALLOWED_HOSTS" in reason
@@ -212,3 +219,33 @@ class TestWhatStillWorks:
         assert client.get(STREAM, headers=headers).status_code == 401
         headers["Authorization"] = "Bearer tok"
         assert client.get(STREAM, headers=headers).status_code == 200
+
+
+EXEMPT = {
+    "/health",
+    "/server-card",
+    "/.well-known/mcp/server-card.json",
+    "/openapi.json",
+    "/docs",
+    "/docs/oauth2-redirect",
+    "/redoc",
+}
+
+
+def test_every_route_but_the_exempt_ones_carries_both_checks():
+    """A new council route that forgot a dependency would be open again. The
+    exempt list is everything that neither spends a key nor returns a result."""
+    from llm_council import http_server
+
+    seen = set()
+    guarded = 0
+    for route in http_server.app.routes:
+        seen.add(route.path)
+        if route.path in EXEMPT:
+            continue
+        calls = {d.call for d in route.dependant.dependencies}
+        assert http_server.verify_token in calls, f"{route.path} has no token check"
+        assert http_server.refuse_other_websites in calls, f"{route.path} has no origin check"
+        guarded += 1
+    assert EXEMPT <= seen, f"exempt routes that no longer exist: {EXEMPT - seen}"
+    assert guarded >= 3

@@ -60,7 +60,8 @@ Note: See also [Gateway Options](https://llm-council.dev/getting-started/configu
 
 **API Endpoints:**
 - (POST) /v1/council/run — Synchronous deliberation
-- (GET) /v1/council/stream — Server-Sent Events streaming
+- (GET) /v1/council/stream — Server-Sent Events streaming (send a caller's key in the `X-OpenRouter-API-Key` header, not the URL)
+- (POST) /v1/council/stream — the same stream, request in a JSON body
 
 **Verdict Types:**
 - `synthesis` — Natural language consensus (default)

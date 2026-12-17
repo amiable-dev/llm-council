@@ -1264,6 +1264,8 @@ The SSE endpoint is available at `GET /v1/council/stream`:
 curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI"
 ```
 
+To use your own OpenRouter key, send it in the `X-OpenRouter-API-Key` header, or `POST /v1/council/stream` with the request in a JSON body. Do not put it in the URL: the `api_key` query parameter is deprecated. A server started with no `LLM_COUNCIL_API_TOKEN` answers `403` to council requests that are not addressed to `localhost` or that another website makes; see the [HTTP API guide](docs/guides/http-api.md#requests-from-browsers-and-other-hosts).
+
 **Custom Integration:**
 
 For custom FastAPI/Starlette applications:

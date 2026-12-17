@@ -166,11 +166,13 @@ Anything else gets `403`. Without this, any web page you visited could run counc
 | You run | What to set |
 |---------|-------------|
 | `llm-council serve` and call it with `curl` or a script on the same machine | Nothing |
-| A local web page on another port (`http://localhost:3000`) | Nothing |
+| A local web page on another port (`http://localhost:3000`) | Nothing for the request to be accepted. The server sends no CORS headers, so the page cannot read the answer: serve the page from the same origin or put both behind one proxy |
 | A server others reach by name or IP | `LLM_COUNCIL_API_TOKEN` (recommended), or `LLM_COUNCIL_SERVE_ALLOWED_HOSTS=council.example.com` |
-| A web app on another domain calling the server with no token | Also `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS=https://app.example.com` |
+| A web app whose own server proxies requests to a tokenless council server | Also `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS=https://app.example.com`, since the browser's `Origin` is the app's |
 
 A server **with** a token does not apply these checks; the token decides.
+
+The cross-site check depends on a header browsers send only to `https` and `localhost` addresses. A tokenless server allowlisted under a plain-`http` name or LAN address is not protected from a cross-site `GET`; set the token there.
 
 ## SSE Events
 

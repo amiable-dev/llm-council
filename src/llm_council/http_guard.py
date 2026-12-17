@@ -87,15 +87,19 @@ def refusal(
     if name is None or not (_is_loopback(name) or name in allowed_hosts):
         return _HOW_TO_ALLOW
 
-    if (sec_fetch_site or "").strip().lower() == "cross-site":
-        if origin is None or origin.strip().lower().rstrip("/") not in allowed_origins:
-            return _HOW_TO_ALLOW_ORIGIN
-
+    # An Origin, when present, must be this machine, an allowed host, or an
+    # allowed origin. `null` (a sandboxed frame, a file) is none of those.
+    origin_trusted = False
     if origin is not None:
         normalised = origin.strip().lower().rstrip("/")
-        if normalised in allowed_origins:
-            return None
         origin_name = hostname(urlsplit(normalised).netloc)
-        if origin_name is None or not (_is_loopback(origin_name) or origin_name in allowed_hosts):
+        origin_trusted = normalised in allowed_origins or (
+            origin_name is not None and (_is_loopback(origin_name) or origin_name in allowed_hosts)
+        )
+        if not origin_trusted:
             return _HOW_TO_ALLOW_ORIGIN
+
+    # A cross-site request with no Origin (an `<img>` GET) is refused outright.
+    if (sec_fetch_site or "").strip().lower() == "cross-site" and not origin_trusted:
+        return _HOW_TO_ALLOW_ORIGIN
     return None
