@@ -156,7 +156,7 @@ curl -N -X POST "http://localhost:8000/v1/council/stream" \
 
 ## Requests from browsers and other hosts
 
-A server started **without** `LLM_COUNCIL_API_TOKEN` accepts council requests (`/v1/council/run` and both stream endpoints) only from this machine:
+A server started **without** `LLM_COUNCIL_API_TOKEN` accepts council requests (`/v1/council/run` and both stream endpoints) only when they are addressed to this machine and are not made for another website:
 
 - The `Host` header must be `localhost`, a loopback address, or a name listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`.
 - A request a browser makes for another website is refused: `Sec-Fetch-Site: cross-site`, or an `Origin` that is not loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
@@ -171,6 +171,8 @@ Anything else gets `403`. Without this, any web page you visited could run counc
 | A web app whose own server proxies requests to a tokenless council server | Also `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS=https://app.example.com`, since the browser's `Origin` is the app's |
 
 A server **with** a token does not apply these checks; the token decides.
+
+**These checks are not authentication.** They read headers, which a browser sets honestly and any other program can set as it likes. A script on another machine that can reach the port and sends `Host: localhost` is served. If anything other than this machine can reach the port, set `LLM_COUNCIL_API_TOKEN`.
 
 The cross-site check depends on a header browsers send only to `https` and `localhost` addresses. A tokenless server allowlisted under a plain-`http` name or LAN address is not protected from a cross-site `GET`; set the token there.
 
