@@ -222,6 +222,9 @@ settings; see the [Railway](../deployment/railway.md) and
 | `LLM_COUNCIL_MCP_TASKS` | MCP Tasks kill-switch (ADR-045 P1) | enabled-when-supported |
 | `LLM_COUNCIL_SERVE_ALLOWED_HOSTS` | Comma-separated host names a server with no `LLM_COUNCIL_API_TOKEN` accepts in the `Host` header from any address. `localhost` and loopback addresses are accepted without it, but only on a connection from this machine; list `localhost` here to reach a tokenless container from its host. Ignored when a token is set | — |
 | `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS` | Comma-separated origins (`https://app.example.com`) whose pages may call a server with no token. Ignored when a token is set | — |
+| `LLM_COUNCIL_SERVE_MAX_PROMPT_CHARS` | Longest prompt `serve` accepts, in characters; a longer one gets `413`. Unset or `0` means no limit | no limit |
+| `LLM_COUNCIL_SERVE_MAX_MODELS` | Most models one request to `serve` may name; more gets `422`. Unset or `0` means no limit | no limit |
+| `LLM_COUNCIL_SERVE_MAX_CONCURRENT` | Most council runs in progress at once in one `serve` process; a request beyond that gets `429` with `Retry-After`. Unset or `0` means no limit | no limit |
 
 ## Caching
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Optional limits on what one HTTP request may ask for ([#804](https://github.com/amiable-dev/llm-council/issues/804)).** `LLM_COUNCIL_SERVE_MAX_PROMPT_CHARS` (a longer prompt gets `413`), `LLM_COUNCIL_SERVE_MAX_MODELS` (more models gets `422`) and `LLM_COUNCIL_SERVE_MAX_CONCURRENT` (a request beyond that many runs in progress gets `429` with `Retry-After`). They apply to `/v1/council/run` and both stream endpoints. **All three are off unless you set them**, so nothing an earlier version served is refused; set them when other people can use your server. A value that is not a whole number makes those endpoints answer `503` naming the variable. The concurrency limit is per process, and none of these is a spending cap.
+
 ## [1.0.0] - 2026-12-17
 
 **Security release, and the first major version.** It fixes three advisories. One fix changes default behaviour, which is why this is 1.0.0 and not 0.57.0.

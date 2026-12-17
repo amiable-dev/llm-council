@@ -50,6 +50,7 @@ Note: See also [Gateway Options](https://llm-council.dev/getting-started/configu
 | `OPENROUTER_API_KEY` | **Yes** | Your [OpenRouter](https://openrouter.ai) API key |
 | `LLM_COUNCIL_API_TOKEN` | **Yes, in practice** | Bearer token for API auth. Without it the server refuses every council request that is not addressed to `localhost`, so a deployment reached by its public domain answers `403` |
 | `LLM_COUNCIL_SERVE_ALLOWED_HOSTS` | No | Only if you deliberately run with no token: your public host name, so the server accepts it |
+| `LLM_COUNCIL_SERVE_MAX_PROMPT_CHARS` / `_MAX_MODELS` / `_MAX_CONCURRENT` | No | Recommended for a shared deployment: bound prompt length, models per request and runs at once (off by default) |
 
 ### Implementation Details
 

@@ -31,7 +31,7 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from llm_council import access_log, http_guard
+from llm_council import access_log, http_guard, http_limits
 from llm_council.council import run_full_council
 from llm_council.unified_config import (
     set_request_api_key,
@@ -124,6 +124,51 @@ logger = logging.getLogger(__name__)
 # GHSA-7xfc-m2wc-35q7: mask `api_key=` in uvicorn's access log, however the app
 # is started.
 access_log.install()
+
+# #804: optional limits on prompt length, model count and runs in progress.
+_slots = http_limits.Slots()
+
+
+def _check_size(prompt: str, models: Any) -> http_limits.Limits:
+    """Refuse a request that is larger than the operator allows. Runs before
+    anything else, so every surface answers an oversized request the same way."""
+    try:
+        limits = http_limits.from_env(os.environ)
+    except http_limits.Misconfigured as error:
+        logger.error("%s", error)
+        raise HTTPException(status_code=503, detail=str(error)) from None
+    refused = http_limits.refusal(
+        prompt=prompt, model_count=http_limits.count_models(models), limits=limits
+    )
+    if refused is not None:
+        raise HTTPException(status_code=refused.status, detail=refused.reason)
+    return limits
+
+
+def _take_slot(limits: http_limits.Limits) -> None:
+    """Count this as a run in progress, or refuse when the server is full. The
+    caller must `_slots.give()` when the run ends."""
+    if not _slots.take(limits.max_concurrent):
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                f"This server is already running as many councils as it allows "
+                f"({limits.max_concurrent}, set by {http_limits.CONCURRENT_ENV}). Try again shortly."
+            ),
+            headers={"Retry-After": str(http_limits.RETRY_AFTER_SECONDS)},
+        )
+
+
+class _CountedStream(StreamingResponse):
+    """A stream that gives its slot back however it ends: completed, failed
+    midway, or the client went away."""
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _slots.give()
+
 
 #: Where a caller sends their own OpenRouter key without putting it in the URL.
 API_KEY_HEADER = "X-OpenRouter-API-Key"
@@ -329,6 +374,14 @@ async def council_run(request: CouncilRequest) -> CouncilResponse:
     API key can be provided in the request body or via OPENROUTER_API_KEY
     environment variable.
     """
+    _take_slot(_check_size(request.prompt, request.models))
+    try:
+        return await _council_run(request)
+    finally:
+        _slots.give()
+
+
+async def _council_run(request: CouncilRequest) -> CouncilResponse:
     # BYOK: Use provided key or fall back to environment (via unified config)
     api_key = request.api_key or get_api_key("openrouter")
     if not api_key:
@@ -555,6 +608,7 @@ def _stream(
     stream_tokens: bool,
     headers: Dict[str, str],
 ) -> StreamingResponse:
+    limits = _check_size(prompt, models)
     # BYOK: the caller's key, or the server's (via unified config)
     effective_api_key = caller_api_key or get_api_key("openrouter")
     if not effective_api_key:
@@ -565,7 +619,8 @@ def _stream(
                 "body, or set OPENROUTER_API_KEY on the server."
             ),
         )
-    return StreamingResponse(
+    _take_slot(limits)
+    return _CountedStream(
         council_event_generator(prompt, models, effective_api_key, stream_tokens=stream_tokens),
         media_type="text/event-stream",
         headers=headers,
