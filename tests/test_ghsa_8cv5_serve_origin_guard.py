@@ -119,6 +119,27 @@ class TestRefusal:
     def test_a_malformed_origin_is_refused_not_an_error(self, origin):
         assert _refusal(origin=origin) is not None
 
+    @pytest.mark.parametrize(
+        "origin",
+        [
+            "javascript://localhost",
+            "ftp://localhost",
+            "data://127.0.0.1",
+            "localhost",
+            "//localhost",
+        ],
+    )
+    def test_only_an_http_or_https_origin_is_trusted_by_its_host(self, origin):
+        """A browser sends `http(s)://host[:port]` or `null`. Any other scheme
+        naming this machine is not something a local page produced."""
+        assert _refusal(origin=origin) is not None
+
+    @pytest.mark.parametrize(
+        "origin", ["http://localhost:3000", "https://127.0.0.1", "HTTP://LOCALHOST"]
+    )
+    def test_an_http_or_https_loopback_origin_is_still_trusted(self, origin):
+        assert _refusal(origin=origin) is None
+
     def test_the_reason_names_the_setting_but_not_the_value(self):
         reason = _refusal(host="evil-rebind.example")
         assert "LLM_COUNCIL_SERVE_ALLOWED_HOSTS" in reason

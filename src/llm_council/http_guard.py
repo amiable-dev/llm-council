@@ -93,7 +93,10 @@ def refusal(
     if origin is not None:
         normalised = origin.strip().lower().rstrip("/")
         try:
-            origin_name = hostname(urlsplit(normalised).netloc)
+            parts = urlsplit(normalised)
+            # Browsers send `http(s)://host[:port]`; no other scheme is trusted
+            # by its host name.
+            origin_name = hostname(parts.netloc) if parts.scheme in ("http", "https") else None
         except ValueError:  # a malformed bracketed host: refuse, do not crash
             origin_name = None
         origin_trusted = normalised in allowed_origins or (
