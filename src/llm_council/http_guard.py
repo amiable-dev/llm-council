@@ -5,8 +5,10 @@ browser on the same machine reaches it too, on behalf of any page the operator
 visits: a cross-site GET spends the server's key, and DNS rebinding makes the
 answer readable. So such a server takes council requests only when:
 
-- `Host` is loopback or listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`. A rebound
-  page still sends the attacker's name as Host, so this stops rebinding.
+- `Host` is listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`, or is loopback AND the
+  connection comes from a loopback address. A rebound page still sends the
+  attacker's name as Host, so this stops rebinding; a program on another
+  machine that forges `Host: localhost` is not on a loopback connection.
 - The browser does not mark the request cross-site (`Sec-Fetch-Site`, sent even
   when there is no `Origin`, as for an `<img>` GET), nor same-site on an
   allowlisted name (a sibling subdomain), and any `Origin` is loopback, an
@@ -27,8 +29,8 @@ ALLOWED_ORIGINS_ENV = "LLM_COUNCIL_SERVE_ALLOWED_ORIGINS"
 _HOST = re.compile(r"^(?:\[([0-9a-f:.]+)\]|([a-z0-9._-]+))(?::\d+)?$")
 
 _HOW_TO_ALLOW = (
-    "This server has no API token, so it only accepts requests addressed to "
-    f"localhost. Set LLM_COUNCIL_API_TOKEN, or list this host in {ALLOWED_HOSTS_ENV}."
+    "This server has no API token, so it only accepts requests made on this "
+    f"machine and addressed to localhost. Set LLM_COUNCIL_API_TOKEN, or list this host in {ALLOWED_HOSTS_ENV}."
 )
 _HOW_TO_ALLOW_ORIGIN = (
     "This server has no API token, so it refuses requests made by another "
@@ -48,13 +50,18 @@ def hostname(host_header: Optional[str]) -> Optional[str]:
     return name or None
 
 
-def _is_loopback(name: str) -> bool:
-    if name == "localhost":
-        return True
+def _is_loopback_address(address: Optional[str]) -> bool:
+    """True for a loopback IP address, including an IPv4 one mapped into IPv6."""
     try:
-        return ipaddress.ip_address(name).is_loopback
+        ip = ipaddress.ip_address(address or "")
     except ValueError:
         return False
+    mapped = getattr(ip, "ipv4_mapped", None)
+    return (mapped or ip).is_loopback
+
+
+def _is_loopback(name: str) -> bool:
+    return name == "localhost" or _is_loopback_address(name)
 
 
 def allowed_from_env(environ: Mapping[str, str]) -> Tuple[FrozenSet[str], FrozenSet[str]]:
@@ -74,6 +81,7 @@ def allowed_from_env(environ: Mapping[str, str]) -> Tuple[FrozenSet[str], Frozen
 
 def refusal(
     *,
+    peer: Optional[str],
     host: Optional[str],
     origin: Optional[str],
     sec_fetch_site: Optional[str],
@@ -85,8 +93,13 @@ def refusal(
     The reason names the setting to change and never echoes a header value.
     """
     name = hostname(host)
-    if name is None or not (_is_loopback(name) or name in allowed_hosts):
+    if name is None:
         return _HOW_TO_ALLOW
+    if name not in allowed_hosts:
+        # Any program can send `Host: localhost`; believe it only when the
+        # connection itself (`peer`, the client's address) is loopback too.
+        if not (_is_loopback(name) and _is_loopback_address(peer)):
+            return _HOW_TO_ALLOW
 
     # An Origin, when present, must be this machine, an allowed host, or an
     # allowed origin. `null` (a sandboxed frame, a file) is none of those.

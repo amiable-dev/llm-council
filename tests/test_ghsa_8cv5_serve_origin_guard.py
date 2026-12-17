@@ -23,8 +23,9 @@ fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
 
-def _refusal(host="127.0.0.1:8000", origin=None, site=None, hosts=(), origins=()):
+def _refusal(host="127.0.0.1:8000", origin=None, site=None, hosts=(), origins=(), peer="127.0.0.1"):
     return guard.refusal(
+        peer=peer,
         host=host,
         origin=origin,
         sec_fetch_site=site,
@@ -166,6 +167,30 @@ class TestRefusal:
         """On loopback, `same-site` means another local port, which is trusted."""
         assert _refusal(host="localhost:8000", site="same-site") is None
 
+    @pytest.mark.parametrize(
+        "peer",
+        ["203.0.113.9", "192.168.1.20", "172.17.0.1", "10.0.0.5", "2001:db8::1", None, "", "junk"],
+    )
+    @pytest.mark.parametrize("host", ["localhost:8000", "127.0.0.1:8000", "[::1]:8000"])
+    def test_a_loopback_host_from_another_machine_is_refused(self, peer, host):
+        """Any program can send `Host: localhost`. The connection's own address
+        cannot be forged that way, so a loopback name is believed only on a
+        loopback connection. An unknown peer is not believed either."""
+        assert _refusal(host=host, peer=peer) is not None
+
+    @pytest.mark.parametrize("peer", ["127.0.0.1", "127.8.8.8", "::1", "::ffff:127.0.0.1"])
+    def test_a_loopback_host_on_a_loopback_connection_is_served(self, peer):
+        assert _refusal(host="localhost:8000", peer=peer) is None
+
+    @pytest.mark.parametrize("peer", ["203.0.113.9", "172.17.0.1", None])
+    def test_an_allowlisted_host_is_served_from_any_address(self, peer):
+        """Listing a name is the operator saying other machines may use it.
+        Listing `localhost` is how a tokenless container is reached from its host."""
+        assert (
+            _refusal(host="council.example.com", hosts=("council.example.com",), peer=peer) is None
+        )
+        assert _refusal(host="localhost:8000", hosts=("localhost",), peer=peer) is None
+
     def test_the_reason_names_the_setting_but_not_the_value(self):
         reason = _refusal(host="evil-rebind.example")
         assert "LLM_COUNCIL_SERVE_ALLOWED_HOSTS" in reason
@@ -205,10 +230,24 @@ def client(monkeypatch):
     monkeypatch.delenv("LLM_COUNCIL_API_TOKEN", raising=False)
     monkeypatch.delenv("LLM_COUNCIL_SERVE_ALLOWED_HOSTS", raising=False)
     monkeypatch.delenv("LLM_COUNCIL_SERVE_ALLOWED_ORIGINS", raising=False)
-    return TestClient(http_server.app, base_url="http://127.0.0.1:8000")
+    return TestClient(
+        http_server.app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000)
+    )
 
 
 STREAM = "/v1/council/stream?prompt=hello"
+
+
+def test_a_forged_loopback_host_from_another_machine_gets_403(monkeypatch, client):
+    from llm_council import http_server
+
+    remote = TestClient(
+        http_server.app, base_url="http://127.0.0.1:8000", client=("203.0.113.9", 50000)
+    )
+    assert remote.get(STREAM, headers={"Host": "localhost:8000"}).status_code == 403
+    assert remote.post("/v1/council/stream", json={"prompt": "hi"}).status_code == 403
+    assert remote.get("/health").status_code == 200
+    assert client.get(STREAM).status_code == 200
 
 
 class TestTheReportedAttack:

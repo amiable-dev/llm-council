@@ -105,6 +105,7 @@ async def refuse_other_websites(request: Request) -> None:
         return
     allowed_hosts, allowed_origins = http_guard.allowed_from_env(os.environ)
     reason = http_guard.refusal(
+        peer=request.client.host if request.client else None,
         host=request.headers.get("host"),
         origin=request.headers.get("origin"),
         sec_fetch_site=request.headers.get("sec-fetch-site"),

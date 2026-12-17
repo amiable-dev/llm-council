@@ -126,7 +126,9 @@ def client(monkeypatch):
     monkeypatch.setattr(http_server, "council_event_generator", events)
     monkeypatch.setattr(http_server, "get_api_key", lambda provider: None)
     monkeypatch.delenv("LLM_COUNCIL_API_TOKEN", raising=False)
-    test_client = TestClient(http_server.app, base_url="http://127.0.0.1:8000")
+    test_client = TestClient(
+        http_server.app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000)
+    )
     test_client.seen = seen
     return test_client
 
