@@ -45,36 +45,34 @@ def keys():
         yield calls
 
 
-def _balanced(calls):
-    """Every set is followed by a clear."""
-    return calls.count("set") == 0 or (calls and calls[-1] == "clear")
-
-
 class TestTheCallersKeyIsAlwaysCleared:
-    def test_when_the_webhook_destination_is_refused(self, client, keys):
+    """The exact sequence of calls, for every way the request can end."""
+
+    def test_a_refused_webhook_destination_never_sets_it(self, client, keys):
         response = client.post(
             "/v1/council/run",
             json={"prompt": "q", "api_key": KEY, "webhook_url": "http://127.0.0.1:9/hook"},
         )
         assert response.status_code == 403 and "webhook" in response.json()["detail"].lower()
-        assert _balanced(keys), keys
+        assert keys == []
 
-    def test_when_building_the_webhook_config_raises(self, client, keys):
+    def test_a_failure_building_the_webhook_config_never_sets_it(self, client, keys):
         with (
             patch("llm_council.http_server._authorize_request_webhook"),
             patch("llm_council.http_server.WebhookConfig", side_effect=RuntimeError("boom")),
         ):
-            client.post(
+            response = client.post(
                 "/v1/council/run",
                 json={"prompt": "q", "api_key": KEY, "webhook_url": "https://example.com/h"},
             )
-        assert _balanced(keys), keys
+        assert response.status_code == 500
+        assert keys == []
 
-    def test_when_preparing_evidence_raises(self, client, keys):
+    def test_a_failure_preparing_evidence_never_sets_it(self, client, keys):
         with patch(
             "llm_council.http_server.prepare_consult_evidence", side_effect=RuntimeError("boom")
         ):
-            client.post(
+            response = client.post(
                 "/v1/council/run",
                 json={
                     "prompt": "q",
@@ -82,15 +80,35 @@ class TestTheCallersKeyIsAlwaysCleared:
                     "evidence": [{"source": "tool@1", "content": "x"}],
                 },
             )
-        assert _balanced(keys), keys
+        assert response.status_code == 500
+        assert keys == []
 
-    def test_on_success_the_key_is_set_then_cleared(self, client, keys):
-        with patch("llm_council.http_server.run_full_council", new=AsyncMock(return_value=RESULT)):
-            assert (
-                client.post("/v1/council/run", json={"prompt": "q", "api_key": KEY}).status_code
-                == 200
-            )
+    @pytest.mark.parametrize(
+        "target",
+        [
+            "llm_council.http_server.create_tier_contract",
+            "llm_council.http_server.run_full_council",
+        ],
+    )
+    def test_a_failure_after_it_is_set_clears_it(self, client, keys, target):
+        with patch(target, side_effect=RuntimeError("boom")):
+            response = client.post("/v1/council/run", json={"prompt": "q", "api_key": KEY})
+        assert response.status_code == 500
         assert keys == ["set", "clear"]
+
+    def test_on_success_it_is_set_then_cleared(self, client, keys):
+        with patch("llm_council.http_server.run_full_council", new=AsyncMock(return_value=RESULT)):
+            response = client.post("/v1/council/run", json={"prompt": "q", "api_key": KEY})
+        assert response.status_code == 200
+        assert keys == ["set", "clear"]
+
+    def test_with_the_servers_own_key_nothing_is_set_and_the_clear_still_runs(self, client, keys):
+        with (
+            patch("llm_council.http_server.run_full_council", new=AsyncMock(return_value=RESULT)),
+            patch("llm_council.http_server.get_api_key", return_value="server-key"),
+        ):
+            assert client.post("/v1/council/run", json={"prompt": "q"}).status_code == 200
+        assert keys == ["clear"]
 
 
 class TestTheBearerChallenge:
