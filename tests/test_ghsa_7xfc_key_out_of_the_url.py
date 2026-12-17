@@ -195,6 +195,20 @@ class TestTheQueryParameterIsDeprecatedNotRemoved:
         assert "X-OpenRouter-API-Key" in response.headers["X-LLM-Council-Deprecated"]
         assert KEY not in str(response.headers)
 
+    def test_a_key_in_the_url_is_flagged_even_when_a_header_is_also_sent(self, client):
+        """The header wins, but the URL still carried a key into the logs."""
+        response = client.get(
+            "/v1/council/stream?prompt=hello&api_key=from-url",
+            headers={"X-OpenRouter-API-Key": KEY},
+        )
+        assert response.headers["Deprecation"] == "true"
+
+    def test_a_header_alone_is_not_flagged(self, client):
+        response = client.get(
+            "/v1/council/stream?prompt=hello", headers={"X-OpenRouter-API-Key": KEY}
+        )
+        assert "Deprecation" not in response.headers
+
     def test_a_warning_is_logged_without_the_key(self, client, caplog):
         with caplog.at_level(logging.WARNING, logger="llm_council.http_server"):
             client.get(f"/v1/council/stream?prompt=hello&api_key={KEY}")

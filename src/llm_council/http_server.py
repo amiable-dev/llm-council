@@ -490,7 +490,7 @@ async def council_stream(
     query parameter still works but is deprecated (GHSA-7xfc-m2wc-35q7).
     """
     headers = get_sse_headers()
-    if api_key and not header_api_key:
+    if api_key:
         logger.warning("GET /v1/council/stream: the api_key query parameter is deprecated")
         headers = {
             **headers,
