@@ -42,6 +42,61 @@
 > **What you should do:** upgrade with `pip install -U llm-council-core`. If you cannot upgrade yet, do not run `verify` or `gate` on Windows inside a repository you do not trust. If you did so on an affected version, check that repository for a `git.exe` and treat the credentials available to that session as exposed if you find one.
 <!-- security-advisory:GHSA-v5x5-4w8j-gwvq:end -->
 
+<!-- security-advisory:GHSA-8cv5-m2vr-jq7w:start
+     Added 2026-12-17 with v1.0.0. Remove once v1.2.0 has shipped (tracked in #807).
+     Add the CVE identifier here when one is assigned. -->
+> [!IMPORTANT]
+> **Security advisory: upgrade to 1.0.0 or later if you run `llm-council serve` without `LLM_COUNCIL_API_TOKEN`.**
+>
+> [GHSA-8cv5-m2vr-jq7w](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-8cv5-m2vr-jq7w) — a web page you visit could run councils on your API key (CWE-346, Medium, CVSS 6.1). CVE identifier pending. Reported by [@nicholaswilliamsons09](https://github.com/nicholaswilliamsons09).
+>
+> **Affected:** versions up to 0.56.2, when `serve` runs with no `LLM_COUNCIL_API_TOKEN` and a server-side key is available (environment, keychain or `.env`). A server with a token is not affected. The CLI and the MCP server are not affected.
+>
+> **What was wrong:** with no token, the server answered any request that reached its port and did not check where it came from. A page open in a browser on the same machine could send `GET /v1/council/stream` to `127.0.0.1` and have the council run on your key. With DNS rebinding the page could also read the answer.
+>
+> **What we changed in 1.0.0:**
+> - A server with no token answers `403` to a council request unless it comes from this machine addressed to `localhost` (or is addressed to a name in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`) and is not made on behalf of another website.
+> - **This is a breaking change** for a tokenless server reached from another machine, by a public name or LAN address, or through a container's published port: set `LLM_COUNCIL_API_TOKEN`, or list the name in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS` (`localhost` for a container called from its host).
+> - These checks are not authentication. A server that anything else can reach needs the token.
+>
+> **What you should do:** upgrade with `pip install -U llm-council-core`. If you cannot upgrade yet, set `LLM_COUNCIL_API_TOKEN`, or stop `serve` while you browse. If you ran an affected server with a key, check your provider's usage for requests you did not make.
+<!-- security-advisory:GHSA-8cv5-m2vr-jq7w:end -->
+
+<!-- security-advisory:GHSA-mxj5-m23p-j8c8:start
+     Added 2026-12-17 with v1.0.0. Remove once v1.2.0 has shipped (tracked in #807).
+     Add the CVE identifier here when one is assigned. -->
+> [!IMPORTANT]
+> **Security advisory: upgrade to 1.0.0 or later if you run `verify` or `gate` on repositories that may contain committed credential files.**
+>
+> [GHSA-mxj5-m23p-j8c8](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-mxj5-m23p-j8c8) — committed credential files under some standard names were sent to the model provider (CWE-200, Medium, CVSS 5.3). CVE identifier pending. Reported by [@stilwel](https://github.com/stilwel).
+>
+> **Affected:** versions 0.39.0 to 0.56.2, when `verify` or `gate` (CLI or MCP) reviews a snapshot that contains such a file. Versions before 0.39.0 are covered by [GHSA-fpxw-qr53-pxfp](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-fpxw-qr53-pxfp). Files that are not committed are never read.
+>
+> **What was wrong:** the built-in list of credential file names matched one spelling of each. A committed `.yarnrc.yml`, `application_default_credentials.json`, `serviceAccountKey.json`, `prod.tfvars`, `terraform.tfstate`, `production.env` and others passed it, and their contents were sent to your configured provider.
+>
+> **What we changed in 1.0.0:** the list covers those families. A matching file is left out and shown as `denied_secret` in the coverage receipt. The list matches names, not contents: it cannot recognise a secret in an ordinarily named file, and it leaves out `gradle.properties`, `database.yml`, `nuget.config` and `auth.json`, which usually hold no secret. See [SECURITY.md](SECURITY.md).
+>
+> **What you should do:** upgrade with `pip install -U llm-council-core`. If an affected version reviewed a repository with such a file committed, treat the credentials in it as disclosed to your model provider and rotate them.
+<!-- security-advisory:GHSA-mxj5-m23p-j8c8:end -->
+
+<!-- security-advisory:GHSA-7xfc-m2wc-35q7:start
+     Added 2026-12-17 with v1.0.0. Remove once v1.2.0 has shipped (tracked in #807).
+     Add the CVE identifier here when one is assigned. -->
+> [!IMPORTANT]
+> **Security advisory: upgrade to 1.0.0 or later if callers send their own OpenRouter key to `GET /v1/council/stream`.**
+>
+> [GHSA-7xfc-m2wc-35q7](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-7xfc-m2wc-35q7) — a caller's key in the URL was written to the server's access log (CWE-598, Low). CVE identifier pending. Reported by [@nicholaswilliamsons09](https://github.com/nicholaswilliamsons09).
+>
+> **Affected:** versions 0.15.0 to 0.56.2, when a caller passes `api_key` as a query parameter. The server's own key and `LLM_COUNCIL_API_TOKEN` never appear in a URL and are not affected.
+>
+> **What we changed in 1.0.0:**
+> - The server masks `api_key=` in its access log.
+> - The key can be sent in an `X-OpenRouter-API-Key` header, or in the body of the new `POST /v1/council/stream`.
+> - The `api_key` query parameter still works but is deprecated.
+>
+> **What you should do:** upgrade, and move clients to the header or the POST. A proxy in front of the server still logs URLs as they arrive. If callers used the query parameter on a hosted server, they should rotate the keys they sent, and you should clear retained access logs.
+<!-- security-advisory:GHSA-7xfc-m2wc-35q7:end -->
+
 ## What is This?
 
 Instead of asking a single LLM for answers, this MCP server:
