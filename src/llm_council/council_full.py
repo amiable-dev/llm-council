@@ -200,7 +200,7 @@ async def run_full_council(
         stage2_results: List[Dict[str, Any]] = []
         # Enhanced format (v0.3.0+) with explicit display_index
         label_to_model = {"Response A": {"model": stage1_results[0]["model"], "display_index": 0}}
-        aggregate_rankings = [
+        aggregate_rankings: List[Dict[str, Any]] = [
             {
                 "model": stage1_results[0]["model"],
                 "rank": 1,
