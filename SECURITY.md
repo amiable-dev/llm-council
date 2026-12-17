@@ -119,7 +119,7 @@ covers the standard names credential tools use (`.env` and `*.env`, registry
 configs, cloud key files, SSH and other private keys, Terraform variables and
 state, and similar). It cannot recognise a secret in a file with an ordinary
 name, and it deliberately leaves out names that usually hold no secret, such as
-`gradle.properties`, `database.yml` and `nuget.config`. Keep secrets out of git;
+`gradle.properties`, `database.yml`, `nuget.config` and `auth.json`. Keep secrets out of git;
 the list is a backstop for accidents, not a scanner.
 
 ### Verification reads only committed content

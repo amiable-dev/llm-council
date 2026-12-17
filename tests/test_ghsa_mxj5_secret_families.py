@@ -22,8 +22,6 @@ DENIED = [
     # package registries
     ".yarnrc.yml",
     "packages/app/.yarnrc.yml",
-    "auth.json",
-    ".composer/auth.json",
     ".config/containers/auth.json",
     ".m2/settings.xml",
     ".m2/settings-security.xml",
@@ -75,6 +73,11 @@ ALLOWED = [
     "production.env.sample",
     "secrets.json.template",
     "wp-config-sample.php",
+    # `auth.json` is a common translation and fixture name, so it is not on
+    # the list (maintainer decision); only the containers config tree is.
+    "auth.json",
+    "locales/en/auth.json",
+    ".composer/auth.json",
     # the same words in ordinary source
     "auth.py",
     "auth.json.ts",

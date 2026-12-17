@@ -88,7 +88,6 @@ _SECRET_NAMES = frozenset(
         "secrets.yml",
         # GHSA-mxj5-m23p-j8c8: the same stores under their other standard names.
         ".yarnrc.yml",  # Yarn Berry successor of .yarnrc (npmAuthToken)
-        "auth.json",  # Composer, Podman/containers
         "settings-security.xml",  # Maven master password
         "application_default_credentials.json",  # gcloud ADC
         "credentials.json",  # Google OAuth client / service account downloads
