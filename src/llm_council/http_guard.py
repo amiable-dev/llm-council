@@ -8,8 +8,9 @@ answer readable. So such a server takes council requests only when:
 - `Host` is loopback or listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`. A rebound
   page still sends the attacker's name as Host, so this stops rebinding.
 - The browser does not mark the request cross-site (`Sec-Fetch-Site`, sent even
-  when there is no `Origin`, as for an `<img>` GET), and any `Origin` is
-  loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
+  when there is no `Origin`, as for an `<img>` GET), nor same-site on an
+  allowlisted name (a sibling subdomain), and any `Origin` is loopback, an
+  allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
 
 Pure: headers and settings in, a refusal reason or None out. A server WITH a
 token never calls this; the token is the control there.
@@ -106,6 +107,10 @@ def refusal(
             return _HOW_TO_ALLOW_ORIGIN
 
     # A cross-site request with no Origin (an `<img>` GET) is refused outright.
-    if (sec_fetch_site or "").strip().lower() == "cross-site" and not origin_trusted:
+    # So is a same-site one on an allowlisted name: there, a sibling subdomain
+    # is someone else's page. On loopback, same-site is another local port.
+    site = (sec_fetch_site or "").strip().lower()
+    foreign = site == "cross-site" or (site == "same-site" and not _is_loopback(name))
+    if foreign and not origin_trusted:
         return _HOW_TO_ALLOW_ORIGIN
     return None

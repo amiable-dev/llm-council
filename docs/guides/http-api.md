@@ -159,7 +159,7 @@ curl -N -X POST "http://localhost:8000/v1/council/stream" \
 A server started **without** `LLM_COUNCIL_API_TOKEN` accepts council requests (`/v1/council/run` and both stream endpoints) only when they are addressed to this machine and are not made for another website:
 
 - The `Host` header must be `localhost`, a loopback address, or a name listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`.
-- A request a browser makes for another website is refused: `Sec-Fetch-Site: cross-site`, or an `Origin` that is not loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
+- A request a browser makes for another website is refused: `Sec-Fetch-Site: cross-site` (or `same-site` on an allowlisted name, where a sibling subdomain is another site), or an `Origin` that is not loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
 
 Anything else gets `403`. Without this, any web page you visited could run councils on your key. `/health` and the server card are not affected.
 

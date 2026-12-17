@@ -140,6 +140,32 @@ class TestRefusal:
     def test_an_http_or_https_loopback_origin_is_still_trusted(self, origin):
         assert _refusal(origin=origin) is None
 
+    def test_a_sibling_site_cannot_drive_an_allowlisted_host(self):
+        """`evil.example.com` loading an `<img>` from `council.example.com` is
+        `same-site` and sends no Origin. On an allowlisted name, sibling
+        subdomains are other people's pages."""
+        hosts = ("council.example.com",)
+        assert _refusal(host="council.example.com", site="same-site", hosts=hosts) is not None
+        # the page's own requests, and non-browser clients, still pass
+        assert _refusal(host="council.example.com", site="same-origin", hosts=hosts) is None
+        assert _refusal(host="council.example.com", site="none", hosts=hosts) is None
+        assert _refusal(host="council.example.com", site=None, hosts=hosts) is None
+        # a trusted Origin makes same-site acceptable
+        assert (
+            _refusal(
+                host="council.example.com",
+                site="same-site",
+                origin="https://app.example.com",
+                hosts=hosts,
+                origins=("https://app.example.com",),
+            )
+            is None
+        )
+
+    def test_another_port_on_this_machine_is_still_served(self):
+        """On loopback, `same-site` means another local port, which is trusted."""
+        assert _refusal(host="localhost:8000", site="same-site") is None
+
     def test_the_reason_names_the_setting_but_not_the_value(self):
         reason = _refusal(host="evil-rebind.example")
         assert "LLM_COUNCIL_SERVE_ALLOWED_HOSTS" in reason
