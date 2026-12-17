@@ -234,18 +234,37 @@ EXEMPT = {
 
 def test_every_route_but_the_exempt_ones_carries_both_checks():
     """A new council route that forgot a dependency would be open again. The
-    exempt list is everything that neither spends a key nor returns a result."""
-    from llm_council import http_server
+    exempt list is everything that neither spends a key nor returns a result.
+
+    Read in a fresh interpreter: other tests add routers to the shared app, and
+    this must see exactly what a real server starts with. A route of a kind
+    this cannot inspect (a mounted app, an included router) fails it.
+    """
+    import json
+    import subprocess
+    import sys
+
+    code = (
+        "import json\n"
+        "from llm_council.http_server import app\n"
+        "print(json.dumps([[type(r).__name__, getattr(r, 'path', None), "
+        "[d.call.__name__ for d in getattr(getattr(r, 'dependant', None), 'dependencies', [])]] "
+        "for r in app.routes]))\n"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    ).stdout
+    routes = json.loads(out.strip().splitlines()[-1])
 
     seen = set()
     guarded = 0
-    for route in http_server.app.routes:
-        seen.add(route.path)
-        if route.path in EXEMPT:
+    for kind, path, dependencies in routes:
+        assert kind in ("Route", "APIRoute") and path, f"cannot inspect a {kind} at {path}"
+        seen.add(path)
+        if path in EXEMPT:
             continue
-        calls = {d.call for d in route.dependant.dependencies}
-        assert http_server.verify_token in calls, f"{route.path} has no token check"
-        assert http_server.refuse_other_websites in calls, f"{route.path} has no origin check"
+        assert "verify_token" in dependencies, f"{path} has no token check"
+        assert "refuse_other_websites" in dependencies, f"{path} has no origin check"
         guarded += 1
     assert EXEMPT <= seen, f"exempt routes that no longer exist: {EXEMPT - seen}"
     assert guarded >= 3
