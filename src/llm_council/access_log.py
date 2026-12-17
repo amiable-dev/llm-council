@@ -12,16 +12,28 @@ still sees the URL. The fix for callers is to send the key in the
 import logging
 import re
 from typing import Any
+from urllib.parse import unquote_plus
 
 _ACCESS_LOGGER = "uvicorn.access"
-_KEY_IN_QUERY = re.compile(r"([?&]api_key=)[^&\s\"']*", re.IGNORECASE)
+# One `name=value` pair of a query string, as it appears in a logged URL.
+_QUERY_PAIR = re.compile(r"([?&])([^=&\s\"']+)=([^&\s\"']*)")
+_KEY_PARAMETER = "api_key"
+
+
+def _mask(pair: "re.Match[str]") -> str:
+    separator, name = pair.group(1), pair.group(2)
+    # The server percent-decodes the name before reading it, so `api%5Fkey`
+    # carries a key too. Compare the decoded name; keep the text as written.
+    if unquote_plus(name).lower() != _KEY_PARAMETER:
+        return pair.group(0)
+    return f"{separator}{name}=[REDACTED]"
 
 
 def redact(value: Any) -> Any:
     """Mask every `api_key=` value in a string; anything else is returned as is."""
     if not isinstance(value, str):
         return value
-    return _KEY_IN_QUERY.sub(r"\1[REDACTED]", value)
+    return _QUERY_PAIR.sub(_mask, value)
 
 
 class RedactKeys(logging.Filter):

@@ -39,6 +39,21 @@ class TestRedact:
         assert "api_key=[REDACTED]" in masked.lower().replace("[redacted]", "[REDACTED]")
         assert "/v1/council/stream" in masked
 
+    @pytest.mark.parametrize(
+        "name", ["api%5Fkey", "api%5fkey", "%61pi_key", "a%70i%5Fk%65y", "API%5FKEY"]
+    )
+    def test_a_percent_encoded_parameter_name_is_masked_too(self, name):
+        """The server decodes the name before reading it, so `api%5Fkey` carries
+        a key just as `api_key` does. The log line holds the raw, encoded URL."""
+        masked = access_log.redact(f'GET /v1/council/stream?prompt=hi&{name}={KEY} HTTP/1.1" 200')
+        assert KEY not in masked
+        assert f"{name}=[REDACTED]" in masked
+        assert masked.endswith(' HTTP/1.1" 200')
+
+    def test_a_percent_encoded_key_value_is_masked(self):
+        masked = access_log.redact("/v1/council/stream?api_key=sk%2Dor%2Dv1%2DSECRET&prompt=hi")
+        assert "SECRET" not in masked and "prompt=hi" in masked
+
     def test_other_parameters_are_untouched(self):
         text = "/v1/council/stream?prompt=what+is+an+api_key&models=a,b"
         assert access_log.redact(text) == text
@@ -114,6 +129,12 @@ def client(monkeypatch):
     test_client = TestClient(http_server.app, base_url="http://127.0.0.1:8000")
     test_client.seen = seen
     return test_client
+
+
+def test_the_server_really_does_accept_an_encoded_name(client):
+    """Why the encoded form matters: this request reaches the council with the key."""
+    client.get(f"/v1/council/stream?prompt=hello&api%5Fkey={KEY}")
+    assert client.seen["api_key"] == KEY
 
 
 class TestSendingTheKeyOutsideTheUrl:
