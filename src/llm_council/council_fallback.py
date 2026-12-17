@@ -29,7 +29,11 @@ from llm_council.council_rankings import (
     should_track_shadow_votes,
 )
 from llm_council.council_stages import generate_partial_warning, quick_synthesis
-from llm_council.council_usage import MODEL_STATUS_ERROR, MODEL_STATUS_TIMEOUT
+from llm_council.council_usage import (
+    MODEL_STATUS_ERROR,
+    MODEL_STATUS_TIMEOUT,
+    TIMED_OUT_BEFORE_ANY_ANSWER,
+)
 from llm_council.dissent import extract_dissent_from_stage2
 from llm_council.gateway_adapter import STATUS_OK
 from llm_council.layer_contracts import LayerEvent, LayerEventType, cross_l2_to_l3
@@ -301,7 +305,7 @@ async def _finish_at_deadline(
     else:
         result["metadata"]["status"] = "failed"
         result["metadata"]["synthesis_type"] = "none"
-        result["synthesis"] = "Error: Council timed out before any models responded."
+        result["synthesis"] = TIMED_OUT_BEFORE_ANY_ANSWER
 
     result["metadata"]["warning"] = generate_partial_warning(
         result["model_responses"], len(council_models)

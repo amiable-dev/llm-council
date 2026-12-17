@@ -19,6 +19,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from llm_council.council_usage import ALL_MODELS_FAILED_FULL
 from llm_council.webhooks import run_session
 from llm_council.webhooks.run_session import (
     deliver_council_webhooks,
@@ -34,7 +35,8 @@ OK = (
     {"model": "c/d", "response": "final"},
     {"usage": {}},
 )
-ALL_FAILED = ([], [], {"model": "error", "response": "All models failed to respond."}, {})
+# The message run_full_council really writes: anything else is withheld (#803).
+ALL_FAILED = ([], [], {"model": "error", "response": ALL_MODELS_FAILED_FULL}, {})
 
 
 class Recorder:

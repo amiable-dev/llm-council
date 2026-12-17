@@ -39,11 +39,16 @@ TIMEOUT_QUICK_SYNTHESIS = 15.0
 # specific call sites, not a general property of the helper.
 TIMEOUT_STAGE_FLOOR = 120.0
 
-#: How `run_council_with_fallback` begins the synthesis of a run that raised.
-#: The rest of that text is the exception's own message, which the CLI and MCP
-#: callers (the operator) see; the HTTP surfaces recognise this prefix and
-#: withhold it (#803).
-UNEXPECTED_FAILURE_PREFIX = "Error: Unexpected failure"
+# Failure messages the council writes itself. They are the ONLY failure text
+# the HTTP surfaces pass to a caller (#803): anything else found in a failed
+# result may hold an exception's message, and is withheld and logged. The code
+# that writes these messages uses the constants, so the list cannot drift.
+ALL_MODELS_FAILED = "Error: All models failed to respond. Please try again."
+TIMED_OUT_BEFORE_ANY_ANSWER = "Error: Council timed out before any models responded."
+ALL_MODELS_FAILED_FULL = "All models failed to respond. Please try again."
+PUBLIC_FAILURE_MESSAGES = frozenset(
+    {ALL_MODELS_FAILED, TIMED_OUT_BEFORE_ANY_ANSWER, ALL_MODELS_FAILED_FULL}
+)
 
 # #648: sanity ceiling for a stage budget, in seconds. The largest value any
 # supported configuration can produce is reasoning's 300s per-model budget at

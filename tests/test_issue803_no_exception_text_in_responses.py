@@ -154,3 +154,83 @@ class TestTheCallersWebhook:
         assert data["status"] == "failed"
         assert data["error_type"] == "RuntimeError"
         assert data["error"].startswith("Council deliberation failed")
+
+
+class TestOnlyKnownMessagesReachACaller:
+    """The council writes a few failure messages itself. Those are the only
+    failure text a caller is sent; anything else is treated as unknown and
+    withheld, so a new internal message cannot leak by not matching a pattern."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            f"Error: Unexpected failure - {SECRET}",
+            f"Some new internal message {SECRET}",
+            SECRET,
+            "",
+            None,
+        ],
+    )
+    def test_the_stream_withholds_any_text_it_does_not_know(self, text, caplog):
+        from llm_council.webhooks._council_runner import _failure_text_for_caller
+
+        with caplog.at_level(logging.ERROR, logger="llm_council.webhooks._council_runner"):
+            sent = _failure_text_for_caller("req-1", text)
+        assert sent.startswith("Council deliberation failed.") and "req-1" in sent
+        assert "LEAK" not in sent
+        assert any("req-1" in r.getMessage() for r in caplog.records)
+
+    def test_the_stream_passes_the_councils_own_messages(self):
+        from llm_council.council_usage import PUBLIC_FAILURE_MESSAGES
+        from llm_council.webhooks._council_runner import _failure_text_for_caller
+
+        assert len(PUBLIC_FAILURE_MESSAGES) >= 3
+        for message in PUBLIC_FAILURE_MESSAGES:
+            assert _failure_text_for_caller("req-1", message) == message
+
+    def test_the_orchestrators_still_write_exactly_those_messages(self):
+        """The list and the code that writes the messages share constants; this
+        fails if someone writes a literal again."""
+        import inspect
+
+        from llm_council import council, council_fallback, council_full, council_usage
+
+        for module in (council, council_fallback, council_full):
+            source = inspect.getsource(module)
+            for message in council_usage.PUBLIC_FAILURE_MESSAGES:
+                assert message not in source, f"{module.__name__} spells out {message!r}"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("text, kept", [(SECRET, False), (f"failed: {SECRET}", False)])
+    async def test_a_returned_failure_on_the_webhook_is_withheld_too(self, text, kept):
+        from llm_council.webhooks import run_session
+
+        sent = []
+
+        class Bridge:
+            async def emit_webhook(self, event, data, duration):
+                sent.append(data)
+
+        session = run_session._Session()
+        session._bridge = Bridge()
+        await session.finish(([], [], {"model": "error", "response": text}, {}))
+        (data,) = sent
+        assert data["status"] == "failed"
+        assert "LEAK" not in str(data)
+        assert data["error"].startswith("Council deliberation failed")
+
+    @pytest.mark.asyncio
+    async def test_a_returned_all_models_failed_on_the_webhook_is_kept(self):
+        from llm_council.council_usage import ALL_MODELS_FAILED_FULL
+        from llm_council.webhooks import run_session
+
+        sent = []
+
+        class Bridge:
+            async def emit_webhook(self, event, data, duration):
+                sent.append(data)
+
+        session = run_session._Session()
+        session._bridge = Bridge()
+        await session.finish(([], [], {"model": "error", "response": ALL_MODELS_FAILED_FULL}, {}))
+        assert sent[0]["error"] == ALL_MODELS_FAILED_FULL

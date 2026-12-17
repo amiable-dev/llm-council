@@ -39,10 +39,14 @@ import time
 from typing import Any, Awaitable, Callable, Dict, Optional, ParamSpec, Set, TypeVar
 
 from ..council_config import _get_council_models
+from ..council_usage import PUBLIC_FAILURE_MESSAGES
 from .event_bridge import DispatchMode, EventBridge
 from .types import WebhookConfig, WebhookEventType
 
 logger = logging.getLogger(__name__)
+
+#: What a caller's webhook is told in place of text that may be an exception's.
+_WITHHELD = "Council deliberation failed (details are in the server log)."
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -103,10 +107,11 @@ class _Session:
             await self._emit(WebhookEventType.COMPLETE, {"status": "complete"})
             return
         if failed:
-            await self._emit(
-                WebhookEventType.ERROR,
-                {"status": "failed", "error": str(stage3.get("response", ""))[:500]},
-            )
+            # #803: only a message the council wrote itself goes to the caller.
+            text = stage3.get("response")
+            if text not in PUBLIC_FAILURE_MESSAGES:
+                text = _WITHHELD
+            await self._emit(WebhookEventType.ERROR, {"status": "failed", "error": text})
             return
         await self._emit(
             WebhookEventType.COMPLETE,
@@ -127,7 +132,7 @@ class _Session:
                 # #803: never the exception's message; it can carry provider
                 # URLs and request details. The caller that started the run
                 # logs it.
-                "error": "Council deliberation failed (details are in the server log).",
+                "error": _WITHHELD,
             },
         )
 
