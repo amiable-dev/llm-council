@@ -1,4 +1,4 @@
-"""Characterisation of `_apply_env_overrides`, before it is broken up (#720).
+"""Characterisation of `_apply_env_overrides` (#720).
 
 The function reads about sixty environment variables and lays each over the
 loaded configuration. These tests pin what every variable does TODAY: the
@@ -138,7 +138,7 @@ SPECIAL = {
     "LLM_COUNCIL_DISCOVERY_INTERVAL": ["600", "59"],
 }
 
-#: Every variable the function reads. A split that drops one fails
+#: Every variable the function reads. A change that drops one fails
 #: `test_every_variable_has_a_case_that_changes_something`.
 ENV_NAMES = sorted(set(BOOLS + INTS + FLOATS + TEXTS + list(SPECIAL)))
 
@@ -373,32 +373,25 @@ def test_every_variable_has_a_case_that_changes_something(name):
 
 
 def test_every_variable_the_function_reads_is_listed():
-    """The list above is the contract. If the function gains a variable, it
-    must gain cases here too."""
+    """The list above is the contract. If the table in `env_overrides.py` gains
+    a variable, it must gain cases here too."""
+    from llm_council import env_overrides
+
+    assert sorted(env_overrides.ENV_NAMES) == ENV_NAMES
+
+
+def test_the_function_reads_the_environment_only_through_the_table():
+    """A `getenv` added beside the table would be a variable with no recording."""
     import ast
     import inspect
 
     tree = ast.parse(inspect.getsource(_apply_env_overrides))
-    literal = set()
-    templated = False
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "getenv"
-            and node.args
-        ):
-            arg = node.args[0]
-            if isinstance(arg, ast.Constant):
-                literal.add(arg.value)
-            else:
-                templated = True
-    tier_pools = {f"LLM_COUNCIL_MODELS_{t}" for t in ("QUICK", "BALANCED", "HIGH", "REASONING")}
-    providers = {
-        f"{p}_API_KEY" for p in ("OPENROUTER", "REQUESTY", "ANTHROPIC", "OPENAI", "GOOGLE")
-    }
-    assert templated, "the per-tier and per-provider names are no longer built in a loop"
-    assert literal | tier_pools | providers == set(ENV_NAMES)
+    stray = [
+        node.attr
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Attribute) and node.attr in ("getenv", "get")
+    ]
+    assert not stray
 
 
 def test_with_no_environment_the_configuration_is_unchanged_in_value():

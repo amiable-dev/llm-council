@@ -32,16 +32,17 @@ DYNAMIC_EXPANSIONS = {
 # ADR-049 D5 live cache probe gate.
 DOC_ONLY_ALLOWED = {
     "MCP_TIMEOUT",
-    "ANTHROPIC_API_KEY",
-    "OPENAI_API_KEY",
-    "GOOGLE_API_KEY",
     "HOME",
     "LLM_COUNCIL_LIVE_CACHE_PROBE",
 }
 
 
 def _env_reads_in_src() -> set:
-    names: set = set()
+    # The configuration overrides are a table, not `os.getenv` calls (#720), so
+    # no pattern below can see them: take the names from the table itself.
+    from llm_council.env_overrides import ENV_NAMES
+
+    names: set = set(ENV_NAMES)
     for f in SRC.rglob("*.py"):
         text = f.read_text()
         names.update(ENV_READ_LITERAL.findall(text))
