@@ -121,7 +121,14 @@ class _Session:
     async def fail(self, error: BaseException) -> None:
         await self._emit(
             WebhookEventType.ERROR,
-            {"status": "failed", "error_type": type(error).__name__, "error": str(error)[:500]},
+            {
+                "status": "failed",
+                "error_type": type(error).__name__,
+                # #803: never the exception's message; it can carry provider
+                # URLs and request details. The caller that started the run
+                # logs it.
+                "error": "Council deliberation failed (details are in the server log).",
+            },
         )
 
     async def _shutdown(self) -> None:

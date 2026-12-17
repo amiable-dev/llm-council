@@ -39,6 +39,12 @@ TIMEOUT_QUICK_SYNTHESIS = 15.0
 # specific call sites, not a general property of the helper.
 TIMEOUT_STAGE_FLOOR = 120.0
 
+#: How `run_council_with_fallback` begins the synthesis of a run that raised.
+#: The rest of that text is the exception's own message, which the CLI and MCP
+#: callers (the operator) see; the HTTP surfaces recognise this prefix and
+#: withhold it (#803).
+UNEXPECTED_FAILURE_PREFIX = "Error: Unexpected failure"
+
 # #648: sanity ceiling for a stage budget, in seconds. The largest value any
 # supported configuration can produce is reasoning's 300s per-model budget at
 # the maximum LLM_COUNCIL_TIMEOUT_MULTIPLIER of 10.0 = 3000s, so anything above

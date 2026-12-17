@@ -181,6 +181,7 @@ from llm_council.council_usage import (  # noqa: E402
     TIMEOUT_RESPONSE_DEADLINE,
     TIMEOUT_STAGE_FLOOR,
     TIMEOUT_SYNTHESIS_TRIGGER,
+    UNEXPECTED_FAILURE_PREFIX,
     ProgressCallback,
     _add_cost_to_usage,
     _build_usage_summary,
@@ -631,7 +632,7 @@ async def run_council_with_fallback(
         # Unexpected error
         result["metadata"]["status"] = "failed"
         result["metadata"]["synthesis_type"] = "none"
-        result["synthesis"] = f"Error: Unexpected failure - {str(e)}"
+        result["synthesis"] = f"{UNEXPECTED_FAILURE_PREFIX} - {str(e)}"
 
         # ADR-024: Emit L3 Complete Event (error)
         emit_layer_event(
