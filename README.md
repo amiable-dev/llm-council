@@ -24,7 +24,7 @@
 </p>
 
 <!-- security-advisory:GHSA-v5x5-4w8j-gwvq:start
-     Added 2026-12-08 with v0.56.2. Remove once v0.58.0 has shipped (tracked in #761).
+     Added 2026-12-08 with v0.56.2. Remove once v1.1.0 has shipped (tracked in #761).
      Add the CVE identifier here when one is assigned. -->
 > [!IMPORTANT]
 > **Security advisory: upgrade to 0.56.2 or later if you run `verify` or `gate` on Windows.**

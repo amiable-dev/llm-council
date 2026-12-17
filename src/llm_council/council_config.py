@@ -4,7 +4,7 @@ Every council module needs these, so they live in a leaf module that imports
 nothing from the orchestrators or the stage modules. Always call a getter at the
 point of use: reading config per call picks up changes without a restart.
 
-DEPRECATED override (#778, removed in the next major release): a value assigned
+DEPRECATED override (#778, removed in 2.0.0): a value assigned
 to ``llm_council.council.COUNCIL_MODELS`` (or a sibling constant) still
 overrides config, with a ``FutureWarning``. ``_check_patched_attr`` finds it
 by reading that module's namespace from ``sys.modules``, the one place a
@@ -44,7 +44,7 @@ def _check_patched_attr(attr_name: str):
         if value is not None:
             _warnings.warn(
                 f"Assigning llm_council.council.{attr_name} to override configuration "
-                "is deprecated and will stop working in the next major release. "
+                "is deprecated and will stop working in 2.0.0. "
                 "Set it in llm_council.yaml or the environment instead.",
                 FutureWarning,
                 stacklevel=3,

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-17
+
+**Security release, and the first major version.** It fixes three advisories. One fix changes default behaviour, which is why this is 1.0.0 and not 0.57.0.
+
+**Who must act:**
+
+- **You run `llm-council serve` with no `LLM_COUNCIL_API_TOKEN` and reach it by a public name or a LAN address.** It now answers `403`. Set the token, or list the name in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`. Local use on `localhost` is unchanged. See GHSA-8cv5-m2vr-jq7w below.
+- **You run `verify` or `gate` on repositories that may hold committed credential files.** Upgrade; if an earlier version reviewed such a repository, rotate those credentials. See GHSA-mxj5-m23p-j8c8 below.
+- **Your clients pass `api_key` in the URL of `GET /v1/council/stream`.** Move them to the `X-OpenRouter-API-Key` header or `POST /v1/council/stream`. The query parameter still works and is deprecated. See GHSA-7xfc-m2wc-35q7 below.
+- **Your code assigns `llm_council.council.COUNCIL_MODELS` or a sibling constant.** It still works and now warns; it stops working in 2.0.0.
+
+Everything else in this release is internal restructuring with no behaviour change (#720), plus the fixes listed below.
+
 ### Added
 - **`llm-council ignore --explain <path>` now says which layer and rule decided, and accepts `--sha` (#554).** It used to describe allowlist mode and, for content mode (the default), say only that the answer depended on several layers. It now runs the same selection code as `verify` on that one path against the committed snapshot and reports the outcome, the layer, and the rule: the ignore file and the pattern that matched, the `.gitattributes` attribute, the size limit, or git's binary detection. `--sha <commit>` picks the snapshot (default `HEAD`). **Behaviour change:** the path must exist in the snapshot. A path that does not, an unknown commit, or a run outside a repository reports `UNDETERMINED` and exits with code 2; the secret and garbage layers are still answered anywhere.
 
@@ -25,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 - **The `api_key` query parameter of `GET /v1/council/stream`.** It still works; a response that used it carries `Deprecation: true` and the server logs a warning. Send the key in the `X-OpenRouter-API-Key` header or use `POST /v1/council/stream`. It will be removed in a later major release.
-- **Assigning `llm_council.council.COUNCIL_MODELS` (or `CHAIRMAN_MODEL`, `CHAIRMAN_DISABLED`, `SYNTHESIS_MODE`, `EXCLUDE_SELF_VOTES`, `STYLE_NORMALIZATION`, `NORMALIZER_MODEL`, `MAX_REVIEWERS`, `CACHE_ENABLED`) to override configuration is deprecated (#778).** It still works and now emits a `FutureWarning`, which Python shows by default (a `DeprecationWarning` raised from library code is hidden unless warnings are switched on); it will stop working in the next major release. It was an undocumented hook for the project's own tests, which no longer use it. Reading these names is unchanged. If your code assigns one of them, set the value in `llm_council.yaml` or the matching environment variable instead.
+- **Assigning `llm_council.council.COUNCIL_MODELS` (or `CHAIRMAN_MODEL`, `CHAIRMAN_DISABLED`, `SYNTHESIS_MODE`, `EXCLUDE_SELF_VOTES`, `STYLE_NORMALIZATION`, `NORMALIZER_MODEL`, `MAX_REVIEWERS`, `CACHE_ENABLED`) to override configuration is deprecated (#778).** It still works and now emits a `FutureWarning`, which Python shows by default (a `DeprecationWarning` raised from library code is hidden unless warnings are switched on); it will stop working in 2.0.0. It was an undocumented hook for the project's own tests, which no longer use it. Reading these names is unchanged. If your code assigns one of them, set the value in `llm_council.yaml` or the matching environment variable instead.
 
 ### Security
 - **A server with no API token no longer serves other websites or other host names ([GHSA-8cv5-m2vr-jq7w](https://github.com/amiable-dev/llm-council/security/advisories/GHSA-8cv5-m2vr-jq7w)). BREAKING.** With no `LLM_COUNCIL_API_TOKEN`, `serve` trusted any request that reached the port. A web page you visited could send a cross-site `GET /v1/council/stream` and run councils on your key, and with DNS rebinding it could read the answers. Such a server now answers `403` to a council request unless its `Host` is `localhost`, a loopback address or a name in the new `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`, and unless the browser does not mark it cross-site and any `Origin` is loopback, an allowed host or listed in the new `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`. **What you must do:** nothing for local use with `curl`, a script, or a page on `localhost`. A server reached by a public name or a LAN address with no token now refuses requests: set `LLM_COUNCIL_API_TOKEN` (recommended) or list the name in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`. A server with a token is unchanged. `/health` and the server card are unaffected. Reported by @nicholaswilliamsons09.
