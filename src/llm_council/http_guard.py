@@ -1,0 +1,101 @@
+"""Who may drive `serve` when it has no API token (GHSA-8cv5-m2vr-jq7w).
+
+A server with no `LLM_COUNCIL_API_TOKEN` trusts whoever reaches the port. A
+browser on the same machine reaches it too, on behalf of any page the operator
+visits: a cross-site GET spends the server's key, and DNS rebinding makes the
+answer readable. So such a server takes council requests only when:
+
+- `Host` is loopback or listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`. A rebound
+  page still sends the attacker's name as Host, so this stops rebinding.
+- The browser does not mark the request cross-site (`Sec-Fetch-Site`, sent even
+  when there is no `Origin`, as for an `<img>` GET), and any `Origin` is
+  loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
+
+Pure: headers and settings in, a refusal reason or None out. A server WITH a
+token never calls this; the token is the control there.
+"""
+
+import ipaddress
+import re
+from typing import FrozenSet, Mapping, Optional, Tuple
+from urllib.parse import urlsplit
+
+ALLOWED_HOSTS_ENV = "LLM_COUNCIL_SERVE_ALLOWED_HOSTS"
+ALLOWED_ORIGINS_ENV = "LLM_COUNCIL_SERVE_ALLOWED_ORIGINS"
+
+_HOST = re.compile(r"^(?:\[([0-9a-f:.]+)\]|([a-z0-9._-]+))(?::\d+)?$")
+
+_HOW_TO_ALLOW = (
+    "This server has no API token, so it only accepts requests addressed to "
+    f"localhost. Set LLM_COUNCIL_API_TOKEN, or list this host in {ALLOWED_HOSTS_ENV}."
+)
+_HOW_TO_ALLOW_ORIGIN = (
+    "This server has no API token, so it refuses requests made by another "
+    f"website. Set LLM_COUNCIL_API_TOKEN, or list the site in {ALLOWED_ORIGINS_ENV}."
+)
+
+
+def hostname(host_header: Optional[str]) -> Optional[str]:
+    """The name in a `Host` header: no port, no brackets, lowercase, no trailing
+    dot. None when the header is missing or is not a plain host."""
+    if not host_header:
+        return None
+    match = _HOST.match(host_header.strip().lower())
+    if match is None:
+        return None
+    name = (match.group(1) or match.group(2)).rstrip(".")
+    return name or None
+
+
+def _is_loopback(name: str) -> bool:
+    if name == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(name).is_loopback
+    except ValueError:
+        return False
+
+
+def allowed_from_env(environ: Mapping[str, str]) -> Tuple[FrozenSet[str], FrozenSet[str]]:
+    """The operator's allowed hosts and origins, normalised for comparison."""
+    hosts = frozenset(
+        name
+        for item in environ.get(ALLOWED_HOSTS_ENV, "").split(",")
+        if (name := hostname(item.strip()))
+    )
+    origins = frozenset(
+        origin
+        for item in environ.get(ALLOWED_ORIGINS_ENV, "").split(",")
+        if (origin := item.strip().lower().rstrip("/"))
+    )
+    return hosts, origins
+
+
+def refusal(
+    *,
+    host: Optional[str],
+    origin: Optional[str],
+    sec_fetch_site: Optional[str],
+    allowed_hosts: FrozenSet[str],
+    allowed_origins: FrozenSet[str],
+) -> Optional[str]:
+    """Why this request is refused on a server with no token, or None.
+
+    The reason names the setting to change and never echoes a header value.
+    """
+    name = hostname(host)
+    if name is None or not (_is_loopback(name) or name in allowed_hosts):
+        return _HOW_TO_ALLOW
+
+    if (sec_fetch_site or "").strip().lower() == "cross-site":
+        if origin is None or origin.strip().lower().rstrip("/") not in allowed_origins:
+            return _HOW_TO_ALLOW_ORIGIN
+
+    if origin is not None:
+        normalised = origin.strip().lower().rstrip("/")
+        if normalised in allowed_origins:
+            return None
+        origin_name = hostname(urlsplit(normalised).netloc)
+        if origin_name is None or not (_is_loopback(origin_name) or origin_name in allowed_hosts):
+            return _HOW_TO_ALLOW_ORIGIN
+    return None

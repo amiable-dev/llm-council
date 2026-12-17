@@ -74,12 +74,14 @@ Please include:
 
 - Keep `.env` files in `.gitignore`
 - Use `LLM_COUNCIL_SUPPRESS_WARNINGS=false` in production
-- Set `LLM_COUNCIL_API_TOKEN` on any server reachable by others; without it, caller-supplied webhooks are refused
+- Set `LLM_COUNCIL_API_TOKEN` on any server reachable by others; without it, caller-supplied webhooks are refused, and so is every council request not addressed to `localhost` (see Network Security)
 - Webhooks are delivered only to `https` destinations that resolve to public addresses; allowlist anything else with `LLM_COUNCIL_WEBHOOK_ALLOWED_HOSTS`
 
 ### Network Security
 
 - `llm-council serve` listens on `127.0.0.1` by default. Pass `--host 0.0.0.0` only when other machines need to reach it, and set `LLM_COUNCIL_API_TOKEN` when you do
+- A server with no `LLM_COUNCIL_API_TOKEN` accepts council requests only when the `Host` header is `localhost`/loopback or listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`, and refuses requests a browser makes on behalf of another website (`Sec-Fetch-Site: cross-site`, or an `Origin` that is not loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`). This stops a web page you visit from spending your key and stops DNS rebinding. It does not authenticate anyone: a non-browser client that can reach the port and sends a loopback `Host` is still served, so a reachable server needs the token
+- Send a caller's own OpenRouter key in the `X-OpenRouter-API-Key` header or a POST body, never in the URL. The server masks `api_key=` in its own access log, but a proxy in front of it logs the URL as it arrives
 
 - Use HTTPS for all external communications
 - Configure webhook HTTPS enforcement: `LLM_COUNCIL_WEBHOOK_HTTPS_ONLY=true`
@@ -108,9 +110,17 @@ Accordingly:
   files it read; it makes no claim that an adversary could not have influenced
   the verdict.
 
-What ADR-053 *does* guarantee: confidentiality against accident (credential files
-are never transmitted), and coverage honesty (a `pass` is never returned over a
-file the council did not read).
+What ADR-053 *does* guarantee: a file whose path matches the compiled-in list of
+credential file names is never transmitted, and coverage is honest (a `pass` is
+never returned over a file the council did not read).
+
+The list is matched on the file's **name and directory**, not its content. It
+covers the standard names credential tools use (`.env` and `*.env`, registry
+configs, cloud key files, SSH and other private keys, Terraform variables and
+state, and similar). It cannot recognise a secret in a file with an ordinary
+name, and it deliberately leaves out names that usually hold no secret, such as
+`gradle.properties`, `database.yml` and `nuget.config`. Keep secrets out of git;
+the list is a backstop for accidents, not a scanner.
 
 ### Verification reads only committed content
 

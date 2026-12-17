@@ -220,6 +220,8 @@ settings; see the [Railway](../deployment/railway.md) and
 |---|---|---|
 | `LLM_COUNCIL_API_TOKEN` | HTTP API bearer token | — |
 | `LLM_COUNCIL_MCP_TASKS` | MCP Tasks kill-switch (ADR-045 P1) | enabled-when-supported |
+| `LLM_COUNCIL_SERVE_ALLOWED_HOSTS` | Comma-separated host names a server with no `LLM_COUNCIL_API_TOKEN` accepts in the `Host` header, besides `localhost` and loopback addresses. Ignored when a token is set | — |
+| `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS` | Comma-separated origins (`https://app.example.com`) whose pages may call a server with no token. Ignored when a token is set | — |
 
 ## Caching
 

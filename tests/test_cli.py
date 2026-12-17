@@ -189,7 +189,8 @@ class TestServeExposureWarning:
         uvicorn = self._serve(host, monkeypatch)
         err = capsys.readouterr().err
         assert "LLM_COUNCIL_API_TOKEN" in err
-        assert "without authentication" in err
+        assert "LLM_COUNCIL_SERVE_ALLOWED_HOSTS" in err
+        assert "403" in err
         uvicorn.run.assert_called_once()  # a warning, never a refusal
 
     @pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1", "127.0.0.2"])

@@ -125,7 +125,52 @@ curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI" \
 |-----------|----------|-------------|
 | `prompt` | **Yes** | The question to deliberate |
 | `models` | No | Comma-separated list of models |
-| `api_key` | No | OpenRouter API key |
+| `stream_tokens` | No | Also stream chairman tokens as `synthesis.delta` events |
+| `api_key` | No | **Deprecated.** OpenRouter API key. A URL is written to logs; use the header or POST below |
+
+**Sending your own OpenRouter key.** Put it in the `X-OpenRouter-API-Key` header, not the URL:
+
+```bash
+curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI" \
+  -H "X-OpenRouter-API-Key: sk-or-v1-..."
+```
+
+The `api_key` query parameter still works. A response that used it carries `Deprecation: true`, and the server masks the value in its own access log. A proxy in front of the server still logs the URL as it arrives.
+
+### POST /v1/council/stream
+
+The same event stream, with the request in a JSON body. Use this from a browser: `EventSource` cannot send headers or a body, but `fetch` can read a streamed response.
+
+```bash
+curl -N -X POST "http://localhost:8000/v1/council/stream" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt": "What is AI?", "api_key": "sk-or-v1-...", "stream_tokens": false}'
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `prompt` | **Yes** | The question to deliberate |
+| `models` | No | Comma-separated list of models |
+| `api_key` | No | OpenRouter API key (or send `X-OpenRouter-API-Key`, or set `OPENROUTER_API_KEY` on the server) |
+| `stream_tokens` | No | Also stream chairman tokens as `synthesis.delta` events |
+
+## Requests from browsers and other hosts
+
+A server started **without** `LLM_COUNCIL_API_TOKEN` accepts council requests (`/v1/council/run` and both stream endpoints) only from this machine:
+
+- The `Host` header must be `localhost`, a loopback address, or a name listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`.
+- A request a browser makes for another website is refused: `Sec-Fetch-Site: cross-site`, or an `Origin` that is not loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`.
+
+Anything else gets `403`. Without this, any web page you visited could run councils on your key. `/health` and the server card are not affected.
+
+| You run | What to set |
+|---------|-------------|
+| `llm-council serve` and call it with `curl` or a script on the same machine | Nothing |
+| A local web page on another port (`http://localhost:3000`) | Nothing |
+| A server others reach by name or IP | `LLM_COUNCIL_API_TOKEN` (recommended), or `LLM_COUNCIL_SERVE_ALLOWED_HOSTS=council.example.com` |
+| A web app on another domain calling the server with no token | Also `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS=https://app.example.com` |
+
+A server **with** a token does not apply these checks; the token decides.
 
 ## SSE Events
 

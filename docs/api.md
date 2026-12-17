@@ -236,10 +236,18 @@ The stream has an overall deadline of 180 seconds (the high tier's total, scaled
 partial result (`result.status: "partial"`).
 
 !!! warning "Do not pass `api_key` in the query string"
-    Query strings land in server/proxy logs and browser history. Prefer the
-    `OPENROUTER_API_KEY` environment variable on the server (BYOK), and keep
-    `LLM_COUNCIL_API_TOKEN` auth in headers. The `api_key` request/query
-    parameter exists for single-user local setups only.
+    Query strings land in server/proxy logs and browser history. Send a
+    caller's key in the `X-OpenRouter-API-Key` header, or in the body of
+    `POST /v1/council/stream` (same events; use it with `fetch` from a
+    browser). The `api_key` query parameter is deprecated: it still works,
+    the response carries `Deprecation: true`, and the server masks the value
+    in its own access log.
+
+!!! note "A server with no token only serves this machine"
+    Without `LLM_COUNCIL_API_TOKEN`, council requests are refused (`403`)
+    unless addressed to `localhost` or a host in
+    `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`, and unless they are not made by another
+    website. See [Requests from browsers and other hosts](guides/http-api.md#requests-from-browsers-and-other-hosts).
 
 ### Request Fields (POST /v1/council/run)
 

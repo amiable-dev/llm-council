@@ -53,6 +53,10 @@ def _env_reads_in_src() -> set:
                 "add its expansion to DYNAMIC_EXPANSIONS"
             )
             names.update(expansion)
+    # Read through a mapping passed in, so no pattern above can see them.
+    from llm_council import http_guard
+
+    names.update({http_guard.ALLOWED_HOSTS_ENV, http_guard.ALLOWED_ORIGINS_ENV})
     return names
 
 
