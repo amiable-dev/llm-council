@@ -185,7 +185,7 @@ The cross-site check depends on a header browsers send only to `https` and `loca
 | `council.stage1.complete` | Stage 1 responses collected |
 | `council.stage2.complete` | Stage 2 rankings complete |
 | `council.complete` | Final synthesis ready (includes full result) |
-| `council.error` | An error occurred |
+| `council.error` | An error occurred. When the run raised, `error` is a fixed message naming the `request_id`; the detail is in the server log |
 
 ## Client Examples
 
@@ -285,7 +285,7 @@ A URL that can be rejected without a DNS lookup returns `400`. A name that resol
 | 400 | Missing required field, invalid request, or a `webhook_url` that is not permitted |
 | 401 | Missing or invalid API token |
 | 403 | `webhook_url` supplied to a server with no `LLM_COUNCIL_API_TOKEN` and the host is not in `LLM_COUNCIL_WEBHOOK_ALLOWED_HOSTS` |
-| 500 | Internal server error |
+| 500 | The run raised. The body is `Council deliberation failed. Reference: <id> (details are in the server log).`; the exception's text is written to the server log under that reference, never returned |
 
 **Example error:**
 ```json

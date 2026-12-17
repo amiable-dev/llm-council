@@ -112,7 +112,7 @@ is set on the server (preferred; see warning below).
 |--------|-------------|
 | 400 | API key required but not provided |
 | 422 | Validation error (e.g., missing prompt) |
-| 500 | Internal server error |
+| 500 | The run raised. The body carries a reference id; the detail is in the server log |
 
 ## Authentication
 

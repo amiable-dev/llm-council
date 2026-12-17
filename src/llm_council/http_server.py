@@ -23,6 +23,7 @@ import hmac
 import logging
 from contextlib import asynccontextmanager
 import os
+import uuid
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Security
@@ -417,11 +418,18 @@ async def council_run(request: CouncilRequest) -> CouncilResponse:
         )
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
+        # #803: the exception's text can carry URLs and request details. It
+        # goes to the server log; the caller gets a reference to quote.
+        reference = uuid.uuid4().hex[:12]
+        logger.exception("Council deliberation failed (reference %s)", reference)
         raise HTTPException(
             status_code=500,
-            detail=f"Council deliberation failed: {e}",
-        )
+            detail=(
+                f"Council deliberation failed. Reference: {reference} "
+                "(details are in the server log)."
+            ),
+        ) from None
     finally:
         # Clear request-scoped API keys (cleanup for this async context)
         clear_request_api_keys()
