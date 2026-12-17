@@ -92,7 +92,10 @@ def refusal(
     origin_trusted = False
     if origin is not None:
         normalised = origin.strip().lower().rstrip("/")
-        origin_name = hostname(urlsplit(normalised).netloc)
+        try:
+            origin_name = hostname(urlsplit(normalised).netloc)
+        except ValueError:  # a malformed bracketed host: refuse, do not crash
+            origin_name = None
         origin_trusted = normalised in allowed_origins or (
             origin_name is not None and (_is_loopback(origin_name) or origin_name in allowed_hosts)
         )

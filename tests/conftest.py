@@ -24,6 +24,10 @@ def allow_the_test_client_host(monkeypatch):
     addressed to loopback. Starlette's TestClient addresses `testserver`, so
     allow that name here; the guard's own tests remove this again."""
     monkeypatch.setenv("LLM_COUNCIL_SERVE_ALLOWED_HOSTS", "testserver")
+    # A token or origin list in the developer's own shell would change which
+    # requests these tests see refused.
+    monkeypatch.delenv("LLM_COUNCIL_SERVE_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.delenv("LLM_COUNCIL_API_TOKEN", raising=False)
 
 
 @pytest.fixture(autouse=True)

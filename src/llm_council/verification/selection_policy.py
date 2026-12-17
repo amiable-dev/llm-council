@@ -172,15 +172,18 @@ def _is_secret_path(file_path: str) -> bool:
     name = p.name
     parts = p.parts
 
-    # Templates win: `.env.example` is not a secret even though `.env.` matches.
-    if name.endswith(_TEMPLATE_SUFFIXES):
-        return False
-
+    # Credential directories come first: a file inside one is not made safe by
+    # a template suffix (GHSA-mxj5-m23p-j8c8).
     if any(part in _SECRET_DIRS for part in parts):
         return True
     for lead, sub in _SECRET_DIR_PREFIXES:
         if lead in parts and sub in parts:
             return True
+
+    # Otherwise templates win: `.env.example` is not a secret even though
+    # `.env.` matches.
+    if name.endswith(_TEMPLATE_SUFFIXES):
+        return False
 
     # `.env` and `.env.<anything-but-a-template>`
     if name == ".env" or name.startswith(".env."):

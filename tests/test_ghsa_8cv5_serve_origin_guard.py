@@ -113,6 +113,12 @@ class TestRefusal:
         assert _refusal(origin="https://evil.example", site="cross-site") is not None
         assert _refusal(origin=None, site="cross-site") is not None
 
+    @pytest.mark.parametrize(
+        "origin", ["http://[::1", "http://[not-an-ip]:80", "http://]", "://", "http://", "x" * 5000]
+    )
+    def test_a_malformed_origin_is_refused_not_an_error(self, origin):
+        assert _refusal(origin=origin) is not None
+
     def test_the_reason_names_the_setting_but_not_the_value(self):
         reason = _refusal(host="evil-rebind.example")
         assert "LLM_COUNCIL_SERVE_ALLOWED_HOSTS" in reason
@@ -185,6 +191,10 @@ class TestTheReportedAttack:
     def test_a_refusal_carries_no_cors_grant(self, client):
         response = client.get(STREAM, headers={"Origin": "https://evil.example"})
         assert not [h for h in response.headers if h.lower().startswith("access-control-")]
+
+
+def test_a_malformed_origin_gets_403_from_the_server(client):
+    assert client.get(STREAM, headers={"Origin": "http://[::1"}).status_code == 403
 
 
 class TestWhatStillWorks:

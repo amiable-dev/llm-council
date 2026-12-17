@@ -107,6 +107,23 @@ ALLOWED = [
 ]
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".ssh/id_rsa.example",
+        ".aws/credentials.sample",
+        ".gnupg/secring.gpg.template",
+        ".config/gcloud/adc.json.example",
+        ".config/gh/hosts.yml.sample",
+        ".kube/config.example",
+    ],
+)
+def test_a_template_suffix_does_not_reopen_a_credential_directory(path):
+    """`.env.example` is a template. A file INSIDE a credential store is not
+    made safe by ending in `.example`; the directory rule wins."""
+    assert _is_secret_path(path)
+
+
 @pytest.mark.parametrize("path", DENIED)
 def test_a_credential_file_is_denied(path):
     assert _is_secret_path(path), f"{path} would be sent to the model"
