@@ -14,6 +14,7 @@ Usage:
 """
 
 import asyncio
+import logging
 import time
 import uuid
 from typing import Any, AsyncIterator, Dict, List, Optional
@@ -22,6 +23,18 @@ from llm_council.council import run_council_with_fallback
 from llm_council.tier_contract import create_tier_contract
 from llm_council.unified_config import set_request_api_key, clear_request_api_keys
 from llm_council.webhooks.types import WebhookConfig, WebhookEventType
+
+logger = logging.getLogger(__name__)
+
+
+def _generic_error(request_id: str) -> Dict[str, Any]:
+    """What a caller is told when the run raised: never the exception's text."""
+    return {
+        "request_id": request_id,
+        "error": (
+            f"Council deliberation failed. Reference: {request_id} (details are in the server log)."
+        ),
+    }
 
 
 async def run_council(
@@ -214,13 +227,11 @@ async def _run_council_events(
 
         # If there was an error, emit error event
         if council_error is not None:
-            yield {
-                "event": "council.error",
-                "data": {
-                    "request_id": request_id,
-                    "error": str(council_error),
-                },
-            }
+            # #803: the text goes to the server log, the request id to the caller.
+            logger.error(
+                "Council deliberation failed (reference %s)", request_id, exc_info=council_error
+            )
+            yield {"event": "council.error", "data": _generic_error(request_id)}
         else:
             # Emit synthetic stage events if they weren't captured in real-time
             # This ensures SSE stream always has all expected events
@@ -282,15 +293,11 @@ async def _run_council_events(
                 pass
         raise  # Re-raise to properly close the generator
 
-    except Exception as e:
-        # Emit error event for any unexpected errors
-        yield {
-            "event": "council.error",
-            "data": {
-                "request_id": request_id,
-                "error": str(e),
-            },
-        }
+    except Exception:
+        # #803: the exception's text can carry URLs and request details. It
+        # goes to the server log; the caller gets the request id to quote.
+        logger.exception("Council deliberation failed (reference %s)", request_id)
+        yield {"event": "council.error", "data": _generic_error(request_id)}
 
     finally:
         # Cancel task if still running (belt and suspenders cleanup)

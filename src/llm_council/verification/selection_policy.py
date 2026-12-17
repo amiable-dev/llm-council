@@ -86,6 +86,21 @@ _SECRET_NAMES = frozenset(
         "terraform.tfvars",
         "secrets.yaml",
         "secrets.yml",
+        # GHSA-mxj5-m23p-j8c8: the same stores under their other standard names.
+        ".yarnrc.yml",  # Yarn Berry successor of .yarnrc (npmAuthToken)
+        "settings-security.xml",  # Maven master password
+        "application_default_credentials.json",  # gcloud ADC
+        "credentials.json",  # Google OAuth client / service account downloads
+        "client_secret.json",
+        "secrets.json",
+        "secret.json",
+        "terraform.rc",  # Windows spelling of .terraformrc
+        ".flaskenv",
+        ".my.cnf",
+        ".mylogin.cnf",
+        ".vault-token",
+        "wp-config.php",
+        "local.settings.json",  # Azure Functions local secrets
     }
 )
 
@@ -103,11 +118,20 @@ _SECRET_SUFFIXES = (
     ".asc",
     ".kubeconfig",
     ".auto.tfvars",
+    # GHSA-mxj5-m23p-j8c8
+    ".tfvars",  # any variables file, not only terraform.tfvars
+    ".tfvars.json",
+    ".tfstate",  # state holds every secret the plan touched
+    ".tfstate.backup",
+    ".env",  # production.env, app.env
+    ".ppk",
+    ".keytab",
+    ".kdbx",
 )
 
 
 # Basename prefixes (lowercased).
-_SECRET_PREFIXES = ("id_rsa", "id_ecdsa", "id_ed25519")
+_SECRET_PREFIXES = ("id_rsa", "id_dsa", "id_ecdsa", "id_ed25519")
 
 
 # Any path component equal to one of these ⇒ secret (dir-scoped secret stores).
@@ -118,6 +142,23 @@ _SECRET_DIRS = frozenset({".ssh", ".gnupg", ".aws", ".azure", ".kube", ".cargo",
 # match — everything under `.config/gcloud/` is a credential).
 _SECRET_DIR_PREFIXES = (
     (".config", "gcloud"),
+    (".config", "gh"),  # GHSA-mxj5: gh CLI hosts.yml (OAuth token)
+    (".config", "containers"),
+)
+
+# A basename that is a secret only inside a given directory, so an ordinary
+# file of the same name elsewhere is still reviewed.
+_SECRET_NAMES_IN_DIR = ((".m2", "settings.xml"),)
+
+# GHSA-mxj5: key files Google and Firebase issue, under every spelling they use
+# (`service-account`, `service_account`, `serviceAccount`, `firebase-adminsdk`,
+# `client_secret_<id>.apps.googleusercontent.com`).
+_SECRET_JSON_MARKERS = (
+    "service-account",
+    "service_account",
+    "serviceaccount",
+    "firebase-adminsdk",
+    "client_secret_",
 )
 
 
@@ -131,15 +172,18 @@ def _is_secret_path(file_path: str) -> bool:
     name = p.name
     parts = p.parts
 
-    # Templates win: `.env.example` is not a secret even though `.env.` matches.
-    if name.endswith(_TEMPLATE_SUFFIXES):
-        return False
-
+    # Credential directories come first: a file inside one is not made safe by
+    # a template suffix (GHSA-mxj5-m23p-j8c8).
     if any(part in _SECRET_DIRS for part in parts):
         return True
     for lead, sub in _SECRET_DIR_PREFIXES:
         if lead in parts and sub in parts:
             return True
+
+    # Otherwise templates win: `.env.example` is not a secret even though
+    # `.env.` matches.
+    if name.endswith(_TEMPLATE_SUFFIXES):
+        return False
 
     # `.env` and `.env.<anything-but-a-template>`
     if name == ".env" or name.startswith(".env."):
@@ -156,8 +200,10 @@ def _is_secret_path(file_path: str) -> bool:
         return True
     if name.endswith(_SECRET_SUFFIXES):
         return True
-    # `*service-account*.json` (GCP)
-    if name.endswith(".json") and "service-account" in name:
+    if any(d in parts and name == n for d, n in _SECRET_NAMES_IN_DIR):
+        return True
+    # Google / Firebase key files, by any of their spellings
+    if name.endswith(".json") and any(marker in name for marker in _SECRET_JSON_MARKERS):
         return True
     return False
 

@@ -6,11 +6,11 @@ We release patches for security vulnerabilities in the following versions:
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 1.0.x   | :white_check_mark: |
 | 0.56.x  | :white_check_mark: |
 | 0.55.x  | :white_check_mark: |
 | 0.54.x  | :white_check_mark: |
-| 0.53.x  | :white_check_mark: |
-| < 0.53  | :x:                |
+| < 0.54  | :x:                |
 
 Security fixes ship as patch releases on the latest minor. We do not backport to
 unsupported minors; upgrade to a supported version.
@@ -74,12 +74,14 @@ Please include:
 
 - Keep `.env` files in `.gitignore`
 - Use `LLM_COUNCIL_SUPPRESS_WARNINGS=false` in production
-- Set `LLM_COUNCIL_API_TOKEN` on any server reachable by others; without it, caller-supplied webhooks are refused
+- Set `LLM_COUNCIL_API_TOKEN` on any server reachable by others; without it, caller-supplied webhooks are refused, and so is every council request not addressed to `localhost` (see Network Security)
 - Webhooks are delivered only to `https` destinations that resolve to public addresses; allowlist anything else with `LLM_COUNCIL_WEBHOOK_ALLOWED_HOSTS`
 
 ### Network Security
 
 - `llm-council serve` listens on `127.0.0.1` by default. Pass `--host 0.0.0.0` only when other machines need to reach it, and set `LLM_COUNCIL_API_TOKEN` when you do
+- A server with no `LLM_COUNCIL_API_TOKEN` accepts council requests only when the `Host` header is listed in `LLM_COUNCIL_SERVE_ALLOWED_HOSTS`, or is `localhost`/loopback on a connection that itself comes from a loopback address, and refuses requests a browser makes on behalf of another website (`Sec-Fetch-Site: cross-site`, `same-site` on an allowlisted name, or an `Origin` that is not loopback, an allowed host, or listed in `LLM_COUNCIL_SERVE_ALLOWED_ORIGINS`). This stops a web page you visit from spending your key and stops DNS rebinding. A program on another machine that forges `Host: localhost` is refused, because its connection is not loopback. This is still not authentication: a non-browser client that sends an allowlisted `Host` is served, and so is anyone reaching the server through a proxy on the same machine that rewrites `Host` to a loopback name without passing `X-Forwarded-For`. A reachable server needs the token. The cross-site check relies on the `Sec-Fetch-Site` header, which browsers send only to `https` and `localhost` addresses (Chrome 76, Firefox 90, Safari 16.4 and later): a tokenless server allowlisted under a plain-`http` name or LAN address is still exposed to a cross-site `GET` from a page its users visit. Use the token there
+- Send a caller's own OpenRouter key in the `X-OpenRouter-API-Key` header or a POST body, never in the URL. The server masks `api_key=` in its own access log, but a proxy in front of it logs the URL as it arrives
 
 - Use HTTPS for all external communications
 - Configure webhook HTTPS enforcement: `LLM_COUNCIL_WEBHOOK_HTTPS_ONLY=true`
@@ -108,9 +110,17 @@ Accordingly:
   files it read; it makes no claim that an adversary could not have influenced
   the verdict.
 
-What ADR-053 *does* guarantee: confidentiality against accident (credential files
-are never transmitted), and coverage honesty (a `pass` is never returned over a
-file the council did not read).
+What ADR-053 *does* guarantee: a file whose path matches the compiled-in list of
+credential file names is never transmitted, and coverage is honest (a `pass` is
+never returned over a file the council did not read).
+
+The list is matched on the file's **name and directory**, not its content. It
+covers the standard names credential tools use (`.env` and `*.env`, registry
+configs, cloud key files, SSH and other private keys, Terraform variables and
+state, and similar). It cannot recognise a secret in a file with an ordinary
+name, and it deliberately leaves out names that usually hold no secret, such as
+`gradle.properties`, `database.yml`, `nuget.config` and `auth.json`. Keep secrets out of git;
+the list is a backstop for accidents, not a scanner.
 
 ### Verification reads only committed content
 

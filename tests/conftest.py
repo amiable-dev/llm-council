@@ -19,6 +19,18 @@ def reset_env(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def allow_the_test_client_host(monkeypatch):
+    """GHSA-8cv5-m2vr-jq7w: with no API token, `serve` only takes requests
+    addressed to loopback. Starlette's TestClient addresses `testserver`, so
+    allow that name here; the guard's own tests remove this again."""
+    monkeypatch.setenv("LLM_COUNCIL_SERVE_ALLOWED_HOSTS", "testserver")
+    # A token or origin list in the developer's own shell would change which
+    # requests these tests see refused.
+    monkeypatch.delenv("LLM_COUNCIL_SERVE_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.delenv("LLM_COUNCIL_API_TOKEN", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def isolate_performance_store(tmp_path, monkeypatch):
     """#693: no test may append to the operator's real performance store.
 

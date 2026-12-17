@@ -622,10 +622,10 @@ def serve_http(host: str = "127.0.0.1", port: int = 8000):
 
     if not _is_loopback_host(host) and not os.environ.get("LLM_COUNCIL_API_TOKEN"):
         print(
-            f"WARNING: binding {host} without authentication. Anyone who can reach "
-            f"port {port} can run councils on your API key.\n"
-            "         Set LLM_COUNCIL_API_TOKEN to require a bearer token, or bind "
-            "127.0.0.1 to keep the server local.",
+            f"WARNING: binding {host} with no LLM_COUNCIL_API_TOKEN. Requests not "
+            "addressed to localhost get 403.\n"
+            "         Set the token, or LLM_COUNCIL_SERVE_ALLOWED_HOSTS (no auth: "
+            "any client that can connect is served).",
             file=sys.stderr,
         )
 

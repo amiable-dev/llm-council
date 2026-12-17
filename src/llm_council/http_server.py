@@ -20,15 +20,18 @@ Or programmatically:
 """
 
 import hmac
+import logging
 from contextlib import asynccontextmanager
 import os
+import uuid
 from typing import Any, AsyncIterator, Dict, List, Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Security
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Security
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
+from llm_council import access_log, http_guard
 from llm_council.council import run_full_council
 from llm_council.unified_config import (
     set_request_api_key,
@@ -91,6 +94,43 @@ async def verify_token(
 
 # Dependency for protected endpoints
 auth_dependency = Depends(verify_token)
+
+
+async def refuse_other_websites(request: Request) -> None:
+    """GHSA-8cv5-m2vr-jq7w: with no API token, take council requests only from
+    this machine or an allowlisted host, and never on behalf of another website.
+
+    A server with a token is unchanged; the token is the control there.
+    """
+    if get_api_token() is not None:
+        return
+    allowed_hosts, allowed_origins = http_guard.allowed_from_env(os.environ)
+    reason = http_guard.refusal(
+        peer=request.client.host if request.client else None,
+        host=request.headers.get("host"),
+        origin=request.headers.get("origin"),
+        sec_fetch_site=request.headers.get("sec-fetch-site"),
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
+    if reason is not None:
+        raise HTTPException(status_code=403, detail=reason)
+
+
+origin_dependency = Depends(refuse_other_websites)
+
+logger = logging.getLogger(__name__)
+
+# GHSA-7xfc-m2wc-35q7: mask `api_key=` in uvicorn's access log, however the app
+# is started.
+access_log.install()
+
+#: Where a caller sends their own OpenRouter key without putting it in the URL.
+API_KEY_HEADER = "X-OpenRouter-API-Key"
+_QUERY_KEY_DEPRECATED = (
+    f"The api_key query parameter is deprecated: a URL is written to logs. Send "
+    f"the key in the {API_KEY_HEADER} header, or POST /v1/council/stream."
+)
 from llm_council.webhooks.sse import council_event_generator, get_sse_headers
 from llm_council.webhooks.run_session import drain_webhook_deliveries
 from llm_council.webhooks.types import WebhookConfig
@@ -276,7 +316,7 @@ def _authorize_request_webhook(url: str) -> None:
     "/v1/council/run",
     response_model=CouncilResponse,
     tags=["Council"],
-    dependencies=[auth_dependency],
+    dependencies=[auth_dependency, origin_dependency],
 )
 async def council_run(request: CouncilRequest) -> CouncilResponse:
     """Run the full council deliberation.
@@ -378,28 +418,49 @@ async def council_run(request: CouncilRequest) -> CouncilResponse:
         )
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
+        # #803: the exception's text can carry URLs and request details. It
+        # goes to the server log; the caller gets a reference to quote.
+        reference = uuid.uuid4().hex[:12]
+        logger.exception("Council deliberation failed (reference %s)", reference)
         raise HTTPException(
             status_code=500,
-            detail=f"Council deliberation failed: {e}",
-        )
+            detail=(
+                f"Council deliberation failed. Reference: {reference} "
+                "(details are in the server log)."
+            ),
+        ) from None
     finally:
         # Clear request-scoped API keys (cleanup for this async context)
         clear_request_api_keys()
 
 
-@app.get("/v1/council/stream", tags=["Council"], dependencies=[auth_dependency])
+@app.get(
+    "/v1/council/stream",
+    tags=["Council"],
+    dependencies=[auth_dependency, origin_dependency],
+)
 async def council_stream(
     prompt: str = Query(..., description="The question to deliberate"),
     models: Optional[str] = Query(
         default=None, description="Comma-separated list of models (uses defaults if omitted)"
     ),
     api_key: Optional[str] = Query(
-        default=None, description="OpenRouter API key (or set OPENROUTER_API_KEY env)"
+        default=None,
+        deprecated=True,
+        description=(
+            "Deprecated: a URL is written to logs. Send the key in the "
+            "X-OpenRouter-API-Key header, or use POST /v1/council/stream."
+        ),
     ),
     stream_tokens: bool = Query(
         default=False,
         description="ADR-046 P2: also stream chairman synthesis tokens as synthesis.delta events",
+    ),
+    header_api_key: Optional[str] = Header(
+        default=None,
+        alias=API_KEY_HEADER,
+        description="OpenRouter API key (or set OPENROUTER_API_KEY on the server)",
     ),
 ) -> StreamingResponse:
     """Stream council deliberation events via Server-Sent Events (SSE).
@@ -432,19 +493,80 @@ async def council_stream(
     });
     ```
 
-    API key can be provided as a query parameter or via OPENROUTER_API_KEY
-    environment variable.
+    Send your own OpenRouter key in the `X-OpenRouter-API-Key` header, or set
+    OPENROUTER_API_KEY on the server. A browser `EventSource` cannot set
+    headers: use `fetch` with POST /v1/council/stream instead. The `api_key`
+    query parameter still works but is deprecated (GHSA-7xfc-m2wc-35q7).
     """
-    # BYOK: Use provided key or fall back to environment (via unified config)
-    effective_api_key = api_key or get_api_key("openrouter")
+    headers = get_sse_headers()
+    if api_key:
+        logger.warning("GET /v1/council/stream: the api_key query parameter is deprecated")
+        headers = {
+            **headers,
+            "Deprecation": "true",
+            "X-LLM-Council-Deprecated": _QUERY_KEY_DEPRECATED,
+        }
+    return _stream(prompt, models, header_api_key or api_key, stream_tokens, headers)
+
+
+class CouncilStreamRequest(BaseModel):
+    """Body of POST /v1/council/stream."""
+
+    prompt: str = Field(..., description="The question to deliberate")
+    models: Optional[str] = Field(
+        default=None, description="Comma-separated list of models (uses defaults if omitted)"
+    )
+    api_key: Optional[str] = Field(
+        default=None, description="OpenRouter API key (or set OPENROUTER_API_KEY on the server)"
+    )
+    stream_tokens: bool = Field(
+        default=False, description="Also stream chairman synthesis tokens as synthesis.delta events"
+    )
+
+
+@app.post(
+    "/v1/council/stream",
+    tags=["Council"],
+    dependencies=[auth_dependency, origin_dependency],
+)
+async def council_stream_post(
+    request: CouncilStreamRequest,
+    header_api_key: Optional[str] = Header(default=None, alias=API_KEY_HEADER),
+) -> StreamingResponse:
+    """Stream council deliberation events, with the request in the body.
+
+    The same event stream as GET /v1/council/stream. Use this from a browser
+    (`fetch` with a streamed response) or any client that should keep the
+    caller's key out of the URL (GHSA-7xfc-m2wc-35q7).
+    """
+    return _stream(
+        request.prompt,
+        request.models,
+        header_api_key or request.api_key,
+        request.stream_tokens,
+        get_sse_headers(),
+    )
+
+
+def _stream(
+    prompt: str,
+    models: Optional[str],
+    caller_api_key: Optional[str],
+    stream_tokens: bool,
+    headers: Dict[str, str],
+) -> StreamingResponse:
+    # BYOK: the caller's key, or the server's (via unified config)
+    effective_api_key = caller_api_key or get_api_key("openrouter")
     if not effective_api_key:
         raise HTTPException(
             status_code=400,
-            detail="API key required. Pass 'api_key' query param or set OPENROUTER_API_KEY environment variable.",
+            detail=(
+                f"API key required. Send it in the {API_KEY_HEADER} header or the POST "
+                "body, or set OPENROUTER_API_KEY on the server."
+            ),
         )
-
     return StreamingResponse(
         council_event_generator(prompt, models, effective_api_key, stream_tokens=stream_tokens),
         media_type="text/event-stream",
-        headers=get_sse_headers(),
+        headers=headers,
     )

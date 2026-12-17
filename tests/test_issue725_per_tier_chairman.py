@@ -251,4 +251,4 @@ class TestTheSynthesisCallUsesIt:
         result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
         assert "llm_council.council.COUNCIL_MODELS" in result.stderr
-        assert "next major release" in result.stderr
+        assert "2.0.0" in result.stderr

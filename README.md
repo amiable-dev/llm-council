@@ -24,7 +24,7 @@
 </p>
 
 <!-- security-advisory:GHSA-v5x5-4w8j-gwvq:start
-     Added 2026-12-08 with v0.56.2. Remove once v0.58.0 has shipped (tracked in #761).
+     Added 2026-12-08 with v0.56.2. Remove once v1.1.0 has shipped (tracked in #761).
      Add the CVE identifier here when one is assigned. -->
 > [!IMPORTANT]
 > **Security advisory: upgrade to 0.56.2 or later if you run `verify` or `gate` on Windows.**
@@ -1263,6 +1263,8 @@ The SSE endpoint is available at `GET /v1/council/stream`:
 # Stream council deliberation
 curl -N "http://localhost:8000/v1/council/stream?prompt=What+is+AI"
 ```
+
+To use your own OpenRouter key, send it in the `X-OpenRouter-API-Key` header, or `POST /v1/council/stream` with the request in a JSON body. Do not put it in the URL: the `api_key` query parameter is deprecated. A server started with no `LLM_COUNCIL_API_TOKEN` answers `403` to council requests that are not addressed to `localhost` or that another website makes; see the [HTTP API guide](docs/guides/http-api.md#requests-from-browsers-and-other-hosts).
 
 **Custom Integration:**
 
