@@ -430,28 +430,12 @@ def _external_telemetry_status() -> Dict[str, Any]:
 def _estimated_durations(council_size: int) -> dict:
     """Per-tier duration estimates taken from the tier's own timeout budget.
 
-    A council run is bounded by its tier's total budget, so that number — not a
-    hand-written range that drifts from the config beside it — is the honest
-    thing to quote. Reads through `_get_tier_timeout`, so environment overrides
-    (ADR-012 Section 5) are reflected rather than contradicted.
+    Reads through `_get_tier_timeout`, so environment overrides (ADR-012
+    Section 5) are reflected. The rule itself is `health_report.estimated_durations`.
     """
-    notes = {
-        "quick": "fastest models",
-        "balanced": "most models",
-        "high": f"all {council_size} models",
-        "reasoning": "extended thinking; raise MCP_TIMEOUT",
-    }
-    estimates = {}
-    for tier_name, note in notes.items():
-        try:
-            budget = int(_get_tier_timeout(tier_name)["total"])
-        except Exception:
-            # A health check that throws is strictly worse than one that admits
-            # it could not read a budget.
-            estimates[tier_name] = f"unknown ({note})"
-            continue
-        estimates[tier_name] = f"up to {budget}s server budget ({note})"
-    return estimates
+    from .health_report import estimated_durations
+
+    return estimated_durations(council_size, lambda tier: _get_tier_timeout(tier))
 
 
 @mcp.tool()
@@ -479,6 +463,8 @@ async def council_health_check(deep: bool = True, tier: str = "high") -> str:
     """
     from importlib.metadata import version as pkg_version
 
+    from . import health_report
+
     try:
         council_version = pkg_version("llm-council-core")
     except Exception:
@@ -496,7 +482,6 @@ async def council_health_check(deep: bool = True, tier: str = "high") -> str:
     # unrecognised value, so the reported tier is the one that would run.
     default_tier = tier if tier in _get_tier_model_pools() else "high"
 
-    config_warnings = []
     tier_error = None
 
     # These lookups can themselves raise on a malformed config. A health check
@@ -512,19 +497,7 @@ async def council_health_check(deep: bool = True, tier: str = "high") -> str:
         # same guard rather than able to bypass the not-ready path.
         key_source = get_key_source()
     except Exception as e:
-        config_error = f"{type(e).__name__}: {e}"
-        return json.dumps(
-            {
-                "version": council_version,
-                "ready": False,
-                "message": f"Configuration could not be loaded ({config_error}).",
-                "config_warnings": [
-                    f"Reading council configuration failed ({config_error}); "
-                    "consult_council would fail on this configuration."
-                ],
-            },
-            indent=2,
-        )
+        return json.dumps(health_report.config_unreadable(council_version, e), indent=2)
 
     try:
         effective_models = list(create_tier_contract(default_tier).allowed_models)
@@ -535,19 +508,10 @@ async def council_health_check(deep: bool = True, tier: str = "high") -> str:
         # function was just fixed to avoid (council review of #608).
         tier_error = f"{type(e).__name__}: {e}"
         effective_models = []
-        config_warnings.append(
-            f"Tier '{default_tier}' could not be resolved ({tier_error}). "
-            "consult_council resolves the same contract with no fallback, so a "
-            "real run would fail."
-        )
 
-    if tier_error is None and sorted(configured_models) != sorted(effective_models):
-        config_warnings.append(
-            "council.models and the resolved tier pool disagree: a real "
-            f"consult_council run at the '{default_tier}' tier uses "
-            f"{effective_models}, not {configured_models}. Set "
-            f"tiers.pools.{default_tier}.models to match, or rely on the tier pool."
-        )
+    config_warnings = health_report.tier_config_warnings(
+        default_tier, configured_models, effective_models, tier_error
+    )
 
     # Heterogeneous by design (strings, bools, nested dicts) and mutated below,
     # so annotate rather than let mypy infer a union from the literal — the
@@ -584,122 +548,70 @@ async def council_health_check(deep: bool = True, tier: str = "high") -> str:
         checks["configured_council_models"] = configured_models
         checks["config_warnings"] = config_warnings
 
-    # Quick connectivity test with a fast, cheap model
-    if checks["api_key_configured"]:
-        try:
-            start = time.time()
-            response = await query_model_with_status(
-                DEFAULT_HEALTH_CHECK_MODEL,  # Fast, cheap, GA probe model
-                [{"role": "user", "content": "ping"}],
-                timeout=10.0,
-            )
-            latency_ms = int((time.time() - start) * 1000)
-
-            checks["api_connectivity"] = {
-                "status": response["status"],
-                "latency_ms": latency_ms,
-                "test_model": DEFAULT_HEALTH_CHECK_MODEL,
-                # #596: say what this probe does and does not cover. It pings a
-                # cheap lite model, so it answers "is the API reachable", not
-                # "will the council complete" — during a chairman outage those
-                # diverge, and this reported ready:true for an hour while every
-                # real run failed.
-                "probe_scope": "connectivity_only",
-                "caveat": (
-                    "This probe covers a lite model only; it does not exercise the "
-                    "chairman or the council models. See the top-level ready_scope "
-                    "for whether the chairman was probed separately."
-                ),
-            }
-
-            if response["status"] == STATUS_OK:
-                # Connectivity is necessary but not sufficient: a council with
-                # no resolvable models cannot deliberate however healthy the
-                # API is (council review of #608).
-                if tier_error is not None:
-                    checks["ready"] = False
-                    checks["message"] = (
-                        f"Tier '{default_tier}' could not be resolved ({tier_error}). "
-                        "consult_council would fail on this configuration."
-                    )
-                elif not effective_models:
-                    checks["ready"] = False
-                    checks["message"] = (
-                        f"Tier '{default_tier}' resolved to no models, so the council "
-                        "has nothing to deliberate with. Configure "
-                        f"tiers.pools.{default_tier}.models or council.models."
-                    )
-                else:
-                    checks["ready"] = True
-                    # #660 (F5): `ready` is read as a go/no-go gate before an
-                    # expensive run. The deep block below can still set it back
-                    # to False on an unreachable chairman — which is the point
-                    # of probing by default.
-                    checks["message"] = (
-                        "Council is ready. Use consult_council to ask questions."
-                        if deep
-                        else (
-                            "API is reachable and the tier resolves to models. This does "
-                            "NOT probe the chairman, whose stage-3 synthesis is the single "
-                            "point of failure that turns an otherwise-successful run into "
-                            "a verdict-less one — omit deep=false to include it."
-                        )
-                    )
-            else:
-                checks["ready"] = False
-                checks["message"] = (
-                    f"API connectivity issue: {response.get('error', 'Unknown error')}"
-                )
-
-            # #596/#660: probe the model that actually performs synthesis.
-            # Skipped when connectivity already failed — the chairman probe
-            # cannot add information then, and it would bill a second failing
-            # call during an outage.
-            if deep and response["status"] == STATUS_OK:
-                try:
-                    chair_start = time.time()
-                    chair_response = await query_model_with_status(
-                        chairman_model,
-                        [{"role": "user", "content": "ping"}],
-                        timeout=30.0,
-                    )
-                    chair_latency = int((time.time() - chair_start) * 1000)
-                    # The probe completed, so `ready` is now a statement about
-                    # the chairman too. Widened here and nowhere else.
-                    checks["ready_scope"] = "chairman_probed"
-                    checks["chairman_connectivity"] = {
-                        "status": chair_response["status"],
-                        "latency_ms": chair_latency,
-                        "model": chairman_model,
-                    }
-                    if chair_response["status"] != STATUS_OK:
-                        detail = chair_response.get("error") or "no detail returned"
-                        checks["chairman_connectivity"]["error"] = detail
-                        checks["ready"] = False
-                        checks["message"] = (
-                            f"Chairman model {chairman_model} is not answering "
-                            f"({chair_response['status']}: {detail}). Stage-3 synthesis "
-                            "would fail, so the council cannot produce a verdict."
-                        )
-                except Exception as e:
-                    checks["chairman_connectivity"] = {
-                        "status": "error",
-                        "model": chairman_model,
-                        "error": f"{type(e).__name__}: {e}",
-                    }
-                    checks["ready"] = False
-                    checks["message"] = f"Chairman probe failed: {type(e).__name__}: {e}"
-
-        except Exception as e:
-            checks["api_connectivity"] = {
-                "status": "error",
-                "error": str(e),
-            }
-            checks["ready"] = False
-            checks["message"] = f"Health check failed: {e}"
-    else:
+    if not checks["api_key_configured"]:
         checks["ready"] = False
         checks["message"] = "OPENROUTER_API_KEY not configured. Set it in environment or .env file."
+        return json.dumps(checks, indent=2)
+
+    # Quick connectivity test with a fast, cheap model
+    try:
+        start = time.time()
+        response = await query_model_with_status(
+            DEFAULT_HEALTH_CHECK_MODEL,  # Fast, cheap, GA probe model
+            [{"role": "user", "content": "ping"}],
+            timeout=10.0,
+        )
+        latency_ms = int((time.time() - start) * 1000)
+
+        checks["api_connectivity"] = health_report.connectivity_entry(
+            response["status"], latency_ms, DEFAULT_HEALTH_CHECK_MODEL
+        )
+        # The chairman probe below can still set `ready` back to False on an
+        # unreachable chairman, which is the point of probing by default.
+        checks["ready"], checks["message"] = health_report.readiness(
+            probe=response,
+            tier_error=tier_error,
+            effective_models=effective_models,
+            default_tier=default_tier,
+            deep=deep,
+        )
+
+        # #596/#660: probe the model that actually performs synthesis.
+        # Skipped when connectivity already failed — the chairman probe
+        # cannot add information then, and it would bill a second failing
+        # call during an outage.
+        if deep and response["status"] == STATUS_OK:
+            try:
+                chair_start = time.time()
+                chair_response = await query_model_with_status(
+                    chairman_model,
+                    [{"role": "user", "content": "ping"}],
+                    timeout=30.0,
+                )
+                chair_latency = int((time.time() - chair_start) * 1000)
+                # The probe completed, so `ready` is now a statement about
+                # the chairman too. Widened here and nowhere else.
+                checks["ready_scope"] = "chairman_probed"
+                entry, failure = health_report.chairman_entry(
+                    chair_response, chair_latency, chairman_model
+                )
+                checks["chairman_connectivity"] = entry
+                if failure is not None:
+                    checks["ready"] = False
+                    checks["message"] = failure
+            except Exception as e:
+                checks["chairman_connectivity"], checks["message"] = (
+                    health_report.chairman_probe_raised(e, chairman_model)
+                )
+                checks["ready"] = False
+
+    except Exception as e:
+        checks["api_connectivity"] = {
+            "status": "error",
+            "error": str(e),
+        }
+        checks["ready"] = False
+        checks["message"] = f"Health check failed: {e}"
 
     return json.dumps(checks, indent=2)
 

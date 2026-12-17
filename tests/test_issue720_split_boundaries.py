@@ -29,6 +29,7 @@ ONE_WAY = {
     "verification/blob_selection.py": {"file_ops"},
     "config_models.py": {"unified_config"},
     "consult_render.py": {"mcp_server"},
+    "health_report.py": {"mcp_server"},
     "council_config.py": {"council", "council_full", "council_stages"},
     "council_fallback.py": {"council", "council_full"},
     "council_full.py": {"council"},
