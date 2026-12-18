@@ -39,10 +39,14 @@ import time
 from typing import Any, Awaitable, Callable, Dict, Optional, ParamSpec, Set, TypeVar
 
 from ..council_config import _get_council_models
+from ..council_usage import is_public_failure_message
 from .event_bridge import DispatchMode, EventBridge
 from .types import WebhookConfig, WebhookEventType
 
 logger = logging.getLogger(__name__)
+
+#: What a caller's webhook is told in place of text that may be an exception's.
+_WITHHELD = "Council deliberation failed (details are in the server log)."
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -103,10 +107,11 @@ class _Session:
             await self._emit(WebhookEventType.COMPLETE, {"status": "complete"})
             return
         if failed:
-            await self._emit(
-                WebhookEventType.ERROR,
-                {"status": "failed", "error": str(stage3.get("response", ""))[:500]},
-            )
+            # #803: only a message the council wrote itself goes to the caller.
+            text = stage3.get("response")
+            if not is_public_failure_message(text):
+                text = _WITHHELD
+            await self._emit(WebhookEventType.ERROR, {"status": "failed", "error": text})
             return
         await self._emit(
             WebhookEventType.COMPLETE,
@@ -121,7 +126,14 @@ class _Session:
     async def fail(self, error: BaseException) -> None:
         await self._emit(
             WebhookEventType.ERROR,
-            {"status": "failed", "error_type": type(error).__name__, "error": str(error)[:500]},
+            {
+                "status": "failed",
+                "error_type": type(error).__name__,
+                # #803: never the exception's message; it can carry provider
+                # URLs and request details. The caller that started the run
+                # logs it.
+                "error": _WITHHELD,
+            },
         )
 
     async def _shutdown(self) -> None:
@@ -175,8 +187,13 @@ def deliver_council_webhooks(fn: Callable[P, Awaitable[R]]) -> Callable[P, Await
             await session.fail(e)
             await session.close(background=True)
             raise
-        await session.finish(result)
-        await session.close(background)
+        try:
+            await session.finish(result)
+        except Exception as e:
+            # Reporting the result must never replace it.
+            logger.warning("Webhook terminal event not sent: %s", type(e).__name__)
+        finally:
+            await session.close(background)
         return result
 
     return wrapper

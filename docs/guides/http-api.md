@@ -264,7 +264,7 @@ curl -X POST http://localhost:8000/v1/council/run \
 |-------|------|--------|
 | `council.deliberation_start` | The run begins | `query` (first 100 characters), `models` |
 | `council.complete` | The run produced an answer | `status`, `model_count`, `cache_hit`, `result` (`stage1`, `stage2`, `stage3`) |
-| `council.error` | The run raised, or every model failed | `status`, `error`, and `error_type` when it raised |
+| `council.error` | The run raised, or every model failed | `status`, `error`, and `error_type` when it raised. When it raised, `error` is a fixed message, never the exception's text; the detail is in the server log |
 
 Every event carries the same `request_id`, and the terminal events carry `duration_ms`.
 
