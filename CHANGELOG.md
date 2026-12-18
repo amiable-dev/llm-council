@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
+**HTTP server hardening, following the review of 1.0.0.** Nothing here changes the CLI or the MCP tools.
+
+**Who should read on:**
+
+- **Your client reads the error text of a failed run** from the stream's `council.error` event or from a webhook. That text is now a fixed message; the detail is in the server log. See Security below.
+- **Other people can use your `llm-council serve`.** Three new settings bound what one request may ask for. They are off until you set them. See Added below.
+
 ### Added
 - **Optional limits on what one HTTP request may ask for ([#804](https://github.com/amiable-dev/llm-council/issues/804)).** `LLM_COUNCIL_SERVE_MAX_PROMPT_CHARS` (a longer prompt gets `413`), `LLM_COUNCIL_SERVE_MAX_MODELS` (more models gets `422`) and `LLM_COUNCIL_SERVE_MAX_CONCURRENT` (a request beyond that many runs in progress gets `429` with `Retry-After`). They apply to `/v1/council/run` and both stream endpoints. **All three are off unless you set them**, so nothing an earlier version served is refused; set them when other people can use your server. A value that is not a whole number makes those endpoints answer `503` naming the variable. The concurrency limit is per process, and none of these is a spending cap.
 
