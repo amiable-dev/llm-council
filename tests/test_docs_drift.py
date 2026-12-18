@@ -54,9 +54,10 @@ def _env_reads_in_src() -> set:
             )
             names.update(expansion)
     # Read through a mapping passed in, so no pattern above can see them.
-    from llm_council import http_guard
+    from llm_council import http_guard, http_limits
 
     names.update({http_guard.ALLOWED_HOSTS_ENV, http_guard.ALLOWED_ORIGINS_ENV})
+    names.update({http_limits.PROMPT_ENV, http_limits.MODELS_ENV, http_limits.CONCURRENT_ENV})
     return names
 
 

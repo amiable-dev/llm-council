@@ -177,6 +177,22 @@ A server **with** a token does not apply these checks; the token decides.
 
 The cross-site check depends on a header browsers send only to `https` and `localhost` addresses. A tokenless server allowlisted under a plain-`http` name or LAN address is not protected from a cross-site `GET`; set the token there.
 
+## Limits
+
+By default the server accepts a prompt of any length, any number of models, and any number of runs at once. If people other than you can use it, set limits:
+
+| Variable | Bounds | Over the limit |
+|----------|--------|----------------|
+| `LLM_COUNCIL_SERVE_MAX_PROMPT_CHARS` | Prompt length, in characters | `413` |
+| `LLM_COUNCIL_SERVE_MAX_MODELS` | Models named in one request | `422` |
+| `LLM_COUNCIL_SERVE_MAX_CONCURRENT` | Council runs in progress at once in this process | `429` with `Retry-After` |
+
+They apply to `/v1/council/run` and both stream endpoints. Each is off when unset or `0`. A value that is not a whole number makes those endpoints answer `503` naming the variable, so a typo cannot silently mean "no limit".
+
+What each one counts: the prompt limit measures `prompt` only (`evidence` has its own budget), and the model limit counts the models a request names, so a request that names none runs your configured council whatever its size. None of them limits the size of the HTTP request body itself; put a body-size limit on the proxy in front of the server.
+
+Two things these do not do. The concurrency limit is per process: with several workers or instances, each has its own count. And none of them is a spending cap or a per-caller rate limit; for those use the budget settings, your provider's limits, or a proxy in front of the server.
+
 ## SSE Events
 
 | Event | Description |
