@@ -46,6 +46,7 @@ from llm_council.council_stages import (
     stage3_synthesize_final,
 )
 from llm_council.council_usage import (
+    ALL_MODELS_FAILED_FULL,
     _build_usage_summary,
     persist_council_performance,
     resolve_stage_timeout,
@@ -185,7 +186,7 @@ async def run_full_council(
         return (
             [],
             [],
-            {"model": "error", "response": "All models failed to respond. Please try again."},
+            {"model": "error", "response": ALL_MODELS_FAILED_FULL},
             {"usage": total_usage},
         )
 

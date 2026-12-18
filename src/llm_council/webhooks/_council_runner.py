@@ -20,6 +20,7 @@ import uuid
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from llm_council.council import run_council_with_fallback
+from llm_council.council_usage import is_public_failure_message
 from llm_council.tier_contract import create_tier_contract
 from llm_council.unified_config import set_request_api_key, clear_request_api_keys
 from llm_council.webhooks.types import WebhookConfig, WebhookEventType
@@ -35,6 +36,20 @@ def _generic_error(request_id: str) -> Dict[str, Any]:
             f"Council deliberation failed. Reference: {request_id} (details are in the server log)."
         ),
     }
+
+
+def _failure_text_for_caller(request_id: str, synthesis: Any) -> str:
+    """The `error` of a failed run's `council.error` event.
+
+    Only the messages the council writes itself pass through. Anything else
+    may be an exception's message (the orchestrator puts one in its synthesis
+    when a run raises, #803): it goes to the server log (%r keeps it on one
+    line) and the caller gets the request id to quote.
+    """
+    if is_public_failure_message(synthesis):
+        return str(synthesis)
+    logger.error("Council deliberation failed (reference %s): %r", request_id, synthesis)
+    return str(_generic_error(request_id)["error"])
 
 
 async def run_council(
@@ -257,13 +272,10 @@ async def _run_council_events(
             status = council_result.get("metadata", {}).get("status", "complete")
 
             if status == "failed":
+                error = _failure_text_for_caller(request_id, council_result.get("synthesis"))
                 yield {
                     "event": "council.error",
-                    "data": {
-                        "request_id": request_id,
-                        "error": council_result.get("synthesis", "Unknown error"),
-                        "status": status,
-                    },
+                    "data": {"request_id": request_id, "error": error, "status": status},
                 }
             else:
                 yield {

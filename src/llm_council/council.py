@@ -181,6 +181,7 @@ from llm_council.council_usage import (  # noqa: E402
     TIMEOUT_RESPONSE_DEADLINE,
     TIMEOUT_STAGE_FLOOR,
     TIMEOUT_SYNTHESIS_TRIGGER,
+    ALL_MODELS_FAILED,
     ProgressCallback,
     _add_cost_to_usage,
     _build_usage_summary,
@@ -416,7 +417,7 @@ async def run_council_with_fallback(
         if not stage1_results:
             result["metadata"]["status"] = "failed"
             result["metadata"]["synthesis_type"] = "none"
-            result["synthesis"] = "Error: All models failed to respond. Please try again."
+            result["synthesis"] = ALL_MODELS_FAILED
             result["metadata"]["warning"] = generate_partial_warning(
                 model_statuses, requested_models
             )
