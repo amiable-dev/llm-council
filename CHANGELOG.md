@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - **The last two places an exception's text reached an HTTP caller are closed ([#803](https://github.com/amiable-dev/llm-council/issues/803)).** 1.0.0 fixed the 500 response and the stream's own error path. Two remained, found by raising inside a stage and scanning everything the caller receives. On `GET`/`POST /v1/council/stream`, a run that raised ended with `council.error` carrying `Error: Unexpected failure - <exception text>`; it now carries `Council deliberation failed. Reference: <request_id> (details are in the server log).`, and the text is logged under that id. On a caller's webhook, the `council.error` payload's `error` field carried the first 500 characters of the exception; it is now a fixed message, and `error_type` (the exception's class name) is unchanged. **Behaviour change** for clients that read either text. The CLI and MCP tools, whose caller is the operator, still show the full text. The HTTP surfaces now pass a failed run's text to the caller only when it is one of the messages the council writes itself ("All models failed to respond", "Council timed out before any models responded"); any other text is withheld and logged.
 
+### Fixed
+- **`POST /v1/council/run` clears the caller's key on every exit path ([#805](https://github.com/amiable-dev/llm-council/issues/805)).** The request-scoped key was set before the block whose `finally` clears it, so a refused webhook destination or a failure preparing evidence left it set for the rest of that request's context. It is now set immediately before that block. No leak between requests was found: the key is held per request.
+- **A 401 carries `WWW-Authenticate: Bearer` (#805).**
+
+### Deprecated
+- **An unknown `verdict_type` on `POST /v1/council/run` (#805).** It still runs as `synthesis`, as before. The response now says so in `metadata.verdict_type_fallback` (the value used and the accepted values) and the server logs a warning. It will be rejected with 422 in 2.0.0 ([#809](https://github.com/amiable-dev/llm-council/issues/809)).
+
 ## [1.0.0] - 2026-12-17
 
 **Security release, and the first major version.** It fixes three advisories. One fix changes default behaviour, which is why this is 1.0.0 and not 0.57.0.
