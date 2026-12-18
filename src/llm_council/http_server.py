@@ -78,6 +78,7 @@ async def verify_token(
         raise HTTPException(
             status_code=401,
             detail="Invalid or missing API token. Provide Authorization: Bearer <token>",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     # #656: constant-time, like webhooks/hmac_auth.py. `!=` stops at the first
@@ -89,6 +90,7 @@ async def verify_token(
         raise HTTPException(
             status_code=401,
             detail="Invalid or missing API token. Provide Authorization: Bearer <token>",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
 
@@ -390,11 +392,6 @@ async def _council_run(request: CouncilRequest) -> CouncilResponse:
             detail="API key required. Pass 'api_key' in request or set OPENROUTER_API_KEY environment variable.",
         )
 
-    # Set request-scoped API key (async-safe, no race condition)
-    # This uses ContextVar which is automatically scoped to the current async context
-    if request.api_key:
-        set_request_api_key("openrouter", request.api_key)
-
     # Build webhook config if URL provided (ADR-025a Issue #76)
     webhook_config = None
     if request.webhook_url:
@@ -406,12 +403,20 @@ async def _council_run(request: CouncilRequest) -> CouncilResponse:
         )
 
     # Parse verdict_type (ADR-025b)
+    verdict_type_fallback: Optional[Dict[str, Any]] = None
     try:
         verdict_type_enum = VerdictType(
             request.verdict_type.lower() if request.verdict_type else "synthesis"
         )
     except ValueError:
+        # #805: rejecting an unknown value is a breaking change (2.0.0). Until
+        # then it still runs as synthesis, and the caller is told.
         verdict_type_enum = VerdictType.SYNTHESIS
+        verdict_type_fallback = {
+            "used": VerdictType.SYNTHESIS.value,
+            "accepted": [v.value for v in VerdictType],
+        }
+        logger.warning("POST /v1/council/run: unknown verdict_type, running as synthesis")
 
     # #619 (ADR-042): caller-supplied evidence — already schema-validated by
     # FastAPI (typed field ⇒ 422 on bad items); budget + render at the entry
@@ -427,6 +432,11 @@ async def _council_run(request: CouncilRequest) -> CouncilResponse:
         if evidence_prep:
             effective_prompt = request.prompt + evidence_prep["section"]
 
+    # Set the request-scoped key (a ContextVar) only here, immediately before
+    # the block whose `finally` clears it: nothing between the two can raise
+    # and leave it set (#805).
+    if request.api_key:
+        set_request_api_key("openrouter", request.api_key)
     try:
         # #648: this endpoint has no confidence tier, but it runs the full
         # council — the same high tier the evidence budget above already
@@ -461,6 +471,9 @@ async def _council_run(request: CouncilRequest) -> CouncilResponse:
                     "metrics": evidence_prep["metrics"],
                 },
             }
+
+        if verdict_type_fallback:
+            metadata = {**metadata, "verdict_type_fallback": verdict_type_fallback}
 
         return CouncilResponse(
             stage1=stage1,

@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Optional limits on what one HTTP request may ask for ([#804](https://github.com/amiable-dev/llm-council/issues/804)).** `LLM_COUNCIL_SERVE_MAX_PROMPT_CHARS` (a longer prompt gets `413`), `LLM_COUNCIL_SERVE_MAX_MODELS` (more models gets `422`) and `LLM_COUNCIL_SERVE_MAX_CONCURRENT` (a request beyond that many runs in progress gets `429` with `Retry-After`). They apply to `/v1/council/run` and both stream endpoints. **All three are off unless you set them**, so nothing an earlier version served is refused; set them when other people can use your server. A value that is not a whole number makes those endpoints answer `503` naming the variable. The concurrency limit is per process, and none of these is a spending cap.
 
+### Fixed
+- **`POST /v1/council/run` clears the caller's key on every exit path ([#805](https://github.com/amiable-dev/llm-council/issues/805)).** The request-scoped key was set before the block whose `finally` clears it, so a refused webhook destination or a failure preparing evidence left it set for the rest of that request's context. It is now set immediately before that block. No leak between requests was found: the key is held per request.
+- **A 401 carries `WWW-Authenticate: Bearer` (#805).**
+
+### Deprecated
+- **An unknown `verdict_type` on `POST /v1/council/run` (#805).** It still runs as `synthesis`, as before. The response now says so in `metadata.verdict_type_fallback` (the value used and the accepted values) and the server logs a warning. It will be rejected with 422 in 2.0.0 ([#809](https://github.com/amiable-dev/llm-council/issues/809)).
+
 ## [1.0.0] - 2026-12-17
 
 **Security release, and the first major version.** It fixes three advisories. One fix changes default behaviour, which is why this is 1.0.0 and not 0.57.0.
