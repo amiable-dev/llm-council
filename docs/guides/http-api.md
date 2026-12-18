@@ -71,7 +71,7 @@ curl -X POST http://localhost:8000/v1/council/run \
 | `prompt` | string | **Yes** | The question to deliberate |
 | `models` | string[] | No | List of models (uses defaults if omitted) |
 | `api_key` | string | No | OpenRouter API key (overrides env var) |
-| `verdict_type` | string | No | `synthesis` (default), `binary`, or `tie_breaker` |
+| `verdict_type` | string | No | `synthesis` (default), `binary`, or `tie_breaker`, in any letter case. An unknown value runs as `synthesis` and the response says so in `metadata.verdict_type_fallback`; it will be rejected in 2.0.0 |
 | `include_dissent` | boolean | No | Include minority opinions (default: false) |
 | `webhook_url` | string | No | URL for webhook notifications — see [Webhook destinations](#webhook-destinations) |
 | `webhook_events` | string[] | No | Events to subscribe to (default `council.complete`, `council.error`) — see [Webhook events](#webhook-events) |
@@ -283,7 +283,7 @@ A URL that can be rejected without a DNS lookup returns `400`. A name that resol
 | Status | Description |
 |--------|-------------|
 | 400 | Missing required field, invalid request, or a `webhook_url` that is not permitted |
-| 401 | Missing or invalid API token |
+| 401 | Missing or invalid API token. Carries `WWW-Authenticate: Bearer` |
 | 403 | `webhook_url` supplied to a server with no `LLM_COUNCIL_API_TOKEN` and the host is not in `LLM_COUNCIL_WEBHOOK_ALLOWED_HOSTS` |
 | 500 | The run raised. The body is `Council deliberation failed. Reference: <id> (details are in the server log).`; the exception's text is written to the server log under that reference, never returned |
 
