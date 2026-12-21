@@ -184,3 +184,23 @@ def hermetic_webhook_dns(monkeypatch):
         raise OSError(f"hermetic_webhook_dns: no test DNS record for {host!r}")
 
     monkeypatch.setattr(url_guard, "_resolve_host", fake_resolve)
+
+
+@pytest.fixture
+def gate_resolves_abc1234(monkeypatch):
+    """`gate` refuses a snapshot that is not a commit (ADR-057 D2).
+
+    Tests that hand `run_gate` the placeholder "abc1234" and mock the council
+    opt in with `pytestmark = pytest.mark.usefixtures("gate_resolves_abc1234")`.
+    Any other snapshot is resolved by git as usual.
+    """
+    from llm_council.verification import gate_contract
+
+    real = gate_contract.resolve_commit
+
+    def resolve(snapshot):
+        if snapshot in ("abc1234", "a" * 40):
+            return "a" * 40, ["b" * 40]
+        return real(snapshot)
+
+    monkeypatch.setattr(gate_contract, "resolve_commit", resolve)

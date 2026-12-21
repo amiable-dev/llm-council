@@ -188,6 +188,12 @@ class TestResolveSubject:
         s = gate_contract.resolve_subject(repo["head"], island, None)
         assert s.error == "invalid_base"
 
+    def test_unresolved_snapshot_is_an_error_not_a_silent_fallback(self, repo):
+        # If this returned a subject with no base, the ignore file would be
+        # read from the change itself.
+        s = gate_contract.resolve_subject("0" * 40, None, None)
+        assert s.error == "invalid_snapshot"
+
     def test_named_paths_leave_the_ignore_source_alone(self, repo):
         # ADR-057 D2: `gate --file-paths` is unchanged. A named path that is
         # omitted already clamps.
@@ -246,6 +252,27 @@ class TestGateCommand:
         assert doc["gate"]["reviewed_sha"] == repo["head"]
         assert doc["gate"]["base_sha"] == repo["root"]
         assert doc["gate"]["ignore_source"] == repo["root"]
+
+    def test_invalid_snapshot_does_not_run_the_council(self, capsys, repo):
+        code, doc, seen = self._run(capsys, repo, snapshot="0" * 40)
+        assert code == 2
+        assert "called" not in seen
+        assert doc["gate"]["outcome_reason"] == "invalid_snapshot"
+
+    def test_the_council_is_given_the_resolved_commit(self, capsys, repo):
+        seen = {}
+
+        async def fake(request, store):
+            seen["snapshot_id"] = request.snapshot_id
+            return _result()
+
+        with (
+            patch("llm_council.verification.api.run_verification", fake),
+            patch("llm_council.verification.transcript.create_transcript_store", MagicMock()),
+        ):
+            run_gate(snapshot=repo["merge"][:10], output_format="json")
+        capsys.readouterr()
+        assert seen["snapshot_id"] == repo["merge"]
 
     def test_invalid_base_does_not_run_the_council(self, capsys, repo):
         code, doc, seen = self._run(capsys, repo, snapshot=repo["head"], base="0" * 40)

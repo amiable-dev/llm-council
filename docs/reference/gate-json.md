@@ -18,7 +18,7 @@ Read `gate.outcome`. Do not branch on the exit code alone: exit code 2 covers bo
 
 `outcome` is computed from the result in this order. The first match wins:
 
-1. the gate itself failed (`invalid_base`, `coverage_policy_refused`, `dependency_missing`, `gate_exception`): `not_run`;
+1. the gate itself failed (`invalid_snapshot`, `invalid_base`, `coverage_policy_refused`, `dependency_missing`, `gate_exception`): `not_run`;
 2. the result has an `error` marker (`no_reviewable_content`, `input_too_large`, ...): `not_run`, whatever `verdict` says;
 3. `verdict` is `pass`: `pass`;
 4. `verdict` is `fail`: `fail`;
@@ -36,7 +36,7 @@ Rule 6 fails closed. It covers `infra_failure`, `timeout`, `chairman_disabled`, 
 | `gate.outcome` | string | See above. |
 | `gate.outcome_reason` | string or null | The `unclear_reason`, the `error` marker, or a gate-level code. `null` for `pass` and `fail`. |
 | `gate.exit_code` | integer | The code the `gate` process exits with, derived from `outcome`: 0 only for `pass`, 1 for `fail`, 3 when nothing was reviewable, otherwise 2. Trust this one: the top-level `exit_code` is the verify result's own and says 2 where `gate` exits 3. |
-| `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to. `null` when it did not resolve. |
+| `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to, and the commit the council was given. `null` when it did not resolve; the outcome is then `not_run`. |
 | `gate.base_sha` | string or null | The commit the changed set was computed against. With `--base`, the merge base of that commit and the snapshot. Without it, the first parent of the reviewed commit. `null` when `--file-paths` named the subject and no `--base` was given. |
 | `gate.head_sha` | string or null | The second parent, when the reviewed commit has exactly two parents. For a pull request's merge commit this is the PR head. It describes the commit, so it is set even when `--file-paths` leaves `base_sha` null. |
 | `gate.ignore_source` | string or null | The commit the `.llmignore` file was read from. This is `base_sha` when there is one, so a change cannot write the ignore rules it is reviewed under. Otherwise it is the reviewed commit. |
@@ -71,6 +71,10 @@ If `--base` does not resolve, or shares no history with the snapshot, the outcom
 ## The ignore file
 
 `gate` reads `.llmignore` (and the other ignore files it recognises) from `base_sha`, not from the commit under review. A pull request that adds an ignore line for a file it changes does not hide that file from its own review. The changed ignore file is reviewed like any other changed file, and the new rule applies once it is merged.
+
+Without `--base`, the base is the reviewed commit's first parent. For the merge commit a CI platform builds for a pull request, that is the base branch. For a commit someone else authored, the first parent is whatever they made it, so pass `--base` from a value the author does not control, such as the pull request event's base SHA.
+
+A `--snapshot` that does not resolve to a commit stops the gate with reason `invalid_snapshot`.
 
 Two cases still read the ignore file from the reviewed commit: `--file-paths` without `--base`, and a root commit, which has no base. `verify` through MCP and HTTP is unchanged.
 

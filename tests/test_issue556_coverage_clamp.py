@@ -21,6 +21,9 @@ from llm_council.verification import coverage
 from llm_council.verification import git_queries  # patch where read (#720)
 
 
+pytestmark = pytest.mark.usefixtures("gate_resolves_abc1234")
+
+
 def _cov(*omitted, reviewed=("a.py",)):
     return {
         "reviewed": list(reviewed),
