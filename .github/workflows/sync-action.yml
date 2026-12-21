@@ -73,18 +73,25 @@ jobs:
           git commit -m "chore: sync with llm-council-core v$VERSION"
           git push origin main
 
-      - name: Update v1 tag
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
+      - name: Move the action's major tag
         run: |
-          # Delete and recreate v1 tag to point to latest
-          git tag -d v1 2>/dev/null || true
-          git push origin :refs/tags/v1 2>/dev/null || true
-          git tag v1
-          git push origin v1
+          # ADR-057 D6. The action has its own version line, declared in its
+          # VERSION file (for example 2.0.0). Before that file exists the
+          # action is v1. Only the matching major tag moves: a pin bump must
+          # not move v1 once main is v2, or v1 users would get v2 behaviour.
+          #
+          # No core-version tags are written here any more. They sat next to
+          # the action's own release tags and would collide with them.
+          MAJOR=1
+          if [ -f VERSION ]; then
+            MAJOR="$(cut -d. -f1 < VERSION | tr -cd '0-9')"
+          fi
+          if [ -z "$MAJOR" ]; then
+            echo "::error::VERSION in the action repo does not start with a number"
+            exit 1
+          fi
+          TAG="v$MAJOR"
 
-          # Also create versioned tag
-          git tag "v$VERSION" 2>/dev/null || true
-          git push origin "v$VERSION" 2>/dev/null || true
-
-          echo "Updated tags: v1 -> v$VERSION"
+          git tag -f "$TAG"
+          git push -f origin "refs/tags/$TAG"
+          echo "Moved $TAG to $(git rev-parse --short HEAD)"
