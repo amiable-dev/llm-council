@@ -158,7 +158,7 @@ Documented in `docs/guides/`, and applied to llm-council's own `council-gate.yml
 - A scheduled check in the action repo compares the default `version` with the latest stable release on PyPI, ignoring pre-releases. It fails when the major differs, or when the major is equal and the minor is more than one behind. A failed sync is then visible within a day and not at the next incident. A new core major is adopted by an action release that states which core majors it supports.
 - The release checklist in `CLAUDE.md` gains a step: confirm the sync run succeeded.
 
-The expired `ACTION_REPO_PAT` is a secret rotation for the maintainer.
+`ACTION_REPO_PAT` is rejected by GitHub (expired, revoked or deleted; the log does not say which). Replacing it is for the maintainer.
 
 ## Not adopted
 
