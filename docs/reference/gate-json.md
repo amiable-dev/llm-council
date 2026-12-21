@@ -18,7 +18,7 @@ Read `gate.outcome`. Do not branch on the exit code alone: exit code 2 covers bo
 
 `outcome` is computed from the result in this order. The first match wins:
 
-1. the gate itself failed (`coverage_policy_refused`, `dependency_missing`, `gate_exception`): `not_run`;
+1. the gate itself failed (`invalid_snapshot`, `invalid_base`, `coverage_policy_refused`, `dependency_missing`, `gate_exception`): `not_run`;
 2. the result has an `error` marker (`no_reviewable_content`, `input_too_large`, ...): `not_run`, whatever `verdict` says;
 3. `verdict` is `pass`: `pass`;
 4. `verdict` is `fail`: `fail`;
@@ -36,10 +36,10 @@ Rule 6 fails closed. It covers `infra_failure`, `timeout`, `chairman_disabled`, 
 | `gate.outcome` | string | See above. |
 | `gate.outcome_reason` | string or null | The `unclear_reason`, the `error` marker, or a gate-level code. `null` for `pass` and `fail`. |
 | `gate.exit_code` | integer | The code the `gate` process exits with, derived from `outcome`: 0 only for `pass`, 1 for `fail`, 3 when nothing was reviewable, otherwise 2. Trust this one: the top-level `exit_code` is the verify result's own and says 2 where `gate` exits 3. |
-| `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to. `null` when it did not resolve. |
-| `gate.base_sha` | string or null | The first parent of the reviewed commit: what the changed set was computed against. `null` when `--file-paths` named the subject. |
+| `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to, and the commit the council was given. `null` when it did not resolve; the outcome is then `not_run`. |
+| `gate.base_sha` | string or null | The commit the changed set was computed against. With `--base`, the merge base of that commit and the snapshot. Without it, the first parent of the reviewed commit. `null` when `--file-paths` named the subject and no `--base` was given. |
 | `gate.head_sha` | string or null | The second parent, when the reviewed commit has exactly two parents. For a pull request's merge commit this is the PR head. It describes the commit, so it is set even when `--file-paths` leaves `base_sha` null. |
-| `gate.ignore_source` | string or null | The commit the `.llmignore` file was read from. Today this is the reviewed commit. |
+| `gate.ignore_source` | string or null | The commit the `.llmignore` file was read from. This is `base_sha` when there is one, so a change cannot write the ignore rules it is reviewed under. Otherwise it is the reviewed commit. |
 | `gate.tier` | string | The tier that ran. |
 | `gate.coverage_status` | string | `complete`: nothing was omitted. `acknowledged`: every omission has a reason in `LLM_COUNCIL_COVERAGE_ACK_REASONS`. `incomplete`: an omission would clamp a pass (a path you named, or a reason that is not acknowledged). `unknown`: the result has no coverage receipt. Computed whatever the verdict. |
 
@@ -58,7 +58,25 @@ On a pull request, CI checks out a merge commit. `gate` reviews the difference b
 
 Key your records on `head_sha` together with `base_sha`.
 
-If you pass a PR's head commit as `--snapshot`, only that one commit's changes are reviewed.
+If you pass a PR's head commit as `--snapshot` on its own, only that one commit's changes are reviewed. To review the whole pull request at its head commit, add `--base`:
+
+```bash
+llm-council gate --snapshot "$HEAD_SHA" --base "$BASE_SHA" --output-format json
+```
+
+The changed set is then everything between the merge base of the two commits and the snapshot. `reviewed_sha` is the head commit, `base_sha` is the merge base, and `head_sha` is `null` because the reviewed commit is not a merge.
+
+If `--base` does not resolve, or shares no history with the snapshot, the outcome is `not_run` with reason `invalid_base`. The gate does not fall back to another base. In CI this usually means a shallow clone: fetch full history.
+
+## The ignore file
+
+`gate` reads `.llmignore` (and the other ignore files it recognises) from `base_sha`, not from the commit under review. A pull request that adds an ignore line for a file it changes does not hide that file from its own review. The changed ignore file is reviewed like any other changed file, and the new rule applies once it is merged.
+
+Without `--base`, the base is the reviewed commit's first parent. For the merge commit a CI platform builds for a pull request, that is the base branch. For a commit someone else authored, the first parent is whatever they made it, so pass `--base` from a value the author does not control, such as the pull request event's base SHA.
+
+A `--snapshot` that does not resolve to a commit stops the gate with reason `invalid_snapshot`.
+
+Two cases still read the ignore file from the reviewed commit: `--file-paths` without `--base`, and a root commit, which has no base. `verify` through MCP and HTTP is unchanged.
 
 ## When there is no document
 
@@ -88,7 +106,7 @@ A pass on a pull request (verify fields shortened):
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
-    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "high",
     "coverage_status": "complete"
   }
@@ -112,7 +130,7 @@ Reviewed, but a changed file was not read:
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
-    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "high",
     "coverage_status": "incomplete"
   }
@@ -136,7 +154,7 @@ The chairman call failed:
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
-    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "high",
     "coverage_status": "complete"
   }
@@ -160,7 +178,7 @@ The gate failed before the council ran:
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": null,
-    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "balanced",
     "coverage_status": "unknown"
   }

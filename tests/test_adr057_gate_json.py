@@ -21,6 +21,9 @@ from llm_council.verification.gate_contract import (
     load_schema,
 )
 
+pytestmark = pytest.mark.usefixtures("gate_resolves_abc1234")
+
+
 jsonschema = pytest.importorskip("jsonschema")
 
 REVIEWED = "a" * 40
@@ -407,7 +410,7 @@ class TestResolveCommit:
             patch("llm_council.verification.git_exec.spawn_git", fake_spawn),
             patch.object(gate_contract.asyncio, "wait_for", instant_timeout),
         ):
-            assert gate_contract.resolve_commit("abc1234") == (None, [])
+            assert gate_contract.resolve_commit("abc12345") == (None, [])
         assert proc.killed and proc.waited
 
     def test_malformed_git_output_is_none(self):
@@ -415,7 +418,7 @@ class TestResolveCommit:
             return "a" * 40 + " not-a-sha\n"
 
         with patch.object(gate_contract, "_rev_list_parents", junk):
-            assert gate_contract.resolve_commit("abc1234") == (None, [])
+            assert gate_contract.resolve_commit("abc12345") == (None, [])
 
     def test_unknown_commit_is_none(self):
         assert gate_contract.resolve_commit("0" * 40) == (None, [])
@@ -430,6 +433,14 @@ class TestSubprocess:
             capture_output=True, text=True, timeout=120,
         )
 
+    def test_unknown_snapshot_is_one_json_document(self):
+        proc = self._gate("--snapshot", "0" * 40, "--output-format", "json")
+        doc = json.loads(proc.stdout)
+        jsonschema.validate(doc, load_schema())
+        assert proc.returncode == 2
+        assert doc["gate"]["outcome_reason"] == "invalid_snapshot"
+        assert doc["gate"]["reviewed_sha"] is None
+
     def test_argument_error_prints_nothing_on_stdout(self):
         # Outside the contract's scope, and documented as such: a consumer
         # reads empty stdout as not_run.
@@ -439,7 +450,10 @@ class TestSubprocess:
 
     def test_early_failure_is_one_json_document(self, monkeypatch):
         monkeypatch.setenv("LLM_COUNCIL_COVERAGE_POLICY", "warn")
-        proc = self._gate("--snapshot", "abc1234", "--output-format", "json")
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+        ).stdout.strip()
+        proc = self._gate("--snapshot", head, "--output-format", "json")
         doc = json.loads(proc.stdout)
         jsonschema.validate(doc, load_schema())
         assert proc.returncode == 2
