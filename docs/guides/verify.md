@@ -29,6 +29,10 @@ In a CI pipeline, run `gate --output-format json` and read `gate.outcome` from t
 document it prints. Exit code 2 alone does not say whether the council reviewed the
 change. See [Gate JSON result](../reference/gate-json.md).
 
+`gate` reads `.llmignore` from the commit the change is measured against, not from the
+change itself, so a pull request cannot exclude its own files from review. `verify`
+reads it from the snapshot.
+
 Without `--file-paths`, the subject is the files the snapshot changed. For a
 merge commit, which is what `github.sha` is on a `pull_request` event, that
 means the diff against its **first parent**: exactly the PR's changes. The
