@@ -307,9 +307,9 @@ class TestSchema:
 
 class TestResolveCommit:
     def test_rejects_non_hex_without_calling_git(self):
-        with patch.object(gate_contract.subprocess, "run") as run:
+        with patch.object(gate_contract, "_rev_list_parents") as launch:
             assert gate_contract.resolve_commit("--upload-pack=x") == (None, [])
-        run.assert_not_called()
+        launch.assert_not_called()
 
     def test_resolves_head_of_this_repo(self):
         head = subprocess.run(

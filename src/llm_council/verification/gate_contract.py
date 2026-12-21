@@ -8,9 +8,9 @@ Deliberately free of FastAPI/Pydantic imports: the document must be printable
 when those are missing (`dependency_missing` is one of the outcomes).
 """
 
+import asyncio
 import json
 import re
-import subprocess
 from importlib import resources
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -67,27 +67,31 @@ def coverage_status(coverage: Optional[Dict[str, Any]]) -> str:
     return "complete"
 
 
+async def _rev_list_parents(snapshot: str) -> Optional[str]:
+    from .git_exec import spawn_git  # the package's only process launcher
+
+    proc = await spawn_git(
+        "rev-list", "--parents", "-n", "1", snapshot, "--",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=10)
+    return stdout.decode("utf-8", "replace") if proc.returncode == 0 else None
+
+
 def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
     """Full SHA of `snapshot` and its parents, or `(None, [])`.
 
     Never raises and never guesses: an unresolved commit is reported as null.
+    Called from the synchronous `gate` command, outside any event loop.
     """
     if not isinstance(snapshot, str) or not _HEX.match(snapshot):
         return None, []
     try:
-        from .git_exec import git_executable
-
-        proc = subprocess.run(
-            [git_executable(), "rev-list", "--parents", "-n", "1", snapshot, "--"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
+        out = asyncio.run(_rev_list_parents(snapshot))
     except Exception:
         return None, []
-    if proc.returncode != 0:
-        return None, []
-    parts = proc.stdout.split()
+    parts = (out or "").split()
     if not parts or len(parts[0]) != 40:
         return None, []
     return parts[0], parts[1:]
