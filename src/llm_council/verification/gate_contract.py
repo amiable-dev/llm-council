@@ -11,6 +11,7 @@ when those are missing (`dependency_missing` is one of the outcomes).
 import asyncio
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -89,11 +90,12 @@ def coverage_status(coverage: Optional[Dict[str, Any]]) -> str:
     return "complete"
 
 
-async def _rev_list_parents(snapshot: str) -> Optional[str]:
+async def _git_stdout(*args: str) -> Optional[str]:
+    """stdout of one git command, or None when it exits non-zero."""
     from .git_exec import spawn_git  # the package's only process launcher
 
     proc = await spawn_git(
-        "rev-list", "--parents", "-n", "1", snapshot, "--",
+        *args,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -108,6 +110,10 @@ async def _rev_list_parents(snapshot: str) -> Optional[str]:
         await proc.wait()
         raise
     return stdout.decode("utf-8", "replace") if proc.returncode == 0 else None
+
+
+async def _rev_list_parents(snapshot: str) -> Optional[str]:
+    return await _git_stdout("rev-list", "--parents", "-n", "1", snapshot, "--")
 
 
 def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
@@ -129,6 +135,59 @@ def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
     return parts[0], parts[1:]
 
 
+@dataclass(frozen=True)
+class Subject:
+    """What `gate` was asked to review, resolved against git once."""
+
+    reviewed_sha: Optional[str] = None
+    base_sha: Optional[str] = None
+    head_sha: Optional[str] = None
+    #: Passed to discovery. Set only with `--base`; None leaves discovery on
+    #: its own first-parent diff.
+    diff_base: Optional[str] = None
+    #: The commit the ignore file is read from; None means the snapshot.
+    ignore_from: Optional[str] = None
+    error: Optional[str] = None
+
+
+def resolve_subject(
+    snapshot: str, base: Optional[str], file_paths: Optional[List[str]]
+) -> Subject:
+    """ADR-057 D2. Never raises; an unusable `--base` is `error="invalid_base"`.
+
+    - `--base`: the changed set and the ignore file both come from
+      `merge-base(base, snapshot)`. Not the base's tip: that would show what
+      the base branch did meanwhile as the subject's own changes.
+    - no `--base`, no named paths: the first parent, which is what discovery
+      diffs against (#704). For a PR merge commit that is the base branch.
+    - named paths, no `--base`: unchanged. No changed set is computed, and a
+      named path that is omitted already clamps.
+    """
+    reviewed, parents = resolve_commit(snapshot)
+    head = parents[1] if len(parents) == 2 else None
+    if base is not None:
+        merge_base: Optional[str] = None
+        if isinstance(base, str) and _HEX.match(base) and reviewed is not None:
+            try:
+                out = asyncio.run(_git_stdout("merge-base", base, reviewed))
+            except Exception:
+                out = None
+            candidate = (out or "").strip()
+            if _FULL_SHA.match(candidate):
+                merge_base = candidate
+        if merge_base is None:
+            return Subject(reviewed_sha=reviewed, head_sha=head, error="invalid_base")
+        return Subject(
+            reviewed_sha=reviewed,
+            base_sha=merge_base,
+            head_sha=head,
+            diff_base=merge_base if file_paths is None else None,
+            ignore_from=merge_base,
+        )
+    first = parents[0] if (parents and file_paths is None) else None
+    return Subject(reviewed_sha=reviewed, base_sha=first, head_sha=head, ignore_from=first)
+
+
 def build_gate_block(
     result: Optional[Dict[str, Any]],
     *,
@@ -137,15 +196,13 @@ def build_gate_block(
     file_paths: Optional[List[str]],
     gate_error: Optional[str] = None,
     exit_code: Optional[int] = None,
+    subject: Optional[Subject] = None,
 ) -> Dict[str, Any]:
     from llm_council import __version__
 
     outcome, reason = derive_outcome(result, gate_error)
-    reviewed, parents = resolve_commit(snapshot)
-    # A changed set is computed only when no paths were named; it is diffed
-    # against the first parent (#704).
-    base = parents[0] if (parents and file_paths is None) else None
-    head = parents[1] if len(parents) == 2 else None
+    if subject is None:
+        subject = resolve_subject(snapshot, None, file_paths)
     return {
         "schema_version": GATE_SCHEMA_VERSION,
         "core_version": __version__,
@@ -154,12 +211,12 @@ def build_gate_block(
         # The code the PROCESS exits with. The top-level `exit_code` is the
         # verify result's own (0/1/2) and says 2 where `gate` exits 3.
         "exit_code": exit_code,
-        "reviewed_sha": reviewed,
-        "base_sha": base,
-        "head_sha": head,
-        # The ignore file is read from the reviewed commit today. ADR-057 D2
-        # moves this to the base.
-        "ignore_source": reviewed,
+        "reviewed_sha": subject.reviewed_sha,
+        "base_sha": subject.base_sha,
+        "head_sha": subject.head_sha,
+        # ADR-057 D2: the base when there is one, so a PR cannot write the
+        # ignore rules it is reviewed under. Otherwise the reviewed commit.
+        "ignore_source": subject.ignore_from or subject.reviewed_sha,
         "tier": tier,
         "coverage_status": coverage_status((result or {}).get("coverage")),
     }
@@ -174,6 +231,7 @@ def gate_document(
     gate_error: Optional[str] = None,
     message: Optional[str] = None,
     exit_code: Optional[int] = None,
+    subject: Optional[Subject] = None,
 ) -> Dict[str, Any]:
     """The document `gate` prints in JSON mode.
 
@@ -202,6 +260,7 @@ def gate_document(
         file_paths=file_paths,
         gate_error=gate_error,
         exit_code=exit_code,
+        subject=subject,
     )
     return doc
 

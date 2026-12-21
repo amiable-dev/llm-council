@@ -35,6 +35,8 @@ from .selection_policy import (
 )
 
 # Same logger name as before the #720 split, so log filters keep matching.
+from .gate_subject import get_gate_subject  # noqa: E402
+
 logger = logging.getLogger("llm_council.verification.file_ops")
 
 
@@ -42,7 +44,12 @@ async def _apply_ignore(
     snapshot_id: str, candidates: List[Tuple[str, str]]
 ) -> Tuple[List[Tuple[str, str]], List[Omission]]:
     """Drop paths matched by the snapshot's ignore file (#554). Returns (kept, omitted)."""
-    spec, _fname = await _load_ignore_spec(snapshot_id)
+    # ADR-057 D2: `gate` reads the ignore file from the base, so a PR cannot
+    # hide its own files. No published subject (MCP/HTTP verify) ⇒ the snapshot.
+    _subject = get_gate_subject()
+    spec, _fname = await _load_ignore_spec(
+        (_subject.ignore_from if _subject is not None else None) or snapshot_id
+    )
     if spec is None:
         return candidates, []
     kept: List[Tuple[str, str]] = []

@@ -13,6 +13,63 @@ from typing import List, Optional
 GATE_EXIT_NOTHING_REVIEWED = 3  # mirrors gate_contract.EXIT_NOTHING_REVIEWED
 
 
+def add_gate_parser(subparsers) -> None:
+    """Register `gate` and its arguments on the CLI's subparsers."""
+    gate_parser = subparsers.add_parser(
+        "gate",
+        help="Run quality gate verification (for CI/CD)",
+    )
+    gate_parser.add_argument(
+        "--snapshot",
+        type=str,
+        required=True,
+        help="Git commit SHA to verify",
+    )
+    gate_parser.add_argument(
+        "--file-paths",
+        type=str,
+        nargs="*",
+        dest="file_paths",
+        help="Specific file paths to verify (space-separated)",
+    )
+    gate_parser.add_argument(
+        "--confidence-threshold",
+        type=float,
+        default=0.7,
+        dest="confidence_threshold",
+        help="Minimum confidence to pass (0.0-1.0, default: 0.7)",
+    )
+    gate_parser.add_argument(
+        "--tier",
+        choices=["quick", "balanced", "high", "reasoning"],
+        default="balanced",
+        help="Verification tier: models + timeouts + input cap (default: balanced)",
+    )
+    gate_parser.add_argument(
+        "--rubric-focus",
+        type=str,
+        dest="rubric_focus",
+        help="Focus area: Security, Performance, Testing, General",
+    )
+    gate_parser.add_argument(
+        "--output-format",
+        choices=["text", "json"],
+        default="text",
+        dest="output_format",
+        help="Output format (default: text)",
+    )
+    gate_parser.add_argument(
+        "--base",
+        type=str,
+        default=None,
+        help=(
+            "Commit the change is measured against (ADR-057). The changed set "
+            "becomes merge-base(base, snapshot)..snapshot, and the ignore file "
+            "is read from that commit. Use it to review a PR head commit."
+        ),
+    )
+
+
 def run_gate(
     snapshot: str,
     file_paths: Optional[List[str]] = None,
@@ -20,6 +77,7 @@ def run_gate(
     rubric_focus: Optional[str] = None,
     output_format: str = "text",
     tier: str = "balanced",
+    base: Optional[str] = None,
 ) -> int:
     """Run quality gate verification for CI/CD.
 
@@ -29,6 +87,7 @@ def run_gate(
         confidence_threshold: Minimum confidence to pass (0.0-1.0).
         rubric_focus: Optional focus area (Security, Performance, etc.).
         output_format: Output format ('text' or 'json').
+        base: Optional commit the change is measured against (ADR-057 D2).
 
     Returns:
         Exit code: 0=PASS, 1=FAIL, 2=UNCLEAR or the gate did not run,
@@ -41,7 +100,16 @@ def run_gate(
     # verdict effect) is a foot-gun in a gate — documenting it as unsafe is not a
     # mechanism, so `gate` refuses it outright. Library callers may still use it.
     from llm_council.verification.coverage import gate_rejects_warn
-    from llm_council.verification.gate_contract import exit_code_for, gate_document
+    from llm_council.verification.gate_contract import (
+        exit_code_for,
+        gate_document,
+        resolve_subject,
+    )
+    from llm_council.verification.gate_subject import GateSubject, set_gate_subject
+
+    # Resolved once, before anything else: every document, including the
+    # early-failure ones, reports the same commits.
+    subject = resolve_subject(snapshot, base, file_paths)
 
     def _emit_gate_error(code: str, message: str) -> None:
         # ADR-057 D1: in JSON mode every exit prints one document on stdout.
@@ -57,11 +125,24 @@ def run_gate(
                         file_paths=file_paths,
                         gate_error=code,
                         exit_code=2,
+                        subject=subject,
                         message=message,
                     ),
                     indent=2,
                 )
             )
+
+    if subject.error:
+        # ADR-057 D2: an unusable --base stops the gate. No fallback to
+        # another base, which would review something the caller did not ask for.
+        message = (
+            f"--base {base} is not a commit that shares history with {snapshot}. "
+            "The council did not run. In CI, fetch full history "
+            "(actions/checkout fetch-depth: 0)."
+        )
+        _emit_gate_error(subject.error, message)
+        print(f"Error: {message}", file=sys.stderr)
+        return 2
 
     if gate_rejects_warn():
         _emit_gate_error(
@@ -110,6 +191,11 @@ def run_gate(
             tier=tier,
         )
         store = create_transcript_store()
+        # Published inside this task, so it ends with the run and reaches the
+        # pipeline's own tasks by context copy.
+        set_gate_subject(
+            GateSubject(diff_base=subject.diff_base, ignore_from=subject.ignore_from)
+        )
         return await run_verification(request, store)
 
     try:
@@ -129,6 +215,7 @@ def run_gate(
                         tier=tier,
                         file_paths=file_paths,
                         exit_code=exit_code,
+                        subject=subject,
                     ),
                     indent=2,
                 )
