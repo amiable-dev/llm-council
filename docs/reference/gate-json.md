@@ -35,6 +35,7 @@ Rule 6 fails closed. It covers `infra_failure`, `timeout`, `chairman_disabled`, 
 | `gate.core_version` | string | The installed `llm-council-core` version. |
 | `gate.outcome` | string | See above. |
 | `gate.outcome_reason` | string or null | The `unclear_reason`, the `error` marker, or a gate-level code. `null` for `pass` and `fail`. |
+| `gate.exit_code` | integer | The code the `gate` process exits with. Trust this one: the top-level `exit_code` is the verify result's own and says 2 where `gate` exits 3. |
 | `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to. `null` when it did not resolve. |
 | `gate.base_sha` | string or null | The first parent of the reviewed commit: what the changed set was computed against. `null` when `--file-paths` named the subject. |
 | `gate.head_sha` | string or null | The second parent, when the reviewed commit has exactly two parents. For a pull request's merge commit this is the PR head. |
@@ -83,6 +84,7 @@ A pass on a pull request (verify fields shortened):
     "core_version": "1.2.0",
     "outcome": "pass",
     "outcome_reason": null,
+    "exit_code": 0,
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
@@ -106,6 +108,7 @@ Reviewed, but a changed file was not read:
     "core_version": "1.2.0",
     "outcome": "inconclusive",
     "outcome_reason": "incomplete_coverage",
+    "exit_code": 2,
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
@@ -129,6 +132,7 @@ The chairman call failed:
     "core_version": "1.2.0",
     "outcome": "not_run",
     "outcome_reason": "infra_failure",
+    "exit_code": 2,
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
@@ -152,6 +156,7 @@ The gate failed before the council ran:
     "core_version": "1.2.0",
     "outcome": "not_run",
     "outcome_reason": "gate_exception",
+    "exit_code": 2,
     "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "head_sha": null,

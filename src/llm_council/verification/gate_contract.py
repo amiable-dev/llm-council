@@ -104,6 +104,7 @@ def build_gate_block(
     tier: Optional[str],
     file_paths: Optional[list],
     gate_error: Optional[str] = None,
+    exit_code: Optional[int] = None,
 ) -> Dict[str, Any]:
     from llm_council import __version__
 
@@ -118,6 +119,9 @@ def build_gate_block(
         "core_version": __version__,
         "outcome": outcome,
         "outcome_reason": reason,
+        # The code the PROCESS exits with. The top-level `exit_code` is the
+        # verify result's own (0/1/2) and says 2 where `gate` exits 3.
+        "exit_code": exit_code,
         "reviewed_sha": reviewed,
         "base_sha": base,
         "head_sha": head,
@@ -137,6 +141,7 @@ def gate_document(
     file_paths: Optional[list],
     gate_error: Optional[str] = None,
     message: Optional[str] = None,
+    exit_code: Optional[int] = None,
 ) -> Dict[str, Any]:
     """The document `gate` prints in JSON mode.
 
@@ -158,6 +163,7 @@ def gate_document(
         tier=tier,
         file_paths=file_paths,
         gate_error=gate_error,
+        exit_code=exit_code,
     )
     return doc
 

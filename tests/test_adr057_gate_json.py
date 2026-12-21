@@ -147,6 +147,7 @@ class TestGateBlock:
         assert gate["core_version"] == __version__
         assert gate["outcome"] == "pass"
         assert gate["outcome_reason"] is None
+        assert gate["exit_code"] == code
         assert gate["reviewed_sha"] == REVIEWED
         assert gate["base_sha"] == BASE
         assert gate["head_sha"] == HEAD
@@ -189,6 +190,9 @@ class TestGateBlock:
             _result(verdict="unclear", exit_code=2, error="no_reviewable_content"),
         )
         assert code == 3
+        # The process code. The verify result's own field still says 2.
+        assert doc["gate"]["exit_code"] == 3
+        assert doc["exit_code"] == 2
         assert doc["gate"]["outcome"] == "not_run"
         assert doc["gate"]["outcome_reason"] == "no_reviewable_content"
 
@@ -291,7 +295,7 @@ class TestSchema:
         doc = {
             "gate": {
                 "schema_version": 1, "core_version": "1.2.0", "outcome": "pass",
-                "outcome_reason": None, "reviewed_sha": REVIEWED, "base_sha": BASE,
+                "outcome_reason": None, "exit_code": 0, "reviewed_sha": REVIEWED, "base_sha": BASE,
                 "head_sha": None, "ignore_source": REVIEWED, "tier": "high",
                 "coverage_status": "complete",
             }

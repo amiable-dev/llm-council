@@ -55,6 +55,7 @@ def run_gate(
                         tier=tier,
                         file_paths=file_paths,
                         gate_error=code,
+                        exit_code=2,
                         message=message,
                     ),
                     indent=2,
@@ -113,28 +114,31 @@ def run_gate(
     try:
         result = asyncio.run(_run())
 
+        # #704: a gate that reviewed nothing must not pass. Exit 2 is UNCLEAR,
+        # which llm-council-action v1 turns into a PASSING check with a warning
+        # unless `fail-on-unclear` is set, so an empty subject gets its own
+        # code, which the action maps to an error.
+        if result.get("error") == "no_reviewable_content":
+            exit_code = GATE_EXIT_NOTHING_REVIEWED
+        else:
+            exit_code = result.get("exit_code", 2)
+
         if output_format == "json":
             print(
                 json.dumps(
                     gate_document(
-                        result, snapshot=snapshot, tier=tier, file_paths=file_paths
+                        result,
+                        snapshot=snapshot,
+                        tier=tier,
+                        file_paths=file_paths,
+                        exit_code=exit_code,
                     ),
                     indent=2,
                 )
             )
         else:
-            formatted = format_verification_result(result)
-            print(formatted)
+            print(format_verification_result(result))
 
-        # #704: a gate that reviewed nothing must not pass. Exit 2 is UNCLEAR,
-        # which llm-council-action turns into a PASSING check with a warning
-        # unless `fail-on-unclear` is set, so an empty subject gets its own
-        # code, which the action maps to an error.
-        if result.get("error") == "no_reviewable_content":
-            return GATE_EXIT_NOTHING_REVIEWED
-
-        # Return appropriate exit code
-        exit_code = result.get("exit_code", 2)
         return exit_code
 
     except Exception as e:

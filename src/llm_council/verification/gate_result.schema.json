@@ -16,6 +16,7 @@
           "enum": ["pass", "fail", "inconclusive", "not_run", "not_applicable"]
         },
         "outcome_reason": {"type": ["string", "null"]},
+        "exit_code": {"type": ["integer", "null"]},
         "reviewed_sha": {"$ref": "#/$defs/sha"},
         "base_sha": {"$ref": "#/$defs/sha"},
         "head_sha": {"$ref": "#/$defs/sha"},
@@ -48,7 +49,7 @@
         "properties": {
           "gate": {
             "required": [
-              "schema_version", "core_version", "outcome", "outcome_reason",
+              "schema_version", "core_version", "outcome", "outcome_reason", "exit_code",
               "reviewed_sha", "base_sha", "head_sha", "ignore_source", "tier",
               "coverage_status"
             ]
