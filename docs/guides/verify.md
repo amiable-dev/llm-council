@@ -25,6 +25,10 @@ reviewable file resolved from the snapshot (#704). It is deliberately outside
 0–2, because `llm-council-action` turns `2` into a passing check with a warning,
 and a gate that reviewed nothing must not pass.
 
+In a CI pipeline, run `gate --output-format json` and read `gate.outcome` from the
+document it prints. Exit code 2 alone does not say whether the council reviewed the
+change. See [Gate JSON result](../reference/gate-json.md).
+
 Without `--file-paths`, the subject is the files the snapshot changed. For a
 merge commit, which is what `github.sha` is on a `pull_request` event, that
 means the diff against its **first parent**: exactly the PR's changes. The
