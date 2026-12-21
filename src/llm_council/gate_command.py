@@ -133,13 +133,20 @@ def run_gate(
             )
 
     if subject.error:
-        # ADR-057 D2: an unusable --base stops the gate. No fallback to
-        # another base, which would review something the caller did not ask for.
-        message = (
-            f"--base {base} is not a commit that shares history with {snapshot}. "
-            "The council did not run. In CI, fetch full history "
-            "(actions/checkout fetch-depth: 0)."
-        )
+        # ADR-057 D2: an unusable --snapshot or --base stops the gate. No
+        # fallback, which would review something the caller did not ask for
+        # or read the ignore file from the change itself.
+        if subject.error == "invalid_snapshot":
+            message = (
+                f"--snapshot {snapshot} does not resolve to a commit in this "
+                "repository. The council did not run."
+            )
+        else:
+            message = (
+                f"--base {base} is not a commit that shares history with {snapshot}. "
+                "The council did not run. In CI, fetch full history "
+                "(actions/checkout fetch-depth: 0)."
+            )
         _emit_gate_error(subject.error, message)
         print(f"Error: {message}", file=sys.stderr)
         return 2
@@ -184,7 +191,9 @@ def run_gate(
 
     async def _run():
         request = VerifyRequest(
-            snapshot_id=snapshot,
+            # The resolved commit, so what is reported and what is reviewed
+            # cannot differ (an abbreviated SHA is resolved once).
+            snapshot_id=subject.reviewed_sha or snapshot,
             target_paths=file_paths,
             rubric_focus=rubric_focus,
             confidence_threshold=confidence_threshold,

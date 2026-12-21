@@ -155,6 +155,7 @@ def resolve_subject(
 ) -> Subject:
     """ADR-057 D2. Never raises; an unusable `--base` is `error="invalid_base"`.
 
+    - a snapshot that does not resolve to a commit is `error="invalid_snapshot"`.
     - `--base`: the changed set and the ignore file both come from
       `merge-base(base, snapshot)`. Not the base's tip: that would show what
       the base branch did meanwhile as the subject's own changes.
@@ -164,10 +165,15 @@ def resolve_subject(
       named path that is omitted already clamps.
     """
     reviewed, parents = resolve_commit(snapshot)
+    if reviewed is None:
+        # Fail closed. Without the commit there is no first parent, and the
+        # ignore file would silently fall back to the snapshot's own: the hole
+        # D2 closes. A gate that cannot say what it reviewed does not run.
+        return Subject(error="invalid_snapshot")
     head = parents[1] if len(parents) == 2 else None
     if base is not None:
         merge_base: Optional[str] = None
-        if isinstance(base, str) and _HEX.match(base) and reviewed is not None:
+        if isinstance(base, str) and _HEX.match(base):
             try:
                 out = asyncio.run(_git_stdout("merge-base", base, reviewed))
             except Exception:
