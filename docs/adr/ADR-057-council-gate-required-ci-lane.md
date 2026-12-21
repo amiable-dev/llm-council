@@ -1,6 +1,6 @@
 # ADR-057: The Council Gate as a Consumer-Requirable CI Lane
 
-**Status:** Proposed 2026-12-21 — **rev 2** after council review. Review requested.
+**Status:** Accepted 2026-12-21 (maintainer) — rev 2. The D2 ignore-file change is approved for a minor release under the security exception.
 **Decision Makers:** llm-council maintainers
 **Proposed by:** the epic-loop consumer. Its ADR-006 (factory controls) makes the Council a required CI lane whose result a readiness script reads, instead of an MCP call that the implementing session makes and reports itself.
 **Relates to:** ADR-034 (verify), ADR-047 (UNCLEAR taxonomy), ADR-051 (mechanical verdict), ADR-053 (file selection and coverage), ADR-054 (confidence is telemetry).
@@ -102,7 +102,7 @@ The contract is a JSON Schema file in the repo, a reference page at `docs/refere
 
 **`gate` reads the ignore file from the base, on every path that computes a changed set** (F12). That is the `--base` commit when given, and otherwise the first parent, which for the merge commit is the base branch. The judge's configuration then comes from a commit the PR does not write, on the default path as well as the `--base` path. `gate.ignore_source` records the commit. A PR that changes the ignore file has that file reviewed as an ordinary changed file, and the change takes effect once merged.
 
-This changes observable behaviour of `gate` in one case: a commit that edits the ignore file is no longer reviewed under its own edit. The old behaviour is the weakness, so it is proposed for a minor release under the security exception, and it needs the maintainer's explicit yes. It applies to `gate` only. `verify` through MCP and HTTP is unchanged, and so is `gate --file-paths`, where a named path that is omitted already clamps.
+This changes observable behaviour of `gate` in one case: a commit that edits the ignore file is no longer reviewed under its own edit. The old behaviour is the weakness, so it ships in a minor release under the security exception. The maintainer approved this on 2026-12-21. It applies to `gate` only. `verify` through MCP and HTTP is unchanged, and so is `gate --file-paths`, where a named path that is omitted already clamps.
 
 The action refuses a `pull_request` run whose `snapshot` is neither a merge commit nor accompanied by `base`, because that run would review one commit and report it as the PR. On `pull_request` it also compares the result with the event: `head_sha` (or `reviewed_sha` when `base` is used) must equal `github.event.pull_request.head.sha`. A mismatch is `not_run` with reason `subject_mismatch`.
 
@@ -196,4 +196,4 @@ Action, v2:
 - T6 Scheduled pin check.
 - T7 Release notes and migration from v1.
 
-For the maintainer: rotate `ACTION_REPO_PAT`; publish action v2; say yes or no to the ignore-file change in D2 shipping in a minor.
+For the maintainer: rotate `ACTION_REPO_PAT`; publish action v2.
