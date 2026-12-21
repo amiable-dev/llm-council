@@ -11,7 +11,7 @@ when those are missing (`dependency_missing` is one of the outcomes).
 import asyncio
 import json
 import re
-from importlib import resources
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 #: Raised only for a breaking change to a documented field. Separate from the
@@ -208,9 +208,5 @@ def gate_document(
 
 def load_schema() -> Dict[str, Any]:
     """The JSON Schema that ships in the package."""
-    text = (
-        resources.files("llm_council.verification")
-        .joinpath("gate_result.schema.json")
-        .read_text(encoding="utf-8")
-    )
-    return json.loads(text)
+    path = Path(__file__).with_name("gate_result.schema.json")
+    return json.loads(path.read_text(encoding="utf-8"))
