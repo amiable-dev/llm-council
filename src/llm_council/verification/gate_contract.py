@@ -1,0 +1,168 @@
+"""ADR-057 D1: the `gate --output-format json` contract.
+
+`gate` prints the verify result plus one `gate` object. Everything here is a
+pure function of fields the result already carries, except `resolve_commit`,
+which asks git what the snapshot is.
+
+Deliberately free of FastAPI/Pydantic imports: the document must be printable
+when those are missing (`dependency_missing` is one of the outcomes).
+"""
+
+import json
+import re
+import subprocess
+from importlib import resources
+from typing import Any, Dict, List, Optional, Tuple
+
+#: Raised only for a breaking change to a documented field. Separate from the
+#: package version: additive fields do not raise it.
+GATE_SCHEMA_VERSION = 1
+
+#: `unclear_reason` values that mean the council reviewed and the result does
+#: not stand as a pass. Every other non-pass/fail result is `not_run`.
+_INCONCLUSIVE_REASONS = frozenset({"low_confidence", "incomplete_coverage"})
+
+_HEX = re.compile(r"^[0-9a-fA-F]{7,40}$")
+
+
+def derive_outcome(
+    result: Optional[Dict[str, Any]], gate_error: Optional[str] = None
+) -> Tuple[str, Optional[str]]:
+    """`(outcome, outcome_reason)`. First matching row wins (ADR-057 D1).
+
+    The last row is the fail-closed rule: a verdict or reason this version does
+    not know is `not_run`, never "reviewed".
+    """
+    result = result or {}
+    if gate_error:
+        return "not_run", gate_error
+    marker = result.get("error")
+    if marker:
+        return "not_run", str(marker)
+    verdict = result.get("verdict")
+    if verdict == "pass":
+        return "pass", None
+    if verdict == "fail":
+        return "fail", None
+    reason = result.get("unclear_reason")
+    if verdict == "unclear" and reason in _INCONCLUSIVE_REASONS:
+        return "inconclusive", reason
+    return "not_run", reason if isinstance(reason, str) else None
+
+
+def coverage_status(coverage: Optional[Dict[str, Any]]) -> str:
+    """`unknown` | `incomplete` | `acknowledged` | `complete`.
+
+    Uses the clamp's own predicate, whatever the verdict: `coverage.clamped`
+    exists only when a `pass` was clamped, so it cannot answer for a `fail`.
+    """
+    if not isinstance(coverage, dict):
+        return "unknown"
+    from .coverage import clamping_omissions, coverage_ack_reasons
+
+    if clamping_omissions(coverage, coverage_ack_reasons()):
+        return "incomplete"
+    if coverage.get("omitted"):
+        return "acknowledged"
+    return "complete"
+
+
+def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
+    """Full SHA of `snapshot` and its parents, or `(None, [])`.
+
+    Never raises and never guesses: an unresolved commit is reported as null.
+    """
+    if not isinstance(snapshot, str) or not _HEX.match(snapshot):
+        return None, []
+    try:
+        from .git_exec import git_executable
+
+        proc = subprocess.run(
+            [git_executable(), "rev-list", "--parents", "-n", "1", snapshot, "--"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except Exception:
+        return None, []
+    if proc.returncode != 0:
+        return None, []
+    parts = proc.stdout.split()
+    if not parts or len(parts[0]) != 40:
+        return None, []
+    return parts[0], parts[1:]
+
+
+def build_gate_block(
+    result: Optional[Dict[str, Any]],
+    *,
+    snapshot: str,
+    tier: Optional[str],
+    file_paths: Optional[list],
+    gate_error: Optional[str] = None,
+) -> Dict[str, Any]:
+    from llm_council import __version__
+
+    outcome, reason = derive_outcome(result, gate_error)
+    reviewed, parents = resolve_commit(snapshot)
+    # A changed set is computed only when no paths were named; it is diffed
+    # against the first parent (#704).
+    base = parents[0] if (parents and file_paths is None) else None
+    head = parents[1] if len(parents) == 2 else None
+    return {
+        "schema_version": GATE_SCHEMA_VERSION,
+        "core_version": __version__,
+        "outcome": outcome,
+        "outcome_reason": reason,
+        "reviewed_sha": reviewed,
+        "base_sha": base,
+        "head_sha": head,
+        # The ignore file is read from the reviewed commit today. ADR-057 D2
+        # moves this to the base.
+        "ignore_source": reviewed,
+        "tier": tier,
+        "coverage_status": coverage_status((result or {}).get("coverage")),
+    }
+
+
+def gate_document(
+    result: Optional[Dict[str, Any]],
+    *,
+    snapshot: str,
+    tier: Optional[str],
+    file_paths: Optional[list],
+    gate_error: Optional[str] = None,
+    message: Optional[str] = None,
+) -> Dict[str, Any]:
+    """The document `gate` prints in JSON mode.
+
+    With `gate_error`, there is no verify result: the document carries the
+    marker and a fixed message.
+    """
+    if gate_error:
+        doc: Dict[str, Any] = {
+            "verdict": "unclear",
+            "exit_code": 2,
+            "error": gate_error,
+            "rationale": message or "The gate failed before the council ran.",
+        }
+    else:
+        doc = dict(result or {})
+    doc["gate"] = build_gate_block(
+        None if gate_error else result,
+        snapshot=snapshot,
+        tier=tier,
+        file_paths=file_paths,
+        gate_error=gate_error,
+    )
+    return doc
+
+
+def load_schema() -> Dict[str, Any]:
+    """The JSON Schema that ships in the package."""
+    text = (
+        resources.files("llm_council.verification")
+        .joinpath("gate_result.schema.json")
+        .read_text(encoding="utf-8")
+    )
+    return json.loads(text)

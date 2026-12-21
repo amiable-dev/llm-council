@@ -87,6 +87,7 @@ nav:
     - n8n: integrations/n8n.md
   - Reference:
     - Environment Variables: reference/environment-variables.md
+    - Gate JSON Result: reference/gate-json.md
     - API Reference: api.md
   - Benchmark Results: bench-results.md
   - Deployment:

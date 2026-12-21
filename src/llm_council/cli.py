@@ -910,8 +910,32 @@ def run_gate(
     # verdict effect) is a foot-gun in a gate — documenting it as unsafe is not a
     # mechanism, so `gate` refuses it outright. Library callers may still use it.
     from llm_council.verification.coverage import gate_rejects_warn
+    from llm_council.verification.gate_contract import gate_document
+
+    def _emit_gate_error(code: str, message: str) -> None:
+        # ADR-057 D1: in JSON mode every exit prints one document on stdout.
+        # These paths used to print nothing and return the same 2 as a
+        # deliberated `unclear`. Text mode is unchanged.
+        if output_format == "json":
+            print(
+                json.dumps(
+                    gate_document(
+                        None,
+                        snapshot=snapshot,
+                        tier=tier,
+                        file_paths=file_paths,
+                        gate_error=code,
+                        message=message,
+                    ),
+                    indent=2,
+                )
+            )
 
     if gate_rejects_warn():
+        _emit_gate_error(
+            "coverage_policy_refused",
+            "LLM_COUNCIL_COVERAGE_POLICY=warn is refused by gate. The council did not run.",
+        )
         print(
             "Error: LLM_COUNCIL_COVERAGE_POLICY=warn is unsafe for `gate` — it lets a "
             "pass be returned over files that were never reviewed. Use `clamp` or "
@@ -924,6 +948,10 @@ def run_gate(
     try:
         import fastapi  # noqa: F401
     except ImportError:
+        _emit_gate_error(
+            "dependency_missing",
+            "FastAPI is required for the gate command. The council did not run.",
+        )
         print("Error: FastAPI is required for the gate command.", file=sys.stderr)
         print("\nInstall with: pip install 'llm-council-core[http]'", file=sys.stderr)
         return 2  # UNCLEAR
@@ -933,6 +961,10 @@ def run_gate(
         from llm_council.verification.transcript import create_transcript_store
         from llm_council.verification.formatting import format_verification_result
     except ImportError as e:
+        _emit_gate_error(
+            "dependency_missing",
+            "Verification dependencies are not available. The council did not run.",
+        )
         print(f"Error: Verification dependencies not available: {e}", file=sys.stderr)
         print("\nInstall with: pip install 'llm-council-core[http]'", file=sys.stderr)
         return 2  # UNCLEAR
@@ -952,7 +984,14 @@ def run_gate(
         result = asyncio.run(_run())
 
         if output_format == "json":
-            print(json.dumps(result, indent=2))
+            print(
+                json.dumps(
+                    gate_document(
+                        result, snapshot=snapshot, tier=tier, file_paths=file_paths
+                    ),
+                    indent=2,
+                )
+            )
         else:
             formatted = format_verification_result(result)
             print(formatted)
@@ -969,6 +1008,13 @@ def run_gate(
         return exit_code
 
     except Exception as e:
+        # The exception text stays on stderr, for the operator. The document
+        # may be uploaded as an artifact, so it carries the type only.
+        _emit_gate_error(
+            "gate_exception",
+            f"The gate raised {type(e).__name__} before a result was produced. "
+            "The council's result is unknown; see the gate's stderr.",
+        )
         print(f"Error during verification: {e}", file=sys.stderr)
         return 2  # UNCLEAR
 

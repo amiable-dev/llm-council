@@ -1,0 +1,163 @@
+# Gate JSON result
+
+`llm-council gate --output-format json` prints one JSON document on stdout. It is the [verify response](../guides/verify.md) plus one object, `gate`. This page is the contract for that object ([ADR-057](../adr/ADR-057-council-gate-required-ci-lane.md)).
+
+Available from llm-council-core 1.2.0. The JSON Schema ships in the package as `llm_council/verification/gate_result.schema.json`; load it with `llm_council.verification.gate_contract.load_schema()`.
+
+## What to read
+
+Read `gate.outcome`. Do not branch on the exit code alone: exit code 2 covers both "the council reviewed and is unsure" and "the council did not run".
+
+| `gate.outcome` | Meaning | Exit code |
+|---|---|---|
+| `pass` | The council reviewed the subject and passed it. | 0 |
+| `fail` | The council reviewed the subject and failed it. | 1 |
+| `inconclusive` | The council reviewed, and the result does not stand as a pass. `gate.outcome_reason` is `low_confidence` or `incomplete_coverage`. | 2 |
+| `not_run` | The review did not happen or did not complete. `gate.outcome_reason` says why. | 2, or 3 when nothing was reviewable |
+| `not_applicable` | Never printed by `gate`. Written by llm-council-action v2 for a draft PR or a PR with no matching paths. | n/a |
+
+`outcome` is computed from the result in this order. The first match wins:
+
+1. the gate itself failed (`coverage_policy_refused`, `dependency_missing`, `gate_exception`): `not_run`;
+2. the result has an `error` marker (`no_reviewable_content`, `input_too_large`, ...): `not_run`, whatever `verdict` says;
+3. `verdict` is `pass`: `pass`;
+4. `verdict` is `fail`: `fail`;
+5. `verdict` is `unclear` and `unclear_reason` is `low_confidence` or `incomplete_coverage`: `inconclusive`;
+6. anything else: `not_run`.
+
+Rule 6 fails closed. It covers `infra_failure`, `timeout`, `chairman_disabled`, a missing reason, and any value a later release adds.
+
+## Fields
+
+| Field | Type | Meaning |
+|---|---|---|
+| `gate.schema_version` | integer | `1`. Raised only when a field on this page changes in a breaking way. It is separate from the package version. New fields do not raise it, so ignore fields you do not know. |
+| `gate.core_version` | string | The installed `llm-council-core` version. |
+| `gate.outcome` | string | See above. |
+| `gate.outcome_reason` | string or null | The `unclear_reason`, the `error` marker, or a gate-level code. `null` for `pass` and `fail`. |
+| `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to. `null` when it did not resolve. |
+| `gate.base_sha` | string or null | The first parent of the reviewed commit: what the changed set was computed against. `null` when `--file-paths` named the subject. |
+| `gate.head_sha` | string or null | The second parent, when the reviewed commit has exactly two parents. For a pull request's merge commit this is the PR head. |
+| `gate.ignore_source` | string or null | The commit the `.llmignore` file was read from. Today this is the reviewed commit. |
+| `gate.tier` | string | The tier that ran. |
+| `gate.coverage_status` | string | `complete`: nothing was omitted. `acknowledged`: every omission has a reason in `LLM_COUNCIL_COVERAGE_ACK_REASONS`. `incomplete`: an omission would clamp a pass (a path you named, or a reason that is not acknowledged). `unknown`: the result has no coverage receipt. Computed whatever the verdict. |
+
+Two fields outside `gate` matter to a gate consumer:
+
+- `diagnostics.verdict_source` says which verdict path ran. `mechanical` means the verdict is a function of the structured findings. `legacy` means it was read from the chairman's prose, and `--confidence-threshold` can turn a `pass` into `unclear` there. Structured findings being on does not guarantee `mechanical`: a run whose findings do not parse falls back to `legacy`.
+- `diagnostics.inner_verdict` is telemetry. Do not use it to decide.
+
+## Which commit was reviewed
+
+On a pull request, CI checks out a merge commit. `gate` reviews the difference between that commit and its first parent, which is the whole pull request. So for a PR run:
+
+- `reviewed_sha` is the merge commit,
+- `base_sha` is the tip of the base branch at that time,
+- `head_sha` is the PR's head commit.
+
+Key your records on `head_sha` together with `base_sha`.
+
+If you pass a PR's head commit as `--snapshot`, only that one commit's changes are reviewed.
+
+## When there is no document
+
+Every exit after the arguments parse prints one document. An argument error (for example a missing `--snapshot`) exits 2 with usage on stderr and nothing on stdout. Treat empty or unparseable stdout as `not_run`.
+
+Diagnostics go to stderr. Capture stdout alone.
+
+When the gate itself fails, the document has no verify fields beyond `verdict`, `exit_code`, `error` and `rationale`, and the exception text is on stderr only.
+
+## Examples
+
+A pass on a pull request (verify fields shortened):
+
+```json
+{
+  "verification_id": "57948539",
+  "verdict": "pass",
+  "exit_code": 0,
+  "unclear_reason": null,
+  "diagnostics": {"verdict_source": "mechanical", "findings_by_severity": {"minor": 2}},
+  "gate": {
+    "schema_version": 1,
+    "core_version": "1.2.0",
+    "outcome": "pass",
+    "outcome_reason": null,
+    "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tier": "high",
+    "coverage_status": "complete"
+  }
+}
+```
+
+Reviewed, but a changed file was not read:
+
+```json
+{
+  "verification_id": "0c1d2e3f",
+  "verdict": "unclear",
+  "exit_code": 2,
+  "unclear_reason": "incomplete_coverage",
+  "gate": {
+    "schema_version": 1,
+    "core_version": "1.2.0",
+    "outcome": "inconclusive",
+    "outcome_reason": "incomplete_coverage",
+    "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tier": "high",
+    "coverage_status": "incomplete"
+  }
+}
+```
+
+The chairman call failed:
+
+```json
+{
+  "verification_id": "9a8b7c6d",
+  "verdict": "unclear",
+  "exit_code": 2,
+  "unclear_reason": "infra_failure",
+  "gate": {
+    "schema_version": 1,
+    "core_version": "1.2.0",
+    "outcome": "not_run",
+    "outcome_reason": "infra_failure",
+    "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tier": "high",
+    "coverage_status": "complete"
+  }
+}
+```
+
+The gate failed before the council ran:
+
+```json
+{
+  "verdict": "unclear",
+  "exit_code": 2,
+  "error": "gate_exception",
+  "rationale": "The gate raised RuntimeError before a result was produced. The council's result is unknown; see the gate's stderr.",
+  "gate": {
+    "schema_version": 1,
+    "core_version": "1.2.0",
+    "outcome": "not_run",
+    "outcome_reason": "gate_exception",
+    "reviewed_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "base_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "head_sha": null,
+    "ignore_source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "tier": "balanced",
+    "coverage_status": "unknown"
+  }
+}
+```
