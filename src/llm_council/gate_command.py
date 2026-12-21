@@ -5,17 +5,17 @@ Lives outside `cli.py` so that file stays under the review cap (#720).
 """
 
 import sys
-from typing import Optional
+from typing import List, Optional
 
 #: `gate` exit code when the council never ran because nothing was reviewable
 #: (#704). Outside 0/1/2 on purpose: llm-council-action treats any other code
 #: as an error, which is the only mapping that cannot read as a result.
-GATE_EXIT_NOTHING_REVIEWED = 3
+GATE_EXIT_NOTHING_REVIEWED = 3  # mirrors gate_contract.EXIT_NOTHING_REVIEWED
 
 
 def run_gate(
     snapshot: str,
-    file_paths: Optional[list] = None,
+    file_paths: Optional[List[str]] = None,
     confidence_threshold: float = 0.7,
     rubric_focus: Optional[str] = None,
     output_format: str = "text",
@@ -31,7 +31,8 @@ def run_gate(
         output_format: Output format ('text' or 'json').
 
     Returns:
-        Exit code: 0=PASS, 1=FAIL, 2=UNCLEAR
+        Exit code: 0=PASS, 1=FAIL, 2=UNCLEAR or the gate did not run,
+        3=nothing was reviewable.
     """
     import asyncio
     import json
@@ -40,7 +41,7 @@ def run_gate(
     # verdict effect) is a foot-gun in a gate — documenting it as unsafe is not a
     # mechanism, so `gate` refuses it outright. Library callers may still use it.
     from llm_council.verification.coverage import gate_rejects_warn
-    from llm_council.verification.gate_contract import gate_document
+    from llm_council.verification.gate_contract import exit_code_for, gate_document
 
     def _emit_gate_error(code: str, message: str) -> None:
         # ADR-057 D1: in JSON mode every exit prints one document on stdout.
@@ -114,14 +115,10 @@ def run_gate(
     try:
         result = asyncio.run(_run())
 
-        # #704: a gate that reviewed nothing must not pass. Exit 2 is UNCLEAR,
-        # which llm-council-action v1 turns into a PASSING check with a warning
-        # unless `fail-on-unclear` is set, so an empty subject gets its own
-        # code, which the action maps to an error.
-        if result.get("error") == "no_reviewable_content":
-            exit_code = GATE_EXIT_NOTHING_REVIEWED
-        else:
-            exit_code = result.get("exit_code", 2)
+        # The exit code follows the outcome, not the result's own field: a
+        # result that contradicts itself must not exit 0. #704: nothing
+        # reviewable exits 3, which llm-council-action maps to an error.
+        exit_code = exit_code_for(result)
 
         if output_format == "json":
             print(

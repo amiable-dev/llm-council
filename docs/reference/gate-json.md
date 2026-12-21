@@ -35,10 +35,10 @@ Rule 6 fails closed. It covers `infra_failure`, `timeout`, `chairman_disabled`, 
 | `gate.core_version` | string | The installed `llm-council-core` version. |
 | `gate.outcome` | string | See above. |
 | `gate.outcome_reason` | string or null | The `unclear_reason`, the `error` marker, or a gate-level code. `null` for `pass` and `fail`. |
-| `gate.exit_code` | integer | The code the `gate` process exits with. Trust this one: the top-level `exit_code` is the verify result's own and says 2 where `gate` exits 3. |
+| `gate.exit_code` | integer | The code the `gate` process exits with, derived from `outcome`: 0 only for `pass`, 1 for `fail`, 3 when nothing was reviewable, otherwise 2. Trust this one: the top-level `exit_code` is the verify result's own and says 2 where `gate` exits 3. |
 | `gate.reviewed_sha` | string or null | The full SHA that `--snapshot` resolved to. `null` when it did not resolve. |
 | `gate.base_sha` | string or null | The first parent of the reviewed commit: what the changed set was computed against. `null` when `--file-paths` named the subject. |
-| `gate.head_sha` | string or null | The second parent, when the reviewed commit has exactly two parents. For a pull request's merge commit this is the PR head. |
+| `gate.head_sha` | string or null | The second parent, when the reviewed commit has exactly two parents. For a pull request's merge commit this is the PR head. It describes the commit, so it is set even when `--file-paths` leaves `base_sha` null. |
 | `gate.ignore_source` | string or null | The commit the `.llmignore` file was read from. Today this is the reviewed commit. |
 | `gate.tier` | string | The tier that ran. |
 | `gate.coverage_status` | string | `complete`: nothing was omitted. `acknowledged`: every omission has a reason in `LLM_COUNCIL_COVERAGE_ACK_REASONS`. `incomplete`: an omission would clamp a pass (a path you named, or a reason that is not acknowledged). `unknown`: the result has no coverage receipt. Computed whatever the verdict. |

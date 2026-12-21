@@ -197,6 +197,40 @@ class TestGateBlock:
         assert doc["gate"]["outcome_reason"] == "no_reviewable_content"
 
 
+class TestExitCodeFollowsTheOutcome:
+    """The result's own `exit_code` is not trusted (council review of T1)."""
+
+    def test_fail_verdict_with_a_zero_exit_code_does_not_exit_zero(self, capsys):
+        code, doc = _run_json(capsys, _result(verdict="fail", exit_code=0))
+        assert code == 1
+        assert doc["gate"]["exit_code"] == 1
+
+    def test_error_marker_with_a_zero_exit_code_does_not_exit_zero(self, capsys):
+        code, doc = _run_json(capsys, _result(verdict="pass", exit_code=0, error="input_too_large"))
+        assert code == 2
+        assert doc["gate"]["outcome"] == "not_run"
+
+    def test_unknown_verdict_does_not_exit_zero(self, capsys):
+        code, doc = _run_json(capsys, _result(verdict="approved", exit_code=0))
+        assert code == 2
+        assert doc["verdict"] == "unclear"  # normalised so the document validates
+
+    def test_error_only_result_is_still_a_valid_document(self, capsys):
+        code, doc = _run_json(capsys, {"error": "snapshot_resolution_failed"})
+        assert code == 2
+        assert doc["gate"]["outcome_reason"] == "snapshot_resolution_failed"
+
+    def test_text_mode_uses_the_same_rule(self):
+        async def fake(request, store):
+            return _result(verdict="fail", exit_code=0)
+
+        with (
+            patch("llm_council.verification.api.run_verification", fake),
+            patch("llm_council.verification.transcript.create_transcript_store", MagicMock()),
+        ):
+            assert run_gate(snapshot="abc1234") == 1
+
+
 class TestEveryExitPathPrintsJson:
     """F10: these paths used to print nothing and return 2."""
 
@@ -303,6 +337,27 @@ class TestSchema:
         with pytest.raises(jsonschema.ValidationError):
             jsonschema.validate(doc, load_schema())
 
+    def test_contradictions_are_rejected(self):
+        schema = load_schema()
+        gate = {
+            "schema_version": 1, "core_version": "1.2.0", "outcome": "pass",
+            "outcome_reason": None, "exit_code": 0, "reviewed_sha": REVIEWED, "base_sha": BASE,
+            "head_sha": None, "ignore_source": REVIEWED, "tier": "high",
+            "coverage_status": "complete",
+        }
+        ok = {"verification_id": "v", "verdict": "pass", "exit_code": 0, "gate": gate}
+        jsonschema.validate(ok, schema)
+        for bad in (
+            {**ok, "gate": {**gate, "exit_code": 1}},  # pass that exits 1
+            {**ok, "verdict": "fail"},  # outcome pass over verdict fail
+            {**ok, "gate": {**gate, "outcome": "inconclusive", "outcome_reason": "low_confidence",
+                            "exit_code": 2}},  # inconclusive over verdict pass
+            {**ok, "verdict": "unclear",
+             "gate": {**gate, "outcome": "not_run", "exit_code": 0}},  # not_run that exits 0
+        ):
+            with pytest.raises(jsonschema.ValidationError):
+                jsonschema.validate(bad, schema)
+
     def test_unknown_outcome_is_rejected(self):
         doc = {"gate": {"schema_version": 1, "outcome": "maybe"}}
         with pytest.raises(jsonschema.ValidationError):
@@ -322,6 +377,45 @@ class TestResolveCommit:
         sha, parents = gate_contract.resolve_commit(head[:12])
         assert sha == head
         assert all(len(p) == 40 for p in parents)
+
+    def test_a_hung_git_is_killed_and_reaped(self):
+        import asyncio
+
+        class Hung:
+            returncode = None
+            killed = waited = False
+
+            async def communicate(self):
+                await asyncio.sleep(3600)
+
+            def kill(self):
+                self.killed = True
+
+            async def wait(self):
+                self.waited = True
+
+        proc = Hung()
+
+        async def fake_spawn(*a, **k):
+            return proc
+
+        async def instant_timeout(coro, timeout):
+            coro.close()
+            raise asyncio.TimeoutError
+
+        with (
+            patch("llm_council.verification.git_exec.spawn_git", fake_spawn),
+            patch.object(gate_contract.asyncio, "wait_for", instant_timeout),
+        ):
+            assert gate_contract.resolve_commit("abc1234") == (None, [])
+        assert proc.killed and proc.waited
+
+    def test_malformed_git_output_is_none(self):
+        async def junk(snapshot):
+            return "a" * 40 + " not-a-sha\n"
+
+        with patch.object(gate_contract, "_rev_list_parents", junk):
+            assert gate_contract.resolve_commit("abc1234") == (None, [])
 
     def test_unknown_commit_is_none(self):
         assert gate_contract.resolve_commit("0" * 40) == (None, [])

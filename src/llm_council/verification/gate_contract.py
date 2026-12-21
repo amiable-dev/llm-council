@@ -23,6 +23,28 @@ GATE_SCHEMA_VERSION = 1
 _INCONCLUSIVE_REASONS = frozenset({"low_confidence", "incomplete_coverage"})
 
 _HEX = re.compile(r"^[0-9a-fA-F]{7,40}$")
+_FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+#: `gate` exit code when the council never ran because nothing was reviewable
+#: (#704). Outside 0/1/2 on purpose.
+EXIT_NOTHING_REVIEWED = 3
+
+
+def exit_code_for(result: Optional[Dict[str, Any]], gate_error: Optional[str] = None) -> int:
+    """The process exit code, derived from the outcome.
+
+    Not read from the result's own `exit_code`: a result that says
+    `verdict="fail", exit_code=0`, or carries an error marker beside a zero,
+    must not exit 0. Only a `pass` outcome exits 0.
+    """
+    outcome, reason = derive_outcome(result, gate_error)
+    if outcome == "pass":
+        return 0
+    if outcome == "fail":
+        return 1
+    if reason == "no_reviewable_content":
+        return EXIT_NOTHING_REVIEWED
+    return 2
 
 
 def derive_outcome(
@@ -75,7 +97,16 @@ async def _rev_list_parents(snapshot: str) -> Optional[str]:
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
-    stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=10)
+    try:
+        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=10)
+    except BaseException:
+        # Timeout or cancellation: do not leave git running or unreaped.
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+        await proc.wait()
+        raise
     return stdout.decode("utf-8", "replace") if proc.returncode == 0 else None
 
 
@@ -83,7 +114,8 @@ def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
     """Full SHA of `snapshot` and its parents, or `(None, [])`.
 
     Never raises and never guesses: an unresolved commit is reported as null.
-    Called from the synchronous `gate` command, outside any event loop.
+    Synchronous: it is called from the `gate` command, outside any event loop.
+    Inside a running loop it reports null, like any other failure to resolve.
     """
     if not isinstance(snapshot, str) or not _HEX.match(snapshot):
         return None, []
@@ -92,7 +124,7 @@ def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
     except Exception:
         return None, []
     parts = (out or "").split()
-    if not parts or len(parts[0]) != 40:
+    if not parts or not all(_FULL_SHA.match(p) for p in parts):
         return None, []
     return parts[0], parts[1:]
 
@@ -102,7 +134,7 @@ def build_gate_block(
     *,
     snapshot: str,
     tier: Optional[str],
-    file_paths: Optional[list],
+    file_paths: Optional[List[str]],
     gate_error: Optional[str] = None,
     exit_code: Optional[int] = None,
 ) -> Dict[str, Any]:
@@ -138,7 +170,7 @@ def gate_document(
     *,
     snapshot: str,
     tier: Optional[str],
-    file_paths: Optional[list],
+    file_paths: Optional[List[str]],
     gate_error: Optional[str] = None,
     message: Optional[str] = None,
     exit_code: Optional[int] = None,
@@ -157,6 +189,12 @@ def gate_document(
         }
     else:
         doc = dict(result or {})
+        # A result with neither verdict nor exit code (an error-shaped dict)
+        # still has to be a document a consumer can read.
+        if doc.get("verdict") not in ("pass", "fail", "unclear"):
+            doc["verdict"] = "unclear"
+        if not isinstance(doc.get("exit_code"), int):
+            doc["exit_code"] = 2
     doc["gate"] = build_gate_block(
         None if gate_error else result,
         snapshot=snapshot,
