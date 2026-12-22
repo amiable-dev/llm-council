@@ -11,6 +11,12 @@ component may be a symlink, and a file is never opened through one. A path
 with no `.council` component (a directory an operator configured, such as
 `LLM_COUNCIL_TRANSCRIPT_PATH`) is the operator's choice and its directories
 are not checked; a file is still never opened through a symlink.
+
+What this defends against is the content of a checkout, which does not change
+while a run is in progress. The directory checks are check-then-use, so they do
+not stop another process on the machine from swapping a directory in mid-run.
+File opens use `O_NOFOLLOW` where the platform has it, after an explicit check
+that works everywhere.
 """
 
 from __future__ import annotations
@@ -27,6 +33,23 @@ PathLike = Union[str, Path]
 
 class UnsafePathError(OSError):
     """A path this package was about to write through is a symlink."""
+
+
+def safe_name(name: str) -> str:
+    """`name`, if it is usable as one path component; else `UnsafePathError`.
+
+    For identifiers that become file or directory names. Refuses anything that
+    could leave the directory it is joined to.
+    """
+    bad = (
+        not isinstance(name, str)
+        or name in ("", ".", "..")
+        or any(ch in name for ch in ("/", "\\", "\0"))
+        or (os.altsep is not None and os.altsep in name)
+    )
+    if bad:
+        raise UnsafePathError(f"not usable as a file name: {name!r}")
+    return name
 
 
 def _guarded_components(path: Path) -> List[Path]:

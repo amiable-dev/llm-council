@@ -97,13 +97,60 @@ class TestEveryWriter:
             store.create_verification_directory("abc")
         assert _outside_is_untouched(outside)
 
-    def test_transcripts_refuse_a_planted_run_directory(self, repo):
-        from llm_council.verification.transcript import TranscriptStore
+    def test_a_planted_run_directory_is_not_written_through(self, repo):
+        from llm_council.verification.transcript import (
+            TranscriptNotFoundError,
+            TranscriptStore,
+        )
 
         work, outside = repo
+        logs = work / ".council" / "logs"
+        logs.mkdir(parents=True)
+        (logs / "2026-01-01T00-00-00-abc").symlink_to(outside, target_is_directory=True)
+        store = TranscriptStore(base_path=Path.cwd() / ".council" / "logs")
+        with pytest.raises(TranscriptNotFoundError):
+            store.write_stage("abc", "request", {"x": 1})
+        assert _outside_is_untouched(outside)
+
+    def test_a_normal_run_directory_still_works(self, repo):
+        from llm_council.verification.transcript import TranscriptStore
+
         store = TranscriptStore(base_path=Path.cwd() / ".council" / "logs")
         path = store.create_verification_directory("abc")
         assert path.is_dir() and not path.is_symlink()
+        written = store.write_stage("abc", "request", {"x": 1})
+        assert json.loads(written.read_text()) == {"x": 1}
+
+    @pytest.mark.parametrize("bad", ["../x", "a/b", "..", "", "a\\b"])
+    def test_ids_and_stages_that_are_not_plain_names_are_refused(self, repo, bad):
+        from llm_council.verification.transcript import TranscriptStore
+
+        store = TranscriptStore(base_path=Path.cwd() / ".council" / "logs")
+        with pytest.raises(OSError):
+            store.create_verification_directory(bad)
+        store.create_verification_directory("abc")
+        with pytest.raises(OSError):
+            store.write_stage("abc", bad, {"x": 1})
+
+    def test_task_ids_that_are_not_plain_names_stay_in_memory(self, repo):
+        from llm_council.mcp_tasks import TaskStore
+
+        work, outside = repo
+        store = TaskStore()
+        assert store._dir is not None
+        assert store._path("../../outside/x") is None
+        assert store._path("ok-id_1") == store._dir / "ok-id_1.json"
+
+    def test_a_planted_task_temp_file_is_not_written_through(self, repo):
+        from llm_council.mcp_tasks import TaskStore
+
+        work, outside = repo
+        victim = outside / "victim.txt"
+        victim.write_text("existing\n")
+        store = TaskStore()
+        (store._dir / "known.json.tmp").symlink_to(victim)
+        store._write("known", {"id": "known", "status": "working"})
+        assert victim.read_text() == "existing\n"
 
     def test_shadow_selection_log(self, repo):
         from llm_council.verification import blob_selection
@@ -174,3 +221,4 @@ def test_no_writer_under_dot_council_uses_a_bare_mkdir_or_append():
         text = (root / rel).read_text()
         assert ".mkdir(" not in text, f"{rel}: use safe_mkdir"
         assert '.open("a"' not in text, f"{rel}: use safe_append_line"
+        assert ".write_text(" not in text, f"{rel}: use safe_write_text"
