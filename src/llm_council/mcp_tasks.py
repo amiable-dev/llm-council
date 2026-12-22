@@ -29,6 +29,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .safe_paths import safe_mkdir, safe_write_text
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_TTL_SECONDS = 24 * 3600  # council feedback: 24h expiry
@@ -90,9 +92,9 @@ class TaskStore:
         self._lock = threading.RLock()
         try:
             directory = base_dir if base_dir is not None else Path(".council") / "tasks"
-            directory.mkdir(parents=True, exist_ok=True)
+            safe_mkdir(directory)
             probe = directory / ".probe"
-            probe.write_text("")
+            safe_write_text(probe, "")
             probe.unlink()
             self._dir = directory
         except Exception as exc:

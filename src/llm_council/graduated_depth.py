@@ -25,6 +25,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .safe_paths import safe_append_line
+
 logger = logging.getLogger(__name__)
 
 from .council_rankings import rankings_to_position_tuples
@@ -258,11 +260,7 @@ def _counterfactual_mini_css(
         from .council_rankings import calculate_aggregate_rankings
 
         mini_set = set(mini_models)
-        sub_l2m = {
-            lab: val
-            for lab, val in label_to_model.items()
-            if _label_model(val) in mini_set
-        }
+        sub_l2m = {lab: val for lab, val in label_to_model.items() if _label_model(val) in mini_set}
         if len(sub_l2m) < 2:
             return None
         keep_labels = set(sub_l2m)
@@ -276,9 +274,7 @@ def _counterfactual_mini_css(
             order = [lbl for lbl in parsed.get("ranking", []) if lbl in keep_labels]
             if len(order) < 2:
                 continue
-            sub_entries.append(
-                {"model": entry["model"], "parsed_ranking": {"ranking": order}}
-            )
+            sub_entries.append({"model": entry["model"], "parsed_ranking": {"ranking": order}})
         if not sub_entries:
             return None
         sub_agg = calculate_aggregate_rankings(sub_entries, sub_l2m)
@@ -328,8 +324,7 @@ def evaluate_and_log_shadow_depth(
         elif len(council_models) <= _MINI_COUNCIL_SIZE:
             decision = "ladder_inapplicable"
             unavailable_reason = (
-                f"council size {len(council_models)} <= mini rung "
-                f"{_MINI_COUNCIL_SIZE}"
+                f"council size {len(council_models)} <= mini rung {_MINI_COUNCIL_SIZE}"
             )
         elif css_mini is None:
             decision = "counterfactual_unavailable"
@@ -356,9 +351,7 @@ def evaluate_and_log_shadow_depth(
             "decision": decision,
             "unavailable_reason": unavailable_reason,
             "hypothetical_saved_models": (
-                len(council_models) - len(mini_models)
-                if decision == "mini_would_suffice"
-                else 0
+                len(council_models) - len(mini_models) if decision == "mini_would_suffice" else 0
             ),
             "extra_stage2_reviews_if_escalated": (
                 len(mini_models) if decision == "would_escalate" else 0
@@ -377,9 +370,7 @@ def evaluate_and_log_shadow_depth(
 
         p = path if path is not None else DEFAULT_DEPTH_DECISIONS_PATH
         try:
-            p.parent.mkdir(parents=True, exist_ok=True)
-            with p.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(record) + "\n")
+            safe_append_line(p, json.dumps(record))
         except Exception as exc:
             logger.debug("shadow depth decision log failed (%s)", exc)
         return record

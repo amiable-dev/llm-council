@@ -36,6 +36,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ..safe_paths import safe_append_line
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_DECISIONS_PATH = Path(".council") / "screening" / "decisions.jsonl"
@@ -89,6 +91,7 @@ def screen_eligibility(
     These are INVARIANTS, not tunables: a blocking-capable request is never
     screened silently (ADR-047 council feedback, operationalized).
     """
+
     def _strength(item: Any) -> Optional[str]:
         # Evidence arrives as dicts (HTTP/MCP JSON) OR Pydantic models
         # (validated VerifyRequest) — the invariant must catch both.
@@ -213,10 +216,8 @@ def log_decision(decision: ScreenDecision, path: Optional[Path] = None) -> None:
     """Append the decision to the JSONL log. Soft-fail."""
     p = path if path is not None else DEFAULT_DECISIONS_PATH
     try:
-        p.parent.mkdir(parents=True, exist_ok=True)
         record = asdict(decision)
         record["ts"] = decision.ts or time.time()
-        with p.open("a") as fh:
-            fh.write(json.dumps(record) + "\n")
+        safe_append_line(p, json.dumps(record))
     except Exception as exc:
         logger.debug("screening decision log failed (%s)", exc)

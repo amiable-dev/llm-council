@@ -15,9 +15,13 @@ import time
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from ..safe_paths import safe_append_line
 from .constants import (
     MAX_BLOB_SIZE_BYTES,
 )
+
+# Same logger name as before the #720 split, so log filters keep matching.
+from .gate_subject import get_gate_subject  # noqa: E402
 from .git_queries import (
     _blob_sizes,
     _load_ignore_spec,
@@ -33,9 +37,6 @@ from .selection_policy import (
     file_selection_mode,
     review_svg_enabled,
 )
-
-# Same logger name as before the #720 split, so log filters keep matching.
-from .gate_subject import get_gate_subject  # noqa: E402
 
 logger = logging.getLogger("llm_council.verification.file_ops")
 
@@ -162,11 +163,10 @@ async def select_blobs(
             if would_add or would_drop:
                 logger.info(
                     "LLM_COUNCIL_FILE_SELECTION=shadow: content would add %s, drop %s",
-                    would_add, would_drop,
+                    would_add,
+                    would_drop,
                 )
-            _log_shadow_decision(
-                snapshot_id, len(survivors), len(selected), would_add, would_drop
-            )
+            _log_shadow_decision(snapshot_id, len(survivors), len(selected), would_add, would_drop)
         except Exception:  # shadow telemetry must never break selection
             logger.debug("shadow content classification failed", exc_info=True)
 
@@ -191,7 +191,6 @@ def _log_shadow_decision(
     """
     p = path if path is not None else DEFAULT_SELECTION_DECISIONS_PATH
     try:
-        p.parent.mkdir(parents=True, exist_ok=True)
         record = {
             "ts": time.time(),
             "snapshot_id": snapshot_id,
@@ -200,7 +199,6 @@ def _log_shadow_decision(
             "would_add": would_add,
             "would_drop": would_drop,
         }
-        with p.open("a") as fh:
-            fh.write(json.dumps(record) + "\n")
+        safe_append_line(p, json.dumps(record))
     except Exception as exc:
         logger.debug("shadow selection decision log failed (%s)", exc)

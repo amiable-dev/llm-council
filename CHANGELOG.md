@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Writes under `.council/` no longer follow symlinks.** `.council/` sits in the working directory, which is often a checkout of someone else's commit, and a commit can contain symlinks. A `.council/logs` that was a symlink sent verification transcripts to wherever it pointed; a symlinked `decisions.jsonl` had lines appended to its target (shadow file selection, screening, the depth log); a symlinked `.council/tasks/.probe` had its target emptied when the MCP task store started. Every one of these now refuses: no component from `.council` down may be a symlink, and files are opened without following one. **Behaviour change:** `gate` and `verify` stop with an error when `.council` or `.council/logs` is a symlink (the gate reports `not_run`); the optional logs skip the write; the task store falls back to memory. If you symlink `.council` somewhere on purpose, set `LLM_COUNCIL_TRANSCRIPT_PATH` instead: a directory you configure may sit behind a symlink. No report of this being used against anyone. Severity is low on an ordinary pull-request workflow, where the author can already change the workflow; it matters where the workflow is trusted and the checked-out code is not.
+
 ## [1.2.1] - 2026-12-22
 
 **Upgrade if you rely on a verify or gate verdict.** A run in which every reviewer failed could come back as `pass` or `fail`. See Fixed below.

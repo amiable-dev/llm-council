@@ -26,6 +26,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ..safe_paths import safe_mkdir
+
 
 class TranscriptError(Exception):
     """Base exception for transcript operations."""
@@ -79,7 +81,7 @@ class TranscriptStore:
     def __post_init__(self):
         """Ensure base directory exists unless readonly."""
         if not self.readonly:
-            self.base_path.mkdir(parents=True, exist_ok=True)
+            safe_mkdir(self.base_path)
 
     def create_verification_directory(self, verification_id: str) -> Path:
         """
@@ -102,7 +104,7 @@ class TranscriptStore:
         dir_name = f"{timestamp}-{verification_id}"
 
         path = self.base_path / dir_name
-        path.mkdir(parents=True, exist_ok=True)
+        safe_mkdir(path)
 
         # Cache the mapping for later retrieval
         self._verification_dirs[verification_id] = path
