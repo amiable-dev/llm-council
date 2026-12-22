@@ -382,50 +382,7 @@ def main():
         help="Output format (default: text)",
     )
 
-    # Gate command (CI/CD quality gate)
-    gate_parser = subparsers.add_parser(
-        "gate",
-        help="Run quality gate verification (for CI/CD)",
-    )
-    gate_parser.add_argument(
-        "--snapshot",
-        type=str,
-        required=True,
-        help="Git commit SHA to verify",
-    )
-    gate_parser.add_argument(
-        "--file-paths",
-        type=str,
-        nargs="*",
-        dest="file_paths",
-        help="Specific file paths to verify (space-separated)",
-    )
-    gate_parser.add_argument(
-        "--confidence-threshold",
-        type=float,
-        default=0.7,
-        dest="confidence_threshold",
-        help="Minimum confidence to pass (0.0-1.0, default: 0.7)",
-    )
-    gate_parser.add_argument(
-        "--tier",
-        choices=["quick", "balanced", "high", "reasoning"],
-        default="balanced",
-        help="Verification tier: models + timeouts + input cap (default: balanced)",
-    )
-    gate_parser.add_argument(
-        "--rubric-focus",
-        type=str,
-        dest="rubric_focus",
-        help="Focus area: Security, Performance, Testing, General",
-    )
-    gate_parser.add_argument(
-        "--output-format",
-        choices=["text", "json"],
-        default="text",
-        dest="output_format",
-        help="Output format (default: text)",
-    )
+    add_gate_parser(subparsers)
 
     ignore_parser = subparsers.add_parser(
         "ignore",
@@ -517,6 +474,7 @@ def main():
             rubric_focus=args.rubric_focus,
             output_format=args.output_format,
             tier=args.tier,
+            base=args.base,
         )
         sys.exit(exit_code)
     elif args.command == "ignore":
@@ -878,7 +836,11 @@ def install_skills(
 
 
 # The gate command lives in gate_command.py (#720 review cap); re-exported here.
-from llm_council.gate_command import GATE_EXIT_NOTHING_REVIEWED, run_gate  # noqa: E402,F401
+from llm_council.gate_command import (  # noqa: E402,F401
+    GATE_EXIT_NOTHING_REVIEWED,
+    add_gate_parser,
+    run_gate,
+)
 
 
 if __name__ == "__main__":
