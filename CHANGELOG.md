@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
+**The gate as a CI check other repositories can require ([ADR-057](docs/adr/ADR-057-council-gate-required-ci-lane.md)).** `llm-council gate` gains a versioned JSON result and a `--base` option. One fix changes how `gate` treats the ignore file.
+
+**Who should read on:**
+
+- **A pull request in your repository can edit `.llmignore` (or another ignore file) and you run `gate` on it.** The gate now reads the ignore file from the base, so the edit applies once merged, not to the pull request that makes it. See Security below.
+- **Your pipeline reads the gate's exit code or JSON.** Exit codes are unchanged. The JSON gains a `gate` object that says whether the council reviewed the change. See Added below.
+
 ### Added
 - **`gate --output-format json` is now a documented, versioned result ([ADR-057](docs/adr/ADR-057-council-gate-required-ci-lane.md)).** The document gains a `gate` object: `schema_version`, `core_version`, `outcome`, `outcome_reason`, `exit_code`, `reviewed_sha`, `base_sha`, `head_sha`, `ignore_source`, `tier` and `coverage_status`. `gate.outcome` is `pass`, `fail`, `inconclusive` (the council reviewed and the result does not stand as a pass) or `not_run` (the review did not happen or did not complete), so a pipeline no longer has to guess what exit code 2 means. Nothing existing is renamed or removed, exit codes are unchanged, and text output is unchanged. The JSON Schema ships in the package. See [Gate JSON result](docs/reference/gate-json.md).
 
