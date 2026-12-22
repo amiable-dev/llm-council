@@ -103,6 +103,10 @@ on top of:
   rate limit). Check your gateway/billing, then **retry**; never treat it as
   a review outcome. Exception: if `retry_hint` is set, the chairman call
   *timed out* — that is starvation, so follow the hint (below).
+  It is also the reason when **no reviewer returned a response**: the chairman
+  then judged alone, which is not a council review, so the run is `unclear`
+  whichever way the chairman leaned. `input_metrics.reviewers_responded` is `0`,
+  and the rationale starts by saying so.
 - **`low_confidence`** — deliberation completed below the confidence
   threshold. Common policy: accept-and-audit when `blocking_issues` is empty.
 - **`timeout`** — the tier deadline fired. Retry at a **higher** tier or
@@ -381,7 +385,7 @@ A `Finding` has: `severity` (`critical` \| `major` \| `minor` \| `info`),
 | `coverage.policy` | string? | Active `LLM_COUNCIL_COVERAGE_POLICY` (`clamp` \| `fail` \| `warn`) — #556. |
 | `coverage.clamped` | list? | Omissions that clamped the verdict to `unclear(incomplete_coverage)` — present only when the clamp fired (#556). |
 | `timing` | object? | Per-stage and total timing in ms (ADR-041). |
-| `input_metrics` | object? | Input-size metrics (`content_chars`, `tier_max_chars`, `num_models`, `num_reviewers`, `tier`, cache fields). |
+| `input_metrics` | object? | Input-size metrics (`content_chars`, `tier_max_chars`, `num_models`, `num_reviewers`, `tier`, cache fields). `reviewers_responded` is how many of the `num_reviewers` asked returned a response; compare the two if you want a minimum of your own. |
 | `screening` | object? | Screening-judge audit trail (ADR-047); present only when `LLM_COUNCIL_SCREENING` is shadow/active. |
 | `evidence_summary` | list? | Per-evidence-item Council disposition (ADR-042); `None` when no evidence supplied. |
 | `evidence_warnings` | list? | Structured warnings about evidence handling (truncation, format errors). |

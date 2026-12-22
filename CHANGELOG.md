@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A verify run in which no reviewer answered no longer returns a verdict.** When every stage-1 reviewer failed (no provider credit, an outage, timeouts), the pipeline still reached the chairman, who judged the change alone, and the result came back as `pass` or `fail` with `verdict_source: "mechanical"`. Seen on seven runs on 2026-12-22. Such a run is now `unclear` with `unclear_reason: "infra_failure"` (exit code 2; `gate.outcome` is `not_run`), and its rationale says that no reviewer responded. **Behaviour change** only for those runs. `input_metrics.reviewers_responded` reports how many reviewers answered on every run, so a caller can set a higher minimum of its own.
+
 ### Added
 - **Guide: [The gate as a required check](docs/guides/gate-required-check.md) (ADR-057 D5).** How to make `llm-council gate` a check a pull request must pass, with llm-council-action v2: a job that always reports, drafts and unrelated changes ending as `not_applicable`, what happens to fork and Dependabot pull requests, and how a merge tool should read the result.
 

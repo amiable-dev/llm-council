@@ -49,7 +49,7 @@ class TestRunVerificationProgressCallback:
             mock_ctx_mgr.return_value.__exit__ = MagicMock(return_value=False)
 
             mock_stage1.return_value = (
-                [{"model": "test", "content": "ok"}],
+                [{"model": "test", "response": "ok"}],
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 {},
             )
@@ -109,7 +109,7 @@ class TestRunVerificationProgressCallback:
             mock_ctx_mgr.return_value.__exit__ = MagicMock(return_value=False)
 
             mock_stage1.return_value = (
-                [{"model": "test", "content": "ok"}],
+                [{"model": "test", "response": "ok"}],
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 {},
             )
@@ -176,7 +176,7 @@ class TestRunVerificationProgressCallback:
             mock_ctx_mgr.return_value.__exit__ = MagicMock(return_value=False)
 
             mock_stage1.return_value = (
-                [{"model": "test", "content": "ok"}],
+                [{"model": "test", "response": "ok"}],
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 {},
             )
@@ -235,7 +235,7 @@ class TestRunVerificationProgressCallback:
             mock_ctx_mgr.return_value.__exit__ = MagicMock(return_value=False)
 
             mock_stage1.return_value = (
-                [{"model": "test", "content": "ok"}],
+                [{"model": "test", "response": "ok"}],
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 {},
             )
@@ -293,7 +293,7 @@ class TestRunVerificationProgressCallback:
             mock_ctx_mgr.return_value.__exit__ = MagicMock(return_value=False)
 
             mock_stage1.return_value = (
-                [{"model": "test", "content": "ok"}],
+                [{"model": "test", "response": "ok"}],
                 {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
                 {},
             )
