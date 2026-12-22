@@ -87,6 +87,8 @@ Find the document through the workflow run, not by artifact name alone. Accept i
 
 Anything else is not ready.
 
+Rule 6 matters for drafts in particular. The action decides "draft" from the event that started the run. If a push and "ready for review" arrive within a few seconds of each other, GitHub can keep only the run for the push, whose event still says draft. The pull request is then ready and its check is green with `not_applicable` (`draft`). The next push corrects it. A reader that refuses `draft` is not affected.
+
 With `gh`:
 
 ```bash
