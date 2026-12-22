@@ -39,6 +39,7 @@ from llm_council.verdict import parse_evidence_dispositions
 
 
 from .escalation import retry_hint
+from .reviewer_quorum import count_reviewer_responses, require_reviewers
 from .constants import (
     MAX_EVIDENCE_CHARS_RATIO,
     TIER_MAX_CHARS,
@@ -474,6 +475,14 @@ async def _run_verification_pipeline(
         verdict, stage3_result, diagnostics=verification_output.get("diagnostics")
     )
 
+    # A verdict needs reviewers. With none, the chairman judged alone; report
+    # the run as not reviewed, whichever way the chairman leaned.
+    reviewers_responded = count_reviewer_responses(stage1_results)
+    verdict, unclear_reason = require_reviewers(
+        reviewers_responded, verdict, unclear_reason, verification_output
+    )
+    exit_code = _verdict_to_exit_code(verdict)
+
     # #556 (ADR-053): coverage clamp. A `pass` may not stand over a changed-or-
     # explicit file the council did not review, unless acknowledged. Runs on the
     # #555 receipt; `pass` → `unclear(incomplete_coverage)` under the default
@@ -526,6 +535,9 @@ async def _run_verification_pipeline(
         "tier_max_chars": TIER_MAX_CHARS.get(request.tier, 50000),
         "num_models": num_models,
         "num_reviewers": num_models,
+        # How many stage-1 reviewers actually answered. `num_reviewers` is the
+        # number asked.
+        "reviewers_responded": reviewers_responded,
         "tier": request.tier,
         # ADR-049 D4: session affinity key for log-only hit-rate grouping —
         # stable across rounds on the same subject (published at pipeline
