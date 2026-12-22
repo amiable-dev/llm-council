@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/amiable-dev/llm-council/blob/master/src/llm_council/verification/gate_result.schema.json",
+  "title": "llm-council gate result (schema_version 1)",
+  "description": "What `llm-council gate --output-format json` prints: the verify result plus a `gate` object (ADR-057). Fields not listed here may be added in any release; ignore the ones you do not know.",
+  "type": "object",
+  "required": [
+    "gate"
+  ],
+  "properties": {
+    "gate": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "outcome"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "core_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive",
+            "not_run",
+            "not_applicable"
+          ]
+        },
+        "outcome_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            null
+          ]
+        },
+        "reviewed_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "base_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "head_sha": {
+          "$ref": "#/$defs/sha"
+        },
+        "ignore_source": {
+          "$ref": "#/$defs/sha"
+        },
+        "tier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "coverage_status": {
+          "enum": [
+            "complete",
+            "acknowledged",
+            "incomplete",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "verification_id": {
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail",
+        "unclear"
+      ]
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "unclear_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "findings": {
+      "type": "array"
+    },
+    "blocking_issues": {
+      "type": "array"
+    },
+    "diagnostics": {
+      "type": "object"
+    },
+    "coverage": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "inconclusive",
+                  "not_run"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "gate": {
+            "required": [
+              "schema_version",
+              "core_version",
+              "outcome",
+              "outcome_reason",
+              "exit_code",
+              "reviewed_sha",
+              "base_sha",
+              "head_sha",
+              "ignore_source",
+              "tier",
+              "coverage_status"
+            ]
+          }
+        },
+        "required": [
+          "verdict",
+          "exit_code"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "inconclusive"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "verification_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "const": "pass"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "verdict": {
+            "const": "pass"
+          },
+          "gate": {
+            "properties": {
+              "exit_code": {
+                "const": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "const": "fail"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "verdict": {
+            "const": "fail"
+          },
+          "gate": {
+            "properties": {
+              "exit_code": {
+                "const": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "inconclusive",
+                  "not_applicable"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "gate": {
+            "required": [
+              "outcome_reason"
+            ],
+            "properties": {
+              "outcome_reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "const": "inconclusive"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "verdict": {
+            "const": "unclear"
+          },
+          "gate": {
+            "properties": {
+              "exit_code": {
+                "const": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "outcome": {
+                "const": "not_run"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "gate": {
+            "properties": {
+              "exit_code": {
+                "enum": [
+                  2,
+                  3
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      ]
+    }
+  }
+}

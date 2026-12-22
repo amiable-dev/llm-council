@@ -33,6 +33,9 @@ from llm_council.verification import file_ops
 from llm_council.verification import git_queries  # patch where read (#720)
 
 
+pytestmark = pytest.mark.usefixtures("gate_resolves_abc1234")
+
+
 def _git(repo: pathlib.Path, *args: str) -> str:
     return subprocess.run(
         ["git", *args], cwd=repo, capture_output=True, text=True, check=True

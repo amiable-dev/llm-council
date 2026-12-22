@@ -1,8 +1,12 @@
 """#445: gate --tier passthrough (epic #443)."""
 
+import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from llm_council.cli import run_gate
+
+
+pytestmark = pytest.mark.usefixtures("gate_resolves_abc1234")
 
 
 class TestGateTier:

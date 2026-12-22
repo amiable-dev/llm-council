@@ -87,6 +87,7 @@ nav:
     - n8n: integrations/n8n.md
   - Reference:
     - Environment Variables: reference/environment-variables.md
+    - Gate JSON Result: reference/gate-json.md
     - API Reference: api.md
   - Benchmark Results: bench-results.md
   - Deployment:
@@ -166,6 +167,7 @@ nav:
       - ADR-054 Verify Confidence Semantics: adr/ADR-054-verify-confidence-semantics.md
       - ADR-055 Chairman Resilience: adr/ADR-055-chairman-resilience.md
       - ADR-056 External Spend Telemetry: adr/ADR-056-external-spend-telemetry.md
+      - ADR-057 Council Gate as a Required CI Lane: adr/ADR-057-council-gate-required-ci-lane.md
     - Roadmap 2026-H2: roadmap-2026-h2.md
     - Stateless Audit (ADR-045 P3): adr-045-p3-state-inventory.md
   - Contributing: contributing.md

@@ -21,6 +21,7 @@ from .blob_selection import (  # noqa: F401
     _log_shadow_decision,
     select_blobs,
 )
+from .gate_subject import get_gate_subject
 from .constants import (
     MAX_FILES_EXPANSION,
 )
@@ -241,10 +242,20 @@ async def _fetch_files_for_verification_async_with_metadata(
         try:
             semaphore = await _get_git_semaphore()
             async with semaphore:
+                _subject = get_gate_subject()
+                _base = _subject.diff_base if _subject is not None else None
                 rc, changed = await _diff_tree_names(
-                    git_root, f"{snapshot_id}^1", snapshot_id
+                    git_root, _base or f"{snapshot_id}^1", snapshot_id
                 )
-                if rc != 0 and await _is_shallow_repository(git_root):
+                if rc != 0 and _base:
+                    # ADR-057 D2: the caller named this base. No fallback to
+                    # another one: review nothing, and say why.
+                    expansion_metadata["expansion_warnings"].append(
+                        f"could not diff {snapshot_id} against base {_base}; "
+                        f"reviewing zero changed files"
+                    )
+                    changed = []
+                elif rc != 0 and await _is_shallow_repository(git_root):
                     # In a shallow clone the boundary commit LOOKS parentless,
                     # so `--root` would report its entire tree as added: review
                     # everything, hit the input cap, and pass as UNCLEAR. That
