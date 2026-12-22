@@ -29,6 +29,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from .safe_paths import safe_mkdir, safe_name, safe_write_text
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_TTL_SECONDS = 24 * 3600  # council feedback: 24h expiry
@@ -90,9 +92,9 @@ class TaskStore:
         self._lock = threading.RLock()
         try:
             directory = base_dir if base_dir is not None else Path(".council") / "tasks"
-            directory.mkdir(parents=True, exist_ok=True)
+            safe_mkdir(directory)
             probe = directory / ".probe"
-            probe.write_text("")
+            safe_write_text(probe, "")
             probe.unlink()
             self._dir = directory
         except Exception as exc:
@@ -105,7 +107,13 @@ class TaskStore:
     # -- internals ----------------------------------------------------------
 
     def _path(self, task_id: str) -> Optional[Path]:
-        return (self._dir / f"{task_id}.json") if self._dir is not None else None
+        if self._dir is None:
+            return None
+        try:
+            # An id that is not a plain file name never reaches the disk.
+            return self._dir / f"{safe_name(task_id)}.json"
+        except OSError:
+            return None
 
     def _write(self, task_id: str, task: Dict[str, Any]) -> None:
         path = self._path(task_id)
@@ -116,7 +124,7 @@ class TaskStore:
             # Atomic write (round-2): tmp + os.replace so a concurrent reader
             # never sees a torn/partial JSON file.
             tmp = path.with_name(path.name + ".tmp")
-            tmp.write_text(json.dumps(task))
+            safe_write_text(tmp, json.dumps(task))
             os.replace(tmp, path)
             # A successful disk write is authoritative: drop any memory copy
             # so reads can never see a stale divergent state (no split-brain).

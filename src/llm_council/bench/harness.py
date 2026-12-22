@@ -30,6 +30,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ..safe_paths import safe_open_append, safe_write_text
+
 # File locking - use fcntl on Unix, fallback to no-op on Windows (same
 # precedent as triage/rollback_metrics.py).
 try:
@@ -80,9 +82,8 @@ async def _monthly_guard_lock(runs_dir: Path) -> Any:
     if not _HAS_FCNTL:
         yield
         return
-    runs_dir.mkdir(parents=True, exist_ok=True)
     lock_path = runs_dir / ".monthly-guard.lock"
-    fh = open(lock_path, "a+")
+    fh = safe_open_append(lock_path)
     try:
         await asyncio.to_thread(fcntl.flock, fh.fileno(), fcntl.LOCK_EX)
         try:
@@ -523,7 +524,6 @@ def _persist_run(run: BenchRun, runs_dir: Optional[Path] = None) -> None:
     """Persist the run artefact (also feeds the monthly guard). Soft-fail."""
     directory = runs_dir if runs_dir is not None else DEFAULT_RUNS_DIR
     try:
-        directory.mkdir(parents=True, exist_ok=True)
         # Keep microseconds and add the pid: a whole-second stamp collided so
         # two runs in the same second (e.g. `bench matrix` running configs
         # sequentially) wrote the same file — the second overwrote the first and
@@ -531,8 +531,8 @@ def _persist_run(run: BenchRun, runs_dir: Optional[Path] = None) -> None:
         stamp = run.started_at.replace(":", "-").replace("+", "-")
         payload = asdict(run)
         payload["exit_code"] = run.exit_code
-        (directory / f"run-{stamp}-{os.getpid()}.json").write_text(
-            json.dumps(payload, indent=2)
+        safe_write_text(
+            directory / f"run-{stamp}-{os.getpid()}.json", json.dumps(payload, indent=2)
         )
     except Exception as exc:
         logger.warning("bench run artefact not persisted (%s)", exc)
@@ -584,7 +584,6 @@ def set_baseline(run: BenchRun, baseline_path: Optional[Path] = None) -> Path:
             "the full dataset so coverage never silently shrinks"
         )
     path = baseline_path if baseline_path is not None else DEFAULT_BASELINE_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "created_at": run.started_at,
         # Infra-errored items are excluded (round 10 review): r.ok is always
@@ -606,13 +605,11 @@ def set_baseline(run: BenchRun, baseline_path: Optional[Path] = None) -> Path:
         "pass_rate": round(run.items_passed / run.items_scored, 3) if run.items_scored else None,
         "total_cost_usd": run.total_cost_usd,
     }
-    path.write_text(json.dumps(payload, indent=2) + "\n")
+    safe_write_text(path, json.dumps(payload, indent=2) + "\n")
     return path
 
 
-def compare_to_baseline(
-    run: BenchRun, baseline_path: Optional[Path] = None
-) -> Dict[str, Any]:
+def compare_to_baseline(run: BenchRun, baseline_path: Optional[Path] = None) -> Dict[str, Any]:
     """Aggregate deltas vs the committed baseline; absent baseline => None."""
     path = baseline_path if baseline_path is not None else DEFAULT_BASELINE_PATH
     try:
@@ -665,7 +662,11 @@ def format_report(run: BenchRun, comparison: Dict[str, Any], fmt: str = "md") ->
             f"Council/infra errors: {run.infra_errors}/{run.items_run} "
             "(NOT a quality signal — see items marked [INFRA] below)"
         )
-    cost = f"${run.total_cost_usd:.4f}" if run.cost_known else f"~${run.total_cost_usd:.4f} (cost not fully known)"
+    cost = (
+        f"${run.total_cost_usd:.4f}"
+        if run.cost_known
+        else f"~${run.total_cost_usd:.4f} (cost not fully known)"
+    )
     # Show the EFFECTIVE cap (a --max-usd override), not the env default (#509).
     effective_cap = run.cap_usd if run.cap_usd is not None else bench_max_usd()
     lines.append(f"Spend: {cost} (per-run cap ${effective_cap:.2f})")

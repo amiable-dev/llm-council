@@ -26,6 +26,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from ..safe_paths import safe_mkdir, safe_name
+
 
 class TranscriptError(Exception):
     """Base exception for transcript operations."""
@@ -79,7 +81,7 @@ class TranscriptStore:
     def __post_init__(self):
         """Ensure base directory exists unless readonly."""
         if not self.readonly:
-            self.base_path.mkdir(parents=True, exist_ok=True)
+            safe_mkdir(self.base_path)
 
     def create_verification_directory(self, verification_id: str) -> Path:
         """
@@ -99,10 +101,10 @@ class TranscriptStore:
 
         # Format: 2025-12-31T10-30-00-abc123
         timestamp = datetime.utcnow().strftime("%Y-%m-%dT%H-%M-%S")
-        dir_name = f"{timestamp}-{verification_id}"
+        dir_name = f"{timestamp}-{safe_name(verification_id)}"
 
         path = self.base_path / dir_name
-        path.mkdir(parents=True, exist_ok=True)
+        safe_mkdir(path)
 
         # Cache the mapping for later retrieval
         self._verification_dirs[verification_id] = path
@@ -127,13 +129,19 @@ class TranscriptStore:
         # Check cache first
         if verification_id in self._verification_dirs:
             path = self._verification_dirs[verification_id]
-            if path.exists():
+            if path.exists() and not path.is_symlink():
                 return path
 
         # Scan base_path for matching directory
         if self.base_path.exists():
             for item in self.base_path.iterdir():
-                if item.is_dir() and item.name.endswith(f"-{verification_id}"):
+                # A run directory is one this store made. A symlink with a
+                # matching name is not, and writes must not go through it.
+                if (
+                    item.is_dir()
+                    and not item.is_symlink()
+                    and item.name.endswith(f"-{safe_name(verification_id)}")
+                ):
                     self._verification_dirs[verification_id] = item
                     return item
 
@@ -162,7 +170,7 @@ class TranscriptStore:
             raise TranscriptError("Cannot write in readonly mode")
 
         verification_dir = self._find_verification_dir(verification_id)
-        target_path = verification_dir / f"{stage}.json"
+        target_path = verification_dir / f"{safe_name(stage)}.json"
 
         # Atomic write pattern: write to temp, then rename
         fd, tmp_path = tempfile.mkstemp(suffix=".tmp", dir=verification_dir, prefix=f"{stage}_")
