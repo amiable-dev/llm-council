@@ -71,6 +71,9 @@ jobs:
         # !cancelled(): the gate step fails on fail, inconclusive and not_run,
         # and those are the results most worth posting.
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.council.outputs.outcome != '' && steps.council.outputs.outcome != 'not_applicable' }}
+        # The comment is a convenience. A token that cannot write it must not
+        # change the colour of the gate.
+        continue-on-error: true
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd  # v8
         env:
           COUNCIL_OUTCOME: ${{ steps.council.outputs.outcome }}
@@ -108,10 +111,11 @@ jobs:
             const body = lines.join('\n');
 
             // Find existing comment to update
-            const { data: comments } = await github.rest.issues.listComments({
+            const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
+              per_page: 100,
             });
 
             const botComment = comments.find(c =>
