@@ -35,6 +35,7 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read   # lets skip-draft confirm the PR is still a draft
 
 jobs:
   council-gate:
@@ -87,7 +88,7 @@ Find the document through the workflow run, not by artifact name alone. Accept i
 
 Anything else is not ready.
 
-Rule 6 matters for drafts in particular. The action decides "draft" from the event that started the run. If a push and "ready for review" arrive within a few seconds of each other, GitHub can keep only the run for the push, whose event still says draft. The pull request is then ready and its check is green with `not_applicable` (`draft`). The next push corrects it. A reader that refuses `draft` is not affected.
+Rule 6 matters for drafts in particular. Action 2.0.0 decided "draft" from the event that started the run. If a push and "ready for review" arrived within a few seconds of each other, GitHub could keep only the run for the push, whose event still said draft, and a ready pull request then showed green with `not_applicable` (`draft`). From 2.0.1 the action asks GitHub whether the pull request is still a draft and reviews it when it is not, or when GitHub does not answer. That needs `pull-requests: read` on the workflow token.
 
 With `gh`:
 
