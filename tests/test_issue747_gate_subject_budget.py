@@ -208,4 +208,6 @@ class TestWiring:
         workflow = yaml.safe_load((REPO / ".github/workflows/council-gate.yml").read_text())
         steps = workflow["jobs"]["quality-gate"]["steps"]
         gate = next(s for s in steps if "llm-council-action" in str(s.get("uses", "")))
-        assert gate["with"]["fail-on-unclear"] is True
+        # Action v2 (ADR-057): `not_run` always fails, and `inconclusive`
+        # fails unless `unclear-policy: pass` is chosen.
+        assert gate["with"].get("unclear-policy", "fail") == "fail"

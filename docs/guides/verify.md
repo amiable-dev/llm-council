@@ -22,12 +22,14 @@ Exit codes: `0` PASS · `1` FAIL · `2` UNCLEAR · `3` nothing reviewed.
 
 `3` means the council **did not run**: no `--file-paths` were given and no
 reviewable file resolved from the snapshot (#704). It is deliberately outside
-0–2, because `llm-council-action` turns `2` into a passing check with a warning,
-and a gate that reviewed nothing must not pass.
+0–2, because `llm-council-action` v1 turns `2` into a passing check with a warning,
+and a gate that reviewed nothing must not pass. Action v2 reads the JSON result and
+fails whenever the council did not review.
 
 In a CI pipeline, run `gate --output-format json` and read `gate.outcome` from the
 document it prints. Exit code 2 alone does not say whether the council reviewed the
-change. See [Gate JSON result](../reference/gate-json.md).
+change. See [Gate JSON result](../reference/gate-json.md). To make the gate a check that
+pull requests must pass, see [The gate as a required check](gate-required-check.md).
 
 `gate` reads `.llmignore` from the commit the change is measured against, not from the
 change itself, so a pull request cannot exclude its own files from review. `verify`
