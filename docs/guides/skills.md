@@ -204,6 +204,8 @@ jobs:
           path: .council/logs/
 ```
 
+To make the gate a check that pull requests must pass, and to read its result from a tool, see [The gate as a required check](gate-required-check.md).
+
 ### GitLab CI
 
 ```yaml

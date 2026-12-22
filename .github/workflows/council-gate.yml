@@ -44,7 +44,7 @@ jobs:
       - name: LLM Council Quality Gate
         id: council
         # TEMPORARY PIN: the head of llm-council-action#1 (v2, not yet merged).
-        uses: amiable-dev/llm-council-action@1837538bfdf346939cc907ed865487d3134f947a  # v2 branch
+        uses: amiable-dev/llm-council-action@4f9e431a672cb23ba056112e844617ee6ca9b72a  # v2 branch
         with:
           # The default snapshot is github.sha, the PR's merge commit: the gate
           # diffs it against its first parent, which is the whole pull request
