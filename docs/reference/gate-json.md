@@ -16,6 +16,8 @@ Read `gate.outcome`. Do not branch on the exit code alone: exit code 2 covers bo
 | `not_run` | The review did not happen or did not complete. `gate.outcome_reason` says why. | 2, or 3 when nothing was reviewable |
 | `not_applicable` | Never printed by `gate`. Written by llm-council-action v2 for a draft PR or a PR with no matching paths. | n/a |
 
+llm-council-action v2 writes documents in this schema too: `not_applicable` (`draft`, `no_matching_paths`), and `not_run` for reasons of its own, such as `subject_mismatch` when the result is not about the pull request's head. Its README lists them. Treat a reason you do not know as its outcome says. To use the result as a required check, see [The gate as a required check](../guides/gate-required-check.md).
+
 `outcome` is computed from the result in this order. The first match wins:
 
 1. the gate itself failed (`invalid_snapshot`, `invalid_base`, `coverage_policy_refused`, `dependency_missing`, `gate_exception`): `not_run`;

@@ -76,6 +76,7 @@ nav:
     - HTTP API: guides/http-api.md
     - Python Library: guides/python.md
     - Verification & CI Gating: guides/verify.md
+    - Gate as a Required Check: guides/gate-required-check.md
     - Streaming: guides/streaming.md
     - Deliberation Depth: guides/deliberation-depth.md
     - Quality Benchmark: guides/bench.md

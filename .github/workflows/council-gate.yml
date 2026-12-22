@@ -1,20 +1,23 @@
-# LLM Council Quality Gate - Dogfooding our own action
-# Runs council verification on PRs to validate AI-generated changes
+# LLM Council gate, run on our own pull requests.
+#
+# This workflow is the required-check recipe from
+# docs/guides/gate-required-check.md (ADR-057 D5), applied to this repository:
+#
+# - No `paths:` on the trigger and no `if:` on the job. A required check must
+#   report on every pull request; a job that does not run never reports.
+#   Drafts and pull requests that change no reviewable path end green with a
+#   `not_applicable` result written by the action.
+# - No check for the API key. A missing key means the council did not review,
+#   and that fails. Fork pull requests get no secrets and fail here; Dependabot
+#   pull requests read OPENROUTER_API_KEY from the Dependabot secret store.
+# - Never `pull_request_target`: it would give the key to code from a fork.
 
 name: Council Quality Gate
 
 on:
   pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'pyproject.toml'
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
-    inputs:
-      confidence-threshold:
-        description: 'Minimum confidence threshold'
-        required: false
-        default: '0.75'
 
 # Only run one gate per PR at a time
 concurrency:
@@ -28,8 +31,6 @@ permissions:
 jobs:
   quality-gate:
     runs-on: ubuntu-latest
-    # Only run if OPENROUTER_API_KEY secret is available
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false }}
 
     permissions:
       contents: read
@@ -38,71 +39,73 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
-          fetch-depth: 0  # Need full history for diff
-
-      - name: Check for API key
-        id: check-key
-        run: |
-          if [ -n "${{ secrets.OPENROUTER_API_KEY }}" ]; then
-            echo "has_key=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_key=false" >> $GITHUB_OUTPUT
-            echo "::warning::OPENROUTER_API_KEY not configured - skipping council gate"
-          fi
+          fetch-depth: 0  # the gate diffs the merge commit against its parent
 
       - name: LLM Council Quality Gate
-        if: steps.check-key.outputs.has_key == 'true'
         id: council
-        uses: amiable-dev/llm-council-action@214ec367341a41e7449b7fc69f294dfa7082f9cf  # v1
+        # TEMPORARY PIN: the head of llm-council-action#1 (v2, not yet merged).
+        uses: amiable-dev/llm-council-action@1837538bfdf346939cc907ed865487d3134f947a  # v2 branch
         with:
-          # github.sha is the PR's merge commit, which is the right subject:
-          # since #704, discovery diffs a merge commit against its first parent,
-          # i.e. exactly the PR's changes. (Before, it found nothing at all.)
-          snapshot: ${{ github.sha }}
-          # #704: follow council's own releases. The action's default pin had
-          # rotted at 0.45.0, so no gate fix ever reached this gate. The package
-          # is ours, published with provenance by publish.yml.
+          # The default snapshot is github.sha, the PR's merge commit: the gate
+          # diffs it against its first parent, which is the whole pull request
+          # (#704), and reads the ignore file from that parent (ADR-057 D2).
+          #
+          # #704: follow council's own releases, so a gate fix reaches this
+          # gate. The package is ours, published with provenance by publish.yml.
           version: latest
-          confidence-threshold: ${{ github.event.inputs.confidence-threshold || '0.75' }}
-          rubric-focus: General
-          # #747: UNCLEAR means the council reached no verdict, most often
-          # because it never ran (input refused, no credit, timeout). That used
-          # to show a green tick. This check is not required, so a red one
-          # does not block a merge.
-          fail-on-unclear: true
+          skip-draft: true
+          paths: |
+            src/**
+            tests/**
+            pyproject.toml
+          # #747: a council that reviewed and is unsure is not a pass. A council
+          # that did not run fails whatever this says.
+          unclear-policy: fail
+          # The result names the commits it is about. This repository is
+          # public, so the findings in it are public too.
+          upload-result: true
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
 
       - name: Comment on PR
-        # !cancelled(): the gate step now fails on FAIL and UNCLEAR, and those
-        # are the verdicts most worth posting.
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.check-key.outputs.has_key == 'true' }}
+        # !cancelled(): the gate step fails on fail, inconclusive and not_run,
+        # and those are the results most worth posting.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.council.outputs.outcome != '' && steps.council.outputs.outcome != 'not_applicable' }}
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd  # v8
         env:
-          COUNCIL_VERDICT: ${{ steps.council.outputs.verdict }}
-          COUNCIL_CONFIDENCE: ${{ steps.council.outputs.confidence }}
-          CONFIDENCE_THRESHOLD: ${{ github.event.inputs.confidence-threshold || '0.75' }}
-          COMMIT_SHA: ${{ github.sha }}
+          COUNCIL_OUTCOME: ${{ steps.council.outputs.outcome }}
+          COUNCIL_REASON: ${{ steps.council.outputs.outcome-reason }}
+          COUNCIL_SOURCE: ${{ steps.council.outputs.verdict-source }}
+          COUNCIL_CRITICAL: ${{ steps.council.outputs.findings-critical }}
+          COUNCIL_MAJOR: ${{ steps.council.outputs.findings-major }}
+          COUNCIL_COVERAGE: ${{ steps.council.outputs.coverage-status }}
+          COUNCIL_HEAD: ${{ steps.council.outputs.head-sha }}
+          COUNCIL_REVIEWED: ${{ steps.council.outputs.reviewed-sha }}
         with:
           script: |
-            const verdict = process.env.COUNCIL_VERDICT || '';
-            const confidence = process.env.COUNCIL_CONFIDENCE || '';
-            const threshold = process.env.CONFIDENCE_THRESHOLD;
-            const sha = process.env.COMMIT_SHA;
-
-            const emoji = verdict === 'PASS' ? '✅' : verdict === 'FAIL' ? '❌' : '⚠️';
-            const status = verdict || 'UNKNOWN';
-            const note = verdict === 'PASS' || verdict === 'FAIL' ? '' :
-              '\n\n**The council reached no verdict on this change.** See the workflow run for the reason.';
-
-            const body = `## ${emoji} LLM Council Quality Gate: ${status}
-
-            **Confidence Score:** ${confidence}
-            **Threshold:** ${threshold}
-            **Snapshot:** \`${sha}\`${note}
-
-            ---
-            *Evaluated by [LLM Council](https://github.com/amiable-dev/llm-council) using [llm-council-action](https://github.com/amiable-dev/llm-council-action)*`;
+            const env = process.env;
+            const outcome = env.COUNCIL_OUTCOME;
+            const reason = env.COUNCIL_REASON;
+            const titles = {
+              pass: '✅ LLM Council Quality Gate: pass',
+              fail: '❌ LLM Council Quality Gate: fail',
+              inconclusive: '⚠️ LLM Council Quality Gate: inconclusive',
+              not_run: '🚫 LLM Council Quality Gate: the council did not review this change',
+            };
+            const lines = [`## ${titles[outcome] || 'LLM Council Quality Gate: ' + outcome}`, ''];
+            if (reason) lines.push(`**Reason:** \`${reason}\``);
+            if (env.COUNCIL_SOURCE === 'mechanical') {
+              lines.push(`**Findings:** ${env.COUNCIL_CRITICAL} critical, ${env.COUNCIL_MAJOR} major`);
+            }
+            if (env.COUNCIL_COVERAGE) lines.push(`**Coverage:** ${env.COUNCIL_COVERAGE}`);
+            const sha = env.COUNCIL_HEAD || env.COUNCIL_REVIEWED;
+            if (sha) lines.push(`**Commit:** \`${sha}\``);
+            if (outcome === 'not_run') {
+              lines.push('', 'This is not a verdict on the change. See the workflow run for the cause.');
+            }
+            lines.push('', '---',
+              '*Evaluated by [LLM Council](https://github.com/amiable-dev/llm-council) using [llm-council-action](https://github.com/amiable-dev/llm-council-action)*');
+            const body = lines.join('\n');
 
             // Find existing comment to update
             const { data: comments } = await github.rest.issues.listComments({

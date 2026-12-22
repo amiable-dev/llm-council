@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Guide: [The gate as a required check](docs/guides/gate-required-check.md) (ADR-057 D5).** How to make `llm-council gate` a check a pull request must pass, with llm-council-action v2: a job that always reports, drafts and unrelated changes ending as `not_applicable`, what happens to fork and Dependabot pull requests, and how a merge tool should read the result.
+
+### Changed
+- **This repository's own gate workflow follows that guide.** It moves to llm-council-action v2, runs on every pull request, and fails when the council did not review, including when the API key is missing. Nothing in the package changes.
+
 ## [1.2.0] - 2026-12-22
 
 **The gate as a CI check other repositories can require ([ADR-057](docs/adr/ADR-057-council-gate-required-ci-lane.md)).** `llm-council gate` gains a versioned JSON result and a `--base` option. One fix changes how `gate` treats the ignore file.
