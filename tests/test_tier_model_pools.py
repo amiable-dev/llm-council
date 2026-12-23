@@ -118,10 +118,11 @@ class TestDefaultTierModelPools:
         # exceeding the tier's own budget.
         assert TIER_AGGREGATORS == {
             "quick": "anthropic/claude-haiku-5.5",
-            "balanced": "anthropic/claude-sonnet-5.5",
-            "high": "openai/gpt-6.1-sol",
-            "reasoning": "anthropic/claude-opus-5.5",
-            "frontier": "anthropic/claude-opus-5.5",
+            # #829: each moved to its direct successor.
+            "balanced": "anthropic/claude-sonnet-5.6",
+            "high": "openai/gpt-6.2-sol",
+            "reasoning": "anthropic/claude-opus-5.6",
+            "frontier": "anthropic/claude-opus-5.6",
         }
 
     def test_high_tier_is_default_equivalent(self):

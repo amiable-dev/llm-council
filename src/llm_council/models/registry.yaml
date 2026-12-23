@@ -855,3 +855,66 @@ models:
     supported_parameters: ["temperature", "top_p"]
     modalities: ["text"]
     quality_tier: "local"
+
+  # 2026-12-23 catalogue check (#829). Direct successors, per the OpenRouter
+  # catalogue's own descriptions, at their predecessors' prices (checked
+  # against the catalogue; the two Claude models also against
+  # platform.claude.com). Seated by the #734 owner rule after a live smoke run.
+  - id: "openai/gpt-6.2-sol"
+    context_window: 1050000
+    pricing:
+      prompt: 0.002
+      completion: 0.01
+      cache_read: 0.0001
+      cache_write_5m: 0.0025
+    supported_parameters: ["tools", "reasoning", "response_format"]
+    modalities: ["text", "vision"]
+    quality_tier: "frontier"
+
+  - id: "openai/gpt-6.2-sol-pro"
+    context_window: 1050000
+    pricing:
+      prompt: 0.002
+      completion: 0.01
+      cache_read: 0.0001
+      cache_write_5m: 0.0025
+    supported_parameters: ["tools", "reasoning", "response_format"]
+    modalities: ["text", "vision"]
+    quality_tier: "frontier"
+
+  - id: "anthropic/claude-opus-5.6"
+    context_window: 1000000
+    pricing:
+      prompt: 0.004
+      completion: 0.02
+      cache_read: 0.0002
+      cache_write_5m: 0.005
+      cache_write_1h: 0.008
+    supported_parameters: ["temperature", "top_p", "tools", "reasoning"]
+    modalities: ["text", "vision"]
+    quality_tier: "frontier"
+
+  - id: "anthropic/claude-sonnet-5.6"
+    context_window: 1000000
+    pricing:
+      prompt: 0.002
+      completion: 0.01
+      cache_read: 0.0001
+      cache_write_5m: 0.0025
+      cache_write_1h: 0.004
+    supported_parameters: ["tools", "reasoning"]
+    modalities: ["text", "vision"]
+    quality_tier: "frontier"
+
+  # DeepSeek's 2026-12-14 update of V4.1 Flash (#829). Price is the OpenRouter
+  # catalogue's headline rate on 2026-12-23; this model is served by many
+  # providers at different rates, so treat an estimate from it as a floor.
+  - id: "deepseek/deepseek-v4.1-flash-1214"
+    context_window: 1048576
+    pricing:
+      prompt: 0.00002
+      completion: 0.0001
+      cache_read: 0.000018
+    supported_parameters: ["temperature", "top_p", "reasoning", "response_format"]
+    modalities: ["text", "vision"]
+    quality_tier: "economy"
