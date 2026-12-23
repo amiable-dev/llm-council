@@ -313,12 +313,14 @@ models:
     modalities: ["text", "vision"]
     quality_tier: "frontier"
 
+  # Price corrected 2026-12-23 (#829): the catalogue lists $4/$20 per million
+  # tokens, twice the $2/$10 recorded when the seat was taken on 2026-11-14.
   - id: "google/gemini-4-argon"
     context_window: 1048576
     pricing:
-      prompt: 0.002
-      completion: 0.01
-      cache_read: 0.0001
+      prompt: 0.004
+      completion: 0.02
+      cache_read: 0.0002
       cache_write_5m: 0.0001875
     supported_parameters: ["temperature", "top_p", "tools", "reasoning", "response_format"]
     modalities: ["text", "vision", "audio"]
@@ -907,8 +909,8 @@ models:
     quality_tier: "frontier"
 
   # DeepSeek's 2026-12-14 update of V4.1 Flash (#829). Price is the OpenRouter
-  # catalogue's headline rate on 2026-12-23; this model is served by many
-  # providers at different rates, so treat an estimate from it as a floor.
+  # catalogue's headline rate on 2026-12-23, which is the lowest of the 69
+  # providers listed for it that day; treat an estimate from it as a floor.
   - id: "deepseek/deepseek-v4.1-flash-1214"
     context_window: 1048576
     pricing:

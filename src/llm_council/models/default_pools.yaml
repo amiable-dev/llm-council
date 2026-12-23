@@ -56,9 +56,10 @@
 # a synthesis, every member answered every run. Samples are in
 # tests/test_tier_pool_hygiene.py::OWNER_PROMOTIONS.
 #
-# CATALOGUE CHECKED AGAIN 2026-12-23 (#829, live OpenRouter API). The owner
-# rule applied to every seat with a direct successor, as the catalogue's own
-# descriptions name them:
+# CATALOGUE CHECKED AGAIN 2026-12-23 (#829, live OpenRouter API). DEFAULT
+# TIERS ONLY: frontier intake was not done (gemini-helium and gpt-6.3-astra are
+# among the newer models there). The owner rule applied to every default-tier
+# seat with a direct successor, as the catalogue's own descriptions name them:
 #   balanced          claude-sonnet-5.5   -> claude-sonnet-5.6 (member and chairman)
 #   high              gpt-6.1-sol         -> gpt-6.2-sol (member and chairman)
 #   high, reasoning   claude-opus-5.5     -> claude-opus-5.6 (reasoning and
@@ -68,9 +69,10 @@
 # All at the predecessor's list price except the DeepSeek update, which lists
 # lower. Smoke: 5 councils per tier, old and new line-ups on the same prompts;
 # 25 of 25 new-line-up councils returned a synthesis and every member answered
-# every run. Samples are in OWNER_PROMOTIONS. Measured cost of the five runs,
-# old -> new: balanced $0.43 -> $0.39, high $0.57 -> $0.48, reasoning $0.65 ->
-# $0.55 (n=5 per tier: an indication, not a forecast).
+# every run. Samples are in OWNER_PROMOTIONS. Mean measured cost per council,
+# old -> new, same config and prompts: balanced $0.097 -> $0.078, high $0.122
+# -> $0.097, reasoning $0.131 -> $0.111. n=5 per tier and the ranges overlap:
+# an indication that the change does not cost more, not a forecast of saving.
 #
 # The DeepSeek seat moves from the undated id, which still resolves to the
 # September snapshot, to a DATED one. The next reader should check whether the
