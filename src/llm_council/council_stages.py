@@ -125,6 +125,7 @@ async def stage1_collect_responses_with_status(
     shared_raw_responses: Optional[Dict[str, Dict[str, Any]]] = None,
     models: Optional[List[str]] = None,
     on_model_complete: Optional[Callable[[str, Dict[str, Any]], Awaitable[None]]] = None,
+    reasoning_params: Optional[Any] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, int], Dict[str, Dict[str, Any]]]:
     """
     Stage 1: Collect individual responses with per-model status tracking (ADR-012).
@@ -142,6 +143,8 @@ async def stage1_collect_responses_with_status(
             respond. Used for preserving diagnostic state when outer timeout cancels
             this function before it returns.
         models: Optional list of models to query (defaults to _get_council_models())
+        reasoning_params: Optional reasoning setting for every model (#833).
+            None sends nothing, and the call is exactly what it was.
 
     Returns:
         Tuple of:
@@ -161,6 +164,7 @@ async def stage1_collect_responses_with_status(
         timeout=timeout,
         shared_results=shared_raw_responses,
         on_model_complete=on_model_complete,  # ADR-046 P1: per-model stream event
+        **({} if reasoning_params is None else {"reasoning_params": reasoning_params}),
     )
 
     # Format results and aggregate usage
