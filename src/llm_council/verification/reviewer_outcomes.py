@@ -28,14 +28,25 @@ _CALL_OUTCOMES = frozenset(
 )
 
 
+def _clean(detail: Any) -> str:
+    """Provider-written text with control characters replaced by spaces.
+
+    The transcript is read in terminals and log viewers; an error body must
+    not be able to move the cursor or forge a line.
+    """
+    return "".join(ch if ch.isprintable() else " " for ch in str(detail))
+
+
 def _row(model: str, outcome: str, latency_ms: Any = None, detail: Any = None) -> Dict[str, Any]:
     latency = latency_ms if isinstance(latency_ms, (int, float)) and latency_ms > 0 else None
-    text = str(detail)[:DETAIL_MAX_CHARS] if detail else None
+    text = _clean(detail)[:DETAIL_MAX_CHARS] if detail else None
     return {"model": model, "outcome": outcome, "latency_ms": latency, "detail": text}
 
 
 def _from_status(model: str, status: Any, latency_ms: Any, detail: Any) -> Dict[str, Any]:
-    outcome = status if status in _CALL_OUTCOMES else ERROR
+    # A status is provider-shaped data: anything that is not one of the known
+    # strings (a list, a dict, a new word) is reported as `error`, not raised.
+    outcome = status if isinstance(status, str) and status in _CALL_OUTCOMES else ERROR
     return _row(model, outcome, latency_ms, None if outcome == OK else detail)
 
 

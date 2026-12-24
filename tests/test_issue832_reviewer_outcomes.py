@@ -8,6 +8,7 @@ were refused, or errored.
 """
 
 import asyncio
+import dataclasses
 import time
 from typing import Any, Dict, List
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -194,6 +195,18 @@ class TestStage1Outcomes:
         )
         assert [r["outcome"] for r in rows] == ["empty", "ok"]
 
+    def test_a_status_that_is_not_a_string_is_an_error_not_a_crash(self):
+        rows = stage1_outcomes(
+            ["v/a", "v/b"], {"v/a": {"status": ["ok"]}, "v/b": {"status": {"x": 1}}}
+        )
+        assert [r["outcome"] for r in rows] == ["error", "error"]
+
+    def test_control_characters_do_not_reach_the_transcript(self):
+        rows = stage1_outcomes(
+            ["v/a"], {"v/a": {"status": "error", "error": "bad\x1b[2J\r\nFAKE LINE\x00"}}
+        )
+        assert rows[0]["detail"] == "bad [2J  FAKE LINE "
+
     def test_garbage_in_does_not_raise(self):
         assert stage1_outcomes(None, None) == []
         assert stage1_outcomes(["v/a"], {"v/a": None})[0]["outcome"] == "unknown"
@@ -276,8 +289,10 @@ async def _run(
         "diagnostics": {"verdict_source": "mechanical"},
         "rationale": "fine",
     }
-    contract = create_tier_contract("quick")
-    contract.allowed_models[:] = ["v/a", "v/b", "v/c"]
+    # A copy: the contract's list is the shared default pool.
+    contract = dataclasses.replace(
+        create_tier_contract("quick"), allowed_models=["v/a", "v/b", "v/c"]
+    )
     with (
         patch(
             P + "stage1_collect_responses_with_status",
@@ -385,3 +400,62 @@ class TestAChairmanRefusedForPayment:
         assert "HTTP 402" in result["response"]
         # The transcript's source still has it.
         assert "ACCOUNT-BALANCE-TEXT" in rec.calls[-1]["detail"]
+
+
+class TestARunCutShortByTheDeadline:
+    """The partial result is returned and uploaded like any other, and it is
+    built on a different path from the normal one."""
+
+    @pytest.mark.asyncio
+    async def test_it_reports_the_finished_stage_without_any_provider_text(self):
+        from llm_council.verification.api import VerifyRequest, run_verification
+
+        from llm_council.tier_contract import create_tier_contract
+
+        first, second = create_tier_contract("quick").allowed_models[:2]
+        statuses = {
+            first: {"status": "ok", "latency_ms": 900, "response": "REVIEW-TEXT"},
+            second: {
+                "status": "payment_required",
+                "latency_ms": 120,
+                "error": "DISTINCT-PROVIDER-TEXT",
+            },
+        }
+        ctx = MagicMock()
+        ctx.context_id = "test-ctx"
+        store = MagicMock()
+        store.create_verification_directory.return_value = "/tmp/test"
+        with (
+            patch(
+                P + "stage1_collect_responses_with_status",
+                new_callable=AsyncMock,
+                return_value=([{"model": "v/a", "response": "REVIEW-TEXT"}], {}, statuses),
+            ),
+            # The overall deadline fires while peer review is running.
+            patch(
+                P + "stage2_collect_rankings",
+                new_callable=AsyncMock,
+                side_effect=asyncio.TimeoutError(),
+            ),
+            patch("llm_council.verification.api.VerificationContextManager") as manager,
+            patch(
+                "llm_council.verification.api._build_verification_prompt",
+                new_callable=AsyncMock,
+                return_value=(
+                    "test prompt",
+                    {"kept": [], "warnings": [], "chars_rendered": 0, "chars_submitted": 0},
+                ),
+            ),
+        ):
+            manager.return_value.__enter__ = MagicMock(return_value=ctx)
+            manager.return_value.__exit__ = MagicMock(return_value=False)
+            result = await run_verification(
+                VerifyRequest(snapshot_id="abc1234", tier="quick"), store
+            )
+
+        assert result["timeout_fired"] is True and result["verdict"] == "unclear"
+        stage1 = {r["model"]: r for r in result["input_metrics"]["reviewer_outcomes"]["stage1"]}
+        assert stage1[first]["outcome"] == "ok"
+        assert stage1[second] == {"model": second, "outcome": "payment_required", "latency_ms": 120}
+        assert "stage2" not in result["input_metrics"]["reviewer_outcomes"]
+        assert "DISTINCT-PROVIDER-TEXT" not in repr(result)
