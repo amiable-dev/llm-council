@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+**The default councils change.** Five default-tier seats, and the chairmen of the balanced, high, reasoning and frontier tiers, move to newer models. Verdicts, wording and cost per run can differ from 1.2.x on the same input. To keep the 1.2.x line-up, set `tiers.pools` and `council.chairman` in your `llm_council.yaml`, or `LLM_COUNCIL_MODELS*` and `LLM_COUNCIL_CHAIRMAN`.
+
 ### Changed
 - **Default tier models moved to their direct successors (#829).** Five seats, each to the model the OpenRouter catalogue names as the successor, after a live smoke run: `claude-sonnet-5.5` → `claude-sonnet-5.6` (balanced, member and chairman); `gpt-6.1-sol` → `gpt-6.2-sol` (high, member and chairman); `claude-opus-5.5` → `claude-opus-5.6` (high and reasoning members; reasoning and frontier chairman); `gpt-6.1-sol-pro` → `gpt-6.2-sol-pro` (reasoning); `deepseek-v4.1-flash` → `deepseek-v4.1-flash-1214` (quick and balanced). List prices are unchanged except the DeepSeek update, which lists lower. If you set `tiers.pools`, `LLM_COUNCIL_MODELS*` or `LLM_COUNCIL_CHAIRMAN` yourself, nothing changes for you. Measured on five councils per tier, old and new line-ups on the same prompts and configuration, the new line-up's mean cost per council was 16–21% lower, with overlapping ranges: evidence that the change does not cost more, not a promised saving. `gemini-4-neon` and `glm-5.4` were measured and not seated: each cost about 1.8–1.9 times its incumbent on the bench and timed out on long prompts.
 
