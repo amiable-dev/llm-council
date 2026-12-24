@@ -138,6 +138,8 @@ def _persist_result_safe(store: Any, verification_id: str, result: Dict[str, Any
 from .prompt import _build_preflight_info, _build_verification_prompt  # noqa: F401,E402
 from .escalation import retry_hint  # noqa: E402
 from llm_council.chairman import reset_current_tier, set_current_tier  # noqa: E402
+from llm_council.call_outcomes import record_calls  # noqa: E402
+from .reviewer_outcomes import public_report  # noqa: E402
 from .pipeline import (  # noqa: F401,E402
     ProgressCallback,
     _emit_posthog_generations,
@@ -147,6 +149,12 @@ from .pipeline import (  # noqa: F401,E402
 )
 
 
+
+
+async def _recorded_pipeline(**kwargs: Any) -> Dict[str, Any]:
+    """The pipeline, with each model call's outcome recorded (#832)."""
+    with record_calls():
+        return await _run_verification_pipeline(**kwargs)
 
 
 async def run_verification(
@@ -413,7 +421,7 @@ async def run_verification(
         tier_token = set_current_tier(tier_contract)
         try:
             result = await asyncio.wait_for(
-                _run_verification_pipeline(
+                _recorded_pipeline(
                     request=request,
                     store=store,
                     on_progress=on_progress,
@@ -530,6 +538,8 @@ async def run_verification(
                     "tier_max_chars": TIER_MAX_CHARS.get(request.tier, 50000),
                     "num_models": len(tier_contract.allowed_models),
                     "num_reviewers": len(tier_contract.allowed_models),
+                    # #832: the stages that finished before the deadline.
+                    "reviewer_outcomes": public_report(partial_state.get("reviewer_outcomes")),
                     "tier": request.tier,
                     # ADR-042: evidence-specific input metrics on timeout path too.
                     **_evidence_input_metrics(

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Each reviewer's outcome is recorded (#832).** `input_metrics.reviewer_outcomes` in the verify and gate result lists every model asked in each stage and how its call ended: `ok`, `empty`, `timeout`, `rate_limited`, `payment_required`, `auth_error`, `error`, `cancelled`, `not_asked` or `unknown`, with its latency. Until now a result said how many reviewers answered and nothing about the rest. The result carries the class only; the provider's error text is kept in the transcript (`outcomes[].detail` in `stage1.json`, `stage2.json`, `stage3.json`), cut to 300 characters. A run that hits the overall deadline reports the stages that finished. Additive: no verdict, exit code or existing field changes, and the gate's `schema_version` stays 1.
+
+### Fixed
+- **An HTTP 402 from the provider keeps its reason (#828).** It used to surface as `HTTPStatusError: Client error '402 Payment Required'`, with the response body, the only place the provider says why, thrown away. A 402 on the direct OpenRouter path is now the status `payment_required`; the error text says what to check, and the first 300 characters of the body are kept in the verify transcript only, because the body describes your account and error text is forwarded to results, HTTP responses and CI artifacts. If your code matches on the status string of a failed call, this is a new value where `error` was reported before. The gateway-layer path is unchanged.
+
 ## [1.3.0] - 2026-12-24
 
 **The default councils change.** Five default-tier seats, and the chairmen of the balanced, high, reasoning and frontier tiers, move to newer models. Verdicts, wording and cost per run can differ from 1.2.x on the same input. To keep the 1.2.x line-up, set `tiers.pools` and `council.chairman` in your `llm_council.yaml`, or `LLM_COUNCIL_MODELS*` and `LLM_COUNCIL_CHAIRMAN`.

@@ -40,6 +40,15 @@ from llm_council.verdict import parse_evidence_dispositions
 
 from .escalation import retry_hint
 from .reviewer_quorum import count_reviewer_responses, require_reviewers
+from .reviewer_outcomes import (
+    failed_models,
+    public_report,
+    recorded_outcomes,
+    result_models,
+    stage1_outcomes,
+)
+from llm_council.call_outcomes import current_calls, mark_stage
+from llm_council.chairman import resolve_chairman
 from .constants import (
     MAX_EVIDENCE_CHARS_RATIO,
     TIER_MAX_CHARS,
@@ -198,6 +207,7 @@ async def _run_verification_pipeline(
     stage1_per_model = min(stage1_budget, tier_timeout["per_model"])
 
     # Stage 1: Collect individual model responses with tier-appropriate models
+    mark_stage("stage1")
     stage1_start = time.monotonic()
     try:
         stage1_results, stage1_usage, model_statuses = await stage1_collect_responses_with_status(
@@ -217,6 +227,12 @@ async def _run_verification_pipeline(
     partial_state["stage1_results"] = stage1_results
     # ADR-041: Preserve model_statuses for performance tracker
     partial_state["model_statuses"] = model_statuses
+    # #832: who answered and why not, by model. The transcript keeps the reason.
+    outcomes = {
+        "stage1": stage1_outcomes(tier_contract.allowed_models, model_statuses, current_calls())
+    }
+    # Shared with the timeout path: a run cut short still says who answered.
+    partial_state["reviewer_outcomes"] = outcomes
 
     # Persist Stage 1
     store.write_stage(
@@ -224,6 +240,7 @@ async def _run_verification_pipeline(
         "stage1",
         {
             "responses": stage1_results,
+            "outcomes": outcomes["stage1"],
             "usage": stage1_usage,
             "timestamp": datetime.utcnow().isoformat(),
         },
@@ -254,6 +271,7 @@ async def _run_verification_pipeline(
     stage2_budget = _stage_budget(remaining, 0.70)
     stage2_per_model = min(stage2_budget, tier_timeout["per_model"])
 
+    mark_stage("stage2")
     stage2_start = time.monotonic()
     try:
         stage2_results, label_to_model, stage2_usage = await stage2_collect_rankings(
@@ -273,6 +291,9 @@ async def _run_verification_pipeline(
     partial_state["completed_stages"].append("stage2")
     partial_state["stage2_results"] = stage2_results
     partial_state["label_to_model"] = label_to_model
+    outcomes["stage2"] = recorded_outcomes(
+        tier_contract.allowed_models, current_calls(), "stage2", result_models(stage2_results)
+    )
 
     # Persist Stage 2
     store.write_stage(
@@ -280,6 +301,7 @@ async def _run_verification_pipeline(
         "stage2",
         {
             "rankings": stage2_results,
+            "outcomes": outcomes["stage2"],
             "label_to_model": label_to_model,
             "usage": stage2_usage,
             "timestamp": datetime.utcnow().isoformat(),
@@ -308,6 +330,7 @@ async def _run_verification_pipeline(
     dispositions_instruction = _build_dispositions_instruction(kept_evidence)
 
     await report_progress("Stage 3: Synthesizing verdict...")
+    mark_stage("stage3")
     stage3_start = time.monotonic()
     try:
         stage3_result, stage3_usage, verdict_result = await stage3_synthesize_final(
@@ -326,6 +349,14 @@ async def _run_verification_pipeline(
 
     # ADR-040: Persist stage3 results to partial_state
     partial_state["completed_stages"].append("stage3")
+    chairman = resolve_chairman(request.tier)
+    outcomes["stage3"] = recorded_outcomes(
+        [chairman],
+        current_calls(),
+        "stage3",
+        result_models([stage3_result]),
+        failed_models([stage3_result]),
+    )
 
     # Persist Stage 3
     store.write_stage(
@@ -333,6 +364,7 @@ async def _run_verification_pipeline(
         "stage3",
         {
             "synthesis": stage3_result,
+            "outcomes": outcomes["stage3"],
             "aggregate_rankings": aggregate_rankings,
             "usage": stage3_usage,
             "timestamp": datetime.utcnow().isoformat(),
@@ -538,6 +570,8 @@ async def _run_verification_pipeline(
         # How many stage-1 reviewers actually answered. `num_reviewers` is the
         # number asked.
         "reviewers_responded": reviewers_responded,
+        # #832: each model's outcome per stage. Classes only, no free text.
+        "reviewer_outcomes": public_report(outcomes),
         "tier": request.tier,
         # ADR-049 D4: session affinity key for log-only hit-rate grouping —
         # stable across rounds on the same subject (published at pipeline
