@@ -385,7 +385,7 @@ A `Finding` has: `severity` (`critical` \| `major` \| `minor` \| `info`),
 | `coverage.policy` | string? | Active `LLM_COUNCIL_COVERAGE_POLICY` (`clamp` \| `fail` \| `warn`) — #556. |
 | `coverage.clamped` | list? | Omissions that clamped the verdict to `unclear(incomplete_coverage)` — present only when the clamp fired (#556). |
 | `timing` | object? | Per-stage and total timing in ms (ADR-041). |
-| `input_metrics` | object? | Input-size metrics (`content_chars`, `tier_max_chars`, `num_models`, `num_reviewers`, `tier`, cache fields). `reviewers_responded` is how many of the `num_reviewers` asked returned a response; compare the two if you want a minimum of your own. |
+| `input_metrics` | object? | Input-size metrics (`content_chars`, `tier_max_chars`, `num_models`, `num_reviewers`, `tier`, cache fields). `reviewers_responded` is how many of the `num_reviewers` asked returned a response; compare the two if you want a minimum of your own. `reviewer_outcomes` says how each model's call ended, per stage: see [Reviewer outcomes](#reviewer-outcomes). |
 | `screening` | object? | Screening-judge audit trail (ADR-047); present only when `LLM_COUNCIL_SCREENING` is shadow/active. |
 | `evidence_summary` | list? | Per-evidence-item Council disposition (ADR-042); `None` when no evidence supplied. |
 | `evidence_warnings` | list? | Structured warnings about evidence handling (truncation, format errors). |
@@ -407,3 +407,35 @@ A `Finding` has: `severity` (`critical` \| `major` \| `minor` \| `info`),
   returns; act on verdicts rather than re-rolling them.
 - Every run persists a full transcript under `.council/logs/<timestamp-id>/`
   (the `audit` MCP tool retrieves them).
+
+## Reviewer outcomes
+
+A tier seats several reviewers, and they do not always all answer. `input_metrics.reviewer_outcomes` lists every model asked in each stage and how its call ended:
+
+```json
+"reviewer_outcomes": {
+  "stage1": [
+    {"model": "openai/gpt-6.2-sol", "outcome": "ok", "latency_ms": 48800},
+    {"model": "z-ai/glm-5.3", "outcome": "timeout", "latency_ms": 90000}
+  ],
+  "stage2": [ ... ],
+  "stage3": [ {"model": "openai/gpt-6.2-sol", "outcome": "ok", "latency_ms": 11800} ]
+}
+```
+
+| `outcome` | Meaning |
+|---|---|
+| `ok` | The model answered. |
+| `timeout` | No answer within the stage's per-model limit. |
+| `rate_limited` | The provider returned HTTP 429. |
+| `payment_required` | The provider returned HTTP 402: the account, or a limit on it, would not cover the call. |
+| `auth_error` | The provider returned HTTP 401 or 403. |
+| `error` | Any other failure. |
+| `cancelled` | The call was stopped before the provider answered, for example by early consensus. Not a failure. |
+| `not_asked` | The model was not called in this stage, for example trimmed by the reviewer cap. Not a failure. |
+| `unknown` | Nothing was recorded for this model. Expected for stages 2 and 3 when the gateway layer is enabled. |
+
+- `stage1` is the reviewers' own reviews, `stage2` the peer ranking, `stage3` the chairman.
+- `latency_ms` is `null` when it was not measured. It is never `0` for "unknown".
+- The result carries the class only. The provider's error text, where there is one, is in the transcript: `outcomes[].detail` in `stage1.json`, `stage2.json` and `stage3.json` under `.council/logs/`, cut to 300 characters.
+- A run that times out as a whole returns before this field is built; the per-stage transcript files written up to that point still have their `outcomes`.

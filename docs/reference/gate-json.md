@@ -186,3 +186,7 @@ The gate failed before the council ran:
   }
 }
 ```
+
+## Which reviewers answered
+
+Outside the `gate` object, `input_metrics.reviewers_responded` is how many reviewers answered, and `input_metrics.reviewer_outcomes` names each model and how its call ended (`ok`, `timeout`, `payment_required` and so on) for each stage. A reader that wants more than "at least one reviewer" can count the `ok` rows in `stage1` itself. The classes are listed in the [verify guide](../guides/verify.md#reviewer-outcomes). Both fields are additive; `schema_version` is still 1.

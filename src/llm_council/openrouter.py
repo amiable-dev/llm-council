@@ -11,6 +11,7 @@ import time
 from typing import TYPE_CHECKING, List, Dict, Any, Optional, Callable, Awaitable
 
 # ADR-032: Migrated to unified_config
+from llm_council.call_outcomes import begin_call, end_call
 from llm_council.log_safety import safe_log
 from llm_council.unified_config import get_api_key
 
@@ -156,6 +157,9 @@ STATUS_OK = "ok"
 STATUS_TIMEOUT = "timeout"
 STATUS_RATE_LIMITED = "rate_limited"
 STATUS_AUTH_ERROR = "auth_error"
+# #828: the provider refused the call for payment (HTTP 402). Not an auth
+# failure and not a generic error: the account, or a limit on it, is the cause.
+STATUS_PAYMENT_REQUIRED = "payment_required"
 STATUS_ERROR = "error"
 
 
@@ -192,7 +196,6 @@ async def query_model(
             "session_id": result.get("session_id"),
         }
     return None
-
 
 
 def resolve_missing_cost(
@@ -293,6 +296,26 @@ async def query_model_with_status(
     disable_tools: bool = False,
     reasoning_params: Optional["ReasoningParams"] = None,
 ) -> Dict[str, Any]:
+    """Query a model and report how the call ended (ADR-012).
+
+    A thin wrapper: it notes the outcome for any open `call_outcomes`
+    recording (#832) and otherwise returns `_query_model_with_status` as is.
+    """
+    entry = begin_call(model)
+    result = await _query_model_with_status(
+        model, messages, timeout, disable_tools, reasoning_params
+    )
+    end_call(entry, result)
+    return result
+
+
+async def _query_model_with_status(
+    model: str,
+    messages: List[Dict[str, str]],
+    timeout: float = 120.0,
+    disable_tools: bool = False,
+    reasoning_params: Optional["ReasoningParams"] = None,
+) -> Dict[str, Any]:
     """
     Query a single model via OpenRouter API with structured status (ADR-012).
 
@@ -360,6 +383,17 @@ async def query_model_with_status(
                     "status": STATUS_AUTH_ERROR,
                     "latency_ms": latency_ms,
                     "error": f"Authentication failed for {model}: {response.status_code}",
+                }
+
+            if response.status_code == 402:
+                # #828: this used to fall through to raise_for_status(), which
+                # kept the status line and threw away the body, the only place
+                # the provider says why (no credit, a key limit, an upstream
+                # refusal). Bounded: it is provider-written text.
+                return {
+                    "status": STATUS_PAYMENT_REQUIRED,
+                    "latency_ms": latency_ms,
+                    "error": f"Payment required for {model}: {response.text[:300]}",
                 }
 
             if response.status_code == 400:
@@ -579,7 +613,7 @@ async def query_models_with_progress(
             if pending and completed < total:
                 pending_str = f" | waiting: {', '.join(pending[:3])}"
                 if len(pending) > 3:
-                    pending_str += f" +{len(pending)-3}"
+                    pending_str += f" +{len(pending) - 3}"
             else:
                 pending_str = ""
             await on_progress(
