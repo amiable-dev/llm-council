@@ -128,7 +128,7 @@ class TestOpenRouterPayloadInjection:
 
         assert "reasoning" in payload
         assert payload["reasoning"]["effort"] == "high"
-        assert payload["reasoning"]["max_tokens"] == 32000
+        assert "max_tokens" not in payload["reasoning"]  # #833: the provider takes one or the other
 
     @pytest.mark.asyncio
     async def test_injects_reasoning_for_o3_mini(self):
@@ -225,7 +225,7 @@ class TestPayloadFormat:
 
         reasoning = payload["reasoning"]
         assert "effort" in reasoning
-        assert "max_tokens" in reasoning
+        assert "max_tokens" not in reasoning  # #833
         assert "exclude" in reasoning
 
     def test_payload_reasoning_effort_matches_param(self):
@@ -242,8 +242,8 @@ class TestPayloadFormat:
             )
             assert payload["reasoning"]["effort"] == effort
 
-    def test_payload_reasoning_max_tokens_matches_param(self):
-        """Payload reasoning.max_tokens should match ReasoningParams.max_tokens."""
+    def test_payload_reasoning_budget_is_not_sent_beside_effort(self):
+        """#833: OpenRouter rejects effort and max_tokens together; effort is sent."""
         from llm_council.gateway.types import ReasoningParams
         from llm_council.gateway.openrouter import build_openrouter_payload
 
@@ -253,7 +253,7 @@ class TestPayloadFormat:
             messages=[{"role": "user", "content": "test"}],
             reasoning_params=params,
         )
-        assert payload["reasoning"]["max_tokens"] == 25600
+        assert payload["reasoning"] == {"effort": "high", "exclude": False}
 
 
 class TestDirectOpenRouterPath:

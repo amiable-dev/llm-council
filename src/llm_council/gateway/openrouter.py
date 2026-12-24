@@ -170,9 +170,11 @@ def build_openrouter_payload(
 
         provider = get_provider()
         if provider.supports_reasoning(model):
+            # #833: effort only. OpenRouter answers 400 to a request carrying
+            # both `effort` and `max_tokens`; it derives the budget from the
+            # effort for models that take one.
             payload["reasoning"] = {
                 "effort": reasoning_params.effort,
-                "max_tokens": reasoning_params.max_tokens,
                 "exclude": reasoning_params.exclude,
             }
 
