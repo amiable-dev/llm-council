@@ -17,6 +17,7 @@ from contextvars import ContextVar
 from typing import Any, Dict, Iterator, List, Optional
 
 CANCELLED = "cancelled"
+EMPTY = "empty"
 
 
 class CallRecorder:
@@ -78,7 +79,14 @@ def end_call(entry: Optional[Dict[str, Any]], result: Any) -> None:
     """Fill in how the call ended. Never raises."""
     if entry is None or not isinstance(result, dict):
         return
-    entry["status"] = result.get("status") or "error"
+    status = result.get("status") or "error"
+    # The client reports an empty completion as a success, so that a billed
+    # call keeps its usage. For "who answered" it is not an answer.
+    if status == "ok" and not str(result.get("content") or "").strip():
+        status = EMPTY
+    entry["status"] = status
     entry["latency_ms"] = result.get("latency_ms")
-    error = result.get("error")
-    entry["detail"] = str(error) if error else None
+    # `error_body` is provider-written text that the client keeps out of
+    # `error` (#828). It belongs here, in what becomes the local transcript.
+    parts = [str(p) for p in (result.get("error"), result.get("error_body")) if p]
+    entry["detail"] = ": ".join(parts) or None

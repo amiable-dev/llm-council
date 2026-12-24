@@ -5,8 +5,8 @@ text) for the operator reading `.council/logs`. The public form, which goes
 into the result and from there into CI artifacts, carries only an enumerated
 outcome and a latency.
 
-Outcomes: `ok`, `timeout`, `rate_limited`, `payment_required`, `auth_error`,
-`error` are how a call ended. `cancelled` (stopped before the provider
+Outcomes: `ok`, `empty` (the call succeeded and returned no text), `timeout`,
+`rate_limited`, `payment_required`, `auth_error`, `error` are how a call ended. `cancelled` (stopped before the provider
 answered) and `not_asked` (never called, for example trimmed by the reviewer
 cap) are not failures. `unknown` means nothing was recorded for that model.
 """
@@ -18,12 +18,13 @@ from typing import Any, Dict, Iterable, List, Optional, Set
 DETAIL_MAX_CHARS = 300
 
 OK = "ok"
+EMPTY = "empty"
 ERROR = "error"
 CANCELLED = "cancelled"
 NOT_ASKED = "not_asked"
 UNKNOWN = "unknown"
 _CALL_OUTCOMES = frozenset(
-    {OK, "timeout", "rate_limited", "payment_required", "auth_error", ERROR, CANCELLED}
+    {OK, EMPTY, "timeout", "rate_limited", "payment_required", "auth_error", ERROR, CANCELLED}
 )
 
 
@@ -39,17 +40,32 @@ def _from_status(model: str, status: Any, latency_ms: Any, detail: Any) -> Dict[
 
 
 def stage1_outcomes(
-    asked: Optional[Iterable[str]], model_statuses: Optional[Dict[str, Any]]
+    asked: Optional[Iterable[str]],
+    model_statuses: Optional[Dict[str, Any]],
+    calls: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
-    """Rows for stage 1, from the per-model statuses the stage returns."""
+    """Rows for stage 1, from the per-model statuses the stage returns.
+
+    `calls` is the recording, when there is one: its detail is fuller than the
+    status's own error text (it includes a provider's refusal message).
+    """
     statuses = model_statuses if isinstance(model_statuses, dict) else {}
+    recorded = {
+        c.get("model"): c.get("detail")
+        for c in calls or []
+        if isinstance(c, dict) and c.get("stage") == "stage1"
+    }
     rows = []
     for model in asked or []:
         info = statuses.get(model)
         if not isinstance(info, dict) or not info.get("status"):
             rows.append(_row(model, UNKNOWN))
             continue
-        rows.append(_from_status(model, info["status"], info.get("latency_ms"), info.get("error")))
+        status = info["status"]
+        if status == OK and not str(info.get("response") or "").strip():
+            status = EMPTY
+        detail = recorded.get(model) or info.get("error")
+        rows.append(_from_status(model, status, info.get("latency_ms"), detail))
     return rows
 
 
@@ -58,13 +74,16 @@ def recorded_outcomes(
     calls: Optional[List[Dict[str, Any]]],
     stage: str,
     answered: Optional[Set[str]] = None,
+    failed: Optional[Set[str]] = None,
 ) -> List[Dict[str, Any]]:
     """Rows for a stage whose calls were recorded by `call_outcomes`.
 
     `answered` is the set of models the stage returned a result for. It decides
-    the row when nothing was recorded (a gateway-layer run, or a test double).
+    the row when nothing was recorded (a gateway-layer run, or a test double);
+    `failed` is the set the stage itself reported as failed.
     """
     answered = answered or set()
+    failed = failed or set()
     mine = [c for c in calls or [] if isinstance(c, dict) and c.get("stage") == stage]
     last = {c.get("model"): c for c in mine}
     rows = []
@@ -76,6 +95,8 @@ def recorded_outcomes(
             )
         elif model in answered:
             rows.append(_row(model, OK))
+        elif model in failed:
+            rows.append(_row(model, ERROR))
         else:
             rows.append(_row(model, NOT_ASKED if mine else UNKNOWN))
     return rows
@@ -92,5 +113,23 @@ def public_outcomes(rows: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]
 def result_models(results: Any) -> Set[str]:
     """The models named in a stage's result list."""
     return {
-        r["model"] for r in results or [] if isinstance(r, dict) and isinstance(r.get("model"), str)
+        r["model"]
+        for r in results or []
+        if isinstance(r, dict) and isinstance(r.get("model"), str) and not r.get("error_status")
     }
+
+
+def failed_models(results: Any) -> Set[str]:
+    """The models whose result the stage itself marked as failed."""
+    return {
+        r["model"]
+        for r in results or []
+        if isinstance(r, dict) and isinstance(r.get("model"), str) and r.get("error_status")
+    }
+
+
+def public_report(outcomes: Any) -> Dict[str, List[Dict[str, Any]]]:
+    """`{stage: rows}` in the public form. Empty when there is nothing."""
+    if not isinstance(outcomes, dict):
+        return {}
+    return {stage: public_outcomes(rows) for stage, rows in outcomes.items()}

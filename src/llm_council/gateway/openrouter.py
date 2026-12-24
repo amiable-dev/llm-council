@@ -343,14 +343,6 @@ class OpenRouterGateway(BaseRouter):
                         "error": f"Authentication failed for {model}: {response.status_code}",
                     }
 
-                if response.status_code == 402:
-                    # #828: same status and bounded body as the direct path.
-                    return {
-                        "status": "payment_required",
-                        "latency_ms": latency_ms,
-                        "error": f"Payment required for {model}: {response.text[:300]}",
-                    }
-
                 if response.status_code == 400:
                     return {
                         "status": "error",

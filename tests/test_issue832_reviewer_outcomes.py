@@ -43,9 +43,22 @@ class TestPaymentRequiredIsItsOwnStatus:
                 "vendor/model", [{"role": "user", "content": "q"}]
             )
         assert result["status"] == STATUS_PAYMENT_REQUIRED == "payment_required"
-        assert "requires more credits" in result["error"]
-        assert len(result["error"]) < 600
+        # The provider's words are kept, bounded, apart from `error`...
+        assert "requires more credits" in result["error_body"]
+        assert len(result["error_body"]) <= 300
+        # ...because `error` is forwarded to results, HTTP responses and CI
+        # artifacts, and the body describes the caller's account.
+        assert "requires more credits" not in result["error"]
+        assert "402" in result["error"] and "credit" in result["error"]
         assert result["latency_ms"] >= 0
+
+    def test_the_recording_joins_the_body_to_the_detail(self):
+        with record_calls() as rec:
+            end_call(
+                begin_call("v/a"),
+                {"status": "payment_required", "error": "Payment required", "error_body": "BODY"},
+            )
+        assert rec.calls[0]["detail"] == "Payment required: BODY"
 
     @pytest.mark.asyncio
     async def test_a_refused_call_is_still_no_answer_to_the_simple_wrapper(self):
@@ -84,6 +97,12 @@ class TestTheRecorder:
                 "detail": "Timeout after 90s",
             }
         ]
+
+    def test_an_empty_completion_is_recorded_as_empty(self):
+        with record_calls() as rec:
+            end_call(begin_call("v/a"), {"status": "ok", "content": "", "latency_ms": 5})
+            end_call(begin_call("v/b"), {"status": "ok", "content": "text", "latency_ms": 5})
+        assert [c["status"] for c in rec.calls] == ["empty", "ok"]
 
     def test_the_recording_ends_with_the_block(self):
         with record_calls():
@@ -149,9 +168,31 @@ class TestStage1Outcomes:
         assert by["v/a"]["detail"] is None
         assert "the whole answer" not in repr(rows)
 
+    def test_the_recording_supplies_the_fuller_reason(self):
+        statuses = {"v/a": {"status": "payment_required", "error": "Payment required (HTTP 402)"}}
+        calls = [
+            {
+                "stage": "stage1",
+                "model": "v/a",
+                "status": "payment_required",
+                "detail": "Payment required (HTTP 402): BODY",
+            }
+        ]
+        assert stage1_outcomes(["v/a"], statuses, calls)[0]["detail"].endswith("BODY")
+
     def test_an_unrecognised_status_is_reported_as_error_not_invented(self):
         rows = stage1_outcomes(["v/a"], {"v/a": {"status": "weird-new-thing"}})
         assert rows[0]["outcome"] == "error"
+
+    def test_a_successful_call_with_no_text_is_empty_not_ok(self):
+        # The client reports an empty completion as a success so that a billed
+        # call keeps its usage. Counting it as an answer would let the `ok`
+        # rows exceed `reviewers_responded` (#823).
+        rows = stage1_outcomes(
+            ["v/a", "v/b"],
+            {"v/a": {"status": "ok", "response": "  "}, "v/b": {"status": "ok", "response": "x"}},
+        )
+        assert [r["outcome"] for r in rows] == ["empty", "ok"]
 
     def test_garbage_in_does_not_raise(self):
         assert stage1_outcomes(None, None) == []
@@ -195,6 +236,23 @@ class TestRecordedOutcomes:
     def test_without_a_recording_only_what_is_known_is_claimed(self):
         rows = recorded_outcomes(["v/a", "v/b"], [], "stage2", answered={"v/a"})
         assert [(r["model"], r["outcome"]) for r in rows] == [("v/a", "ok"), ("v/b", "unknown")]
+
+    def test_a_failed_chairman_is_not_reported_as_ok(self):
+        from llm_council.verification.reviewer_outcomes import failed_models, result_models
+
+        failed = [{"model": "v/chair", "response": "Error: ...", "error_status": "timeout"}]
+        rows = recorded_outcomes(
+            ["v/chair"], [], "stage3", result_models(failed), failed_models(failed)
+        )
+        assert rows[0]["outcome"] == "error"
+
+    def test_the_report_for_the_result_tolerates_a_run_that_recorded_nothing(self):
+        from llm_council.verification.reviewer_outcomes import public_report
+
+        assert public_report(None) == {}
+        assert public_report(
+            {"stage1": [{"model": "m", "outcome": "ok", "latency_ms": 1, "detail": "x"}]}
+        ) == {"stage1": [{"model": "m", "outcome": "ok", "latency_ms": 1}]}
 
     def test_the_public_form_has_no_free_text(self):
         rows = recorded_outcomes(["v/a", "v/b"], self._calls(), "stage2", answered={"v/a"})
@@ -294,3 +352,36 @@ class TestThePipeline:
         assert "BODY-TEXT" in stage1["v/c"]["detail"]
         assert "outcomes" in written["stage2"]
         assert "outcomes" in written["stage3"]
+
+
+class TestAChairmanRefusedForPayment:
+    """The 402 body describes the caller's account. The synthesis text becomes
+    the result's rationale, which travels (HTTP response, CI artifact)."""
+
+    @pytest.mark.asyncio
+    async def test_the_body_never_reaches_the_synthesis_result(self):
+        from llm_council.council_stage3 import stage3_synthesize_final
+        from llm_council.openrouter import query_model_with_status
+
+        response = MagicMock()
+        response.status_code = 402
+        response.text = "ACCOUNT-BALANCE-TEXT"
+        with (
+            patch("llm_council.openrouter.OPENROUTER_API_KEY", "test-key"),
+            patch("httpx.AsyncClient") as client,
+            patch(
+                "llm_council.council_stage3.query_model_with_status", new=query_model_with_status
+            ),
+            patch("llm_council.council_stage3._get_chairman_model", return_value="v/chair"),
+            record_calls() as rec,
+        ):
+            client.return_value.__aenter__.return_value.post = AsyncMock(return_value=response)
+            mark_stage("stage3")
+            result, _usage, _verdict = await stage3_synthesize_final(
+                "q", [{"model": "v/a", "response": "r"}], [], timeout=30.0
+            )
+        assert result["error_status"] == "payment_required"
+        assert "ACCOUNT-BALANCE-TEXT" not in repr(result)
+        assert "HTTP 402" in result["response"]
+        # The transcript's source still has it.
+        assert "ACCOUNT-BALANCE-TEXT" in rec.calls[-1]["detail"]

@@ -41,7 +41,8 @@ from llm_council.verdict import parse_evidence_dispositions
 from .escalation import retry_hint
 from .reviewer_quorum import count_reviewer_responses, require_reviewers
 from .reviewer_outcomes import (
-    public_outcomes,
+    failed_models,
+    public_report,
     recorded_outcomes,
     result_models,
     stage1_outcomes,
@@ -227,7 +228,11 @@ async def _run_verification_pipeline(
     # ADR-041: Preserve model_statuses for performance tracker
     partial_state["model_statuses"] = model_statuses
     # #832: who answered and why not, by model. The transcript keeps the reason.
-    outcomes = {"stage1": stage1_outcomes(tier_contract.allowed_models, model_statuses)}
+    outcomes = {
+        "stage1": stage1_outcomes(tier_contract.allowed_models, model_statuses, current_calls())
+    }
+    # Shared with the timeout path: a run cut short still says who answered.
+    partial_state["reviewer_outcomes"] = outcomes
 
     # Persist Stage 1
     store.write_stage(
@@ -346,7 +351,11 @@ async def _run_verification_pipeline(
     partial_state["completed_stages"].append("stage3")
     chairman = resolve_chairman(request.tier)
     outcomes["stage3"] = recorded_outcomes(
-        [chairman], current_calls(), "stage3", result_models([stage3_result])
+        [chairman],
+        current_calls(),
+        "stage3",
+        result_models([stage3_result]),
+        failed_models([stage3_result]),
     )
 
     # Persist Stage 3
@@ -562,7 +571,7 @@ async def _run_verification_pipeline(
         # number asked.
         "reviewers_responded": reviewers_responded,
         # #832: each model's outcome per stage. Classes only, no free text.
-        "reviewer_outcomes": {stage: public_outcomes(rows) for stage, rows in outcomes.items()},
+        "reviewer_outcomes": public_report(outcomes),
         "tier": request.tier,
         # ADR-049 D4: session affinity key for log-only hit-rate grouping —
         # stable across rounds on the same subject (published at pipeline

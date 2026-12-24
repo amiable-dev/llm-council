@@ -426,6 +426,7 @@ A tier seats several reviewers, and they do not always all answer. `input_metric
 | `outcome` | Meaning |
 |---|---|
 | `ok` | The model answered. |
+| `empty` | The call succeeded and returned no text. Not counted in `reviewers_responded`. |
 | `timeout` | No answer within the stage's per-model limit. |
 | `rate_limited` | The provider returned HTTP 429. |
 | `payment_required` | The provider returned HTTP 402: the account, or a limit on it, would not cover the call. |
@@ -438,4 +439,5 @@ A tier seats several reviewers, and they do not always all answer. `input_metric
 - `stage1` is the reviewers' own reviews, `stage2` the peer ranking, `stage3` the chairman.
 - `latency_ms` is `null` when it was not measured. It is never `0` for "unknown".
 - The result carries the class only. The provider's error text, where there is one, is in the transcript: `outcomes[].detail` in `stage1.json`, `stage2.json` and `stage3.json` under `.council/logs/`, cut to 300 characters.
-- A run that times out as a whole returns before this field is built; the per-stage transcript files written up to that point still have their `outcomes`.
+- A run that times out as a whole reports the stages that finished before the deadline.
+- A provider's refusal message (HTTP 402) describes the account, so it is never in the result or in an error string: only in the transcript's `detail`.

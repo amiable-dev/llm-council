@@ -389,11 +389,21 @@ async def _query_model_with_status(
                 # #828: this used to fall through to raise_for_status(), which
                 # kept the status line and threw away the body, the only place
                 # the provider says why (no credit, a key limit, an upstream
-                # refusal). Bounded: it is provider-written text.
+                # refusal).
+                #
+                # The body describes the caller's account, and `error` travels:
+                # into the chairman's failure text, the verify result, HTTP
+                # responses and CI artifacts. So `error` says what happened and
+                # what to check, and the body rides in `error_body`, which only
+                # the call recording reads (into the local transcript).
                 return {
                     "status": STATUS_PAYMENT_REQUIRED,
                     "latency_ms": latency_ms,
-                    "error": f"Payment required for {model}: {response.text[:300]}",
+                    "error": (
+                        f"Payment required for {model} (HTTP 402): check the account's "
+                        "credit and any key limit"
+                    ),
+                    "error_body": response.text[:300],
                 }
 
             if response.status_code == 400:
