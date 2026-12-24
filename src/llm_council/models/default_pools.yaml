@@ -56,6 +56,42 @@
 # a synthesis, every member answered every run. Samples are in
 # tests/test_tier_pool_hygiene.py::OWNER_PROMOTIONS.
 #
+# CATALOGUE CHECKED AGAIN 2026-12-23 (#829, live OpenRouter API). DEFAULT
+# TIERS ONLY: frontier intake was not done (gemini-helium and gpt-6.3-astra are
+# among the newer models there). The owner rule applied to every default-tier
+# seat with a direct successor, as the catalogue's own descriptions name them:
+#   balanced          claude-sonnet-5.5   -> claude-sonnet-5.6 (member and chairman)
+#   high              gpt-6.1-sol         -> gpt-6.2-sol (member and chairman)
+#   high, reasoning   claude-opus-5.5     -> claude-opus-5.6 (reasoning and
+#                                            frontier chairman too)
+#   reasoning         gpt-6.1-sol-pro     -> gpt-6.2-sol-pro
+#   quick, balanced   deepseek-v4.1-flash -> deepseek-v4.1-flash-1214
+# All at the predecessor's list price except the DeepSeek update, which lists
+# lower. Smoke: 5 councils per tier, old and new line-ups on the same prompts;
+# 25 of 25 new-line-up councils returned a synthesis and every member answered
+# every run. Samples are in OWNER_PROMOTIONS. Mean measured cost per council,
+# old -> new, same config and prompts: balanced $0.097 -> $0.078, high $0.122
+# -> $0.097, reasoning $0.131 -> $0.111. n=5 per tier and the ranges overlap:
+# an indication that the change does not cost more, not a forecast of saving.
+#
+# The DeepSeek seat moves from the undated id, which still resolves to the
+# September snapshot, to a DATED one. The next reader should check whether the
+# undated id has caught up and prefer it if so.
+#
+# Two candidates were measured and NOT seated (bench v1, 20 items, solo; and
+# three calls each on a 30K-character review prompt with a 90s limit):
+#   gemini-4-neon for gemini-4-argon: not argon's successor (the catalogue
+#     calls it a fast mid-priced model). Lists 25% lower but cost 1.9x on the
+#     bench ($0.32 against $0.17), passed 19 of 20 against 18, and timed out on
+#     all three long prompts where argon answered in 22-32s.
+#   glm-5.4 for glm-5.3: lists 18x higher on input, cost 1.8x on the bench,
+#     passed 16 of 20 against 17, and timed out on two of three long prompts.
+# glm-5.3 itself timed out on all three long prompts, and in both line-ups'
+# long-prompt council at `high`. Its seat is a known cost to verify-sized
+# inputs at this tier (#828) and is deliberately not changed here.
+# Unchanged because nothing newer exists in the line: claude-haiku-5.5,
+# gpt-6-luna, gemini-3.5-flash-lite, gemini-3.8-flash, deepseek-v4-pro-0813.
+#
 # Two kinds of latency figure appear below and they are NOT comparable.
 # "store" figures are means from a real performance store
 # (`~/.llm-council/performance_metrics.jsonl`, snapshot 2026-09-24), verify-
@@ -66,6 +102,8 @@
 pools:
   # QUICK: fast models for simple queries.
   quick:
+    # #829: v4.1-flash-1214 (1.7s smoke) took v4.1-flash's seat here and in
+    # balanced. Earlier notes:
     # flash-lite 3.2s store; v4.1-flash 2.8s smoke (replaced v4-flash, which
     # missed the 20s per-model limit ~40% of the time, #736: 0 of 5 here);
     # haiku-5.5 2.5s smoke (best reasoner of the three; replaced haiku-4.5).
@@ -75,7 +113,7 @@ pools:
     # every member, not just the ones that sort first.
     models:
       - google/gemini-3.5-flash-lite
-      - deepseek/deepseek-v4.1-flash
+      - deepseek/deepseek-v4.1-flash-1214
       - anthropic/claude-haiku-5.5
     timeout_seconds: 30
     peer_review: lightweight
@@ -87,8 +125,8 @@ pools:
     # scored path picks on metadata.
     models:
       - openai/gpt-6-luna
-      - anthropic/claude-sonnet-5.5
-      - deepseek/deepseek-v4.1-flash
+      - anthropic/claude-sonnet-5.6
+      - deepseek/deepseek-v4.1-flash-1214
       - google/gemini-3.8-flash
     timeout_seconds: 90
 
@@ -106,8 +144,8 @@ pools:
     # sessions where both answered in time (2026-09-24 to 2026-11-13), 7 the
     # other way. Costs more: $2/$10 per million tokens against $0.11/$4.44.
     models:
-      - openai/gpt-6.1-sol
-      - anthropic/claude-opus-5.5
+      - openai/gpt-6.2-sol
+      - anthropic/claude-opus-5.6
       - google/gemini-4-argon
       - z-ai/glm-5.3
     timeout_seconds: 180
@@ -117,8 +155,8 @@ pools:
     # As above: the preview lives in frontier. deepseek-v4-pro-0813 keeps this
     # pool at four with a measured, low-cost member ($0.033/run).
     models:
-      - openai/gpt-6.1-sol-pro
-      - anthropic/claude-opus-5.5
+      - openai/gpt-6.2-sol-pro
+      - anthropic/claude-opus-5.6
       - z-ai/glm-5.3
       - deepseek/deepseek-v4-pro-0813
     timeout_seconds: 600

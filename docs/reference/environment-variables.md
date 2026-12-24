@@ -33,8 +33,8 @@ LLM_COUNCIL_WEBHOOK_ALLOWED_HOSTS=localhost:5678,n8n.internal
 and chairman. A value applies to every tier.
 
 ```bash
-LLM_COUNCIL_MODELS=anthropic/claude-sonnet-5.5,google/gemini-3.8-flash,openai/gpt-6.1-sol
-LLM_COUNCIL_CHAIRMAN=anthropic/claude-opus-5.5
+LLM_COUNCIL_MODELS=anthropic/claude-sonnet-5.6,google/gemini-3.8-flash,openai/gpt-6.2-sol
+LLM_COUNCIL_CHAIRMAN=anthropic/claude-opus-5.6
 LLM_COUNCIL_DEFAULT_TIER=balanced
 ```
 
@@ -96,7 +96,7 @@ settings; see the [Railway](../deployment/railway.md) and
 
 | Variable | Description | Default |
 |---|---|---|
-| `LLM_COUNCIL_CHAIRMAN` | Chairman model override: unset ⇒ each tier's aggregator (quick haiku-5.5, balanced sonnet-5.5, high gpt-6.1-sol, reasoning opus-5.5; #734); a value applies to every tier (#725) | unset |
+| `LLM_COUNCIL_CHAIRMAN` | Chairman model override: unset ⇒ each tier's aggregator (quick haiku-5.5, balanced sonnet-5.6, high gpt-6.2-sol, reasoning opus-5.6; #734); a value applies to every tier (#725) | unset |
 | `LLM_COUNCIL_CHAIRMAN_DISABLED` | Skip Stage 3 chairman synthesis; return the top-ranked Stage 1 response directly. **Never enable for BINARY-verdict use (`council-verify`/`council-gate`) — no verdict is computed, the verify API reports `verdict: unclear`, `unclear_reason: chairman_disabled`.** | false |
 | `LLM_COUNCIL_EXCLUDE_SELF_VOTES` | Exclude self-votes in stage 2 | true |
 | `LLM_COUNCIL_MAX_REVIEWERS` | Stratified sampling: max reviewers per response | all |

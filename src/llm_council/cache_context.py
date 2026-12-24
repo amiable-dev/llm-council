@@ -47,16 +47,19 @@ MAX_BREAKPOINTS = 4  # Anthropic hard limit per request
 
 # Verified per-model minimum cacheable prefix (tokens) — ADR-049 research
 # matrix, re-checked 2026-10-09 against platform.claude.com prompt-caching
-# docs. Unknown models get the CONSERVATIVE maximum: marking a below-minimum
+# docs, and again 2026-12-23 for Opus 5.6 and Sonnet 5.6 (#829). Unknown models get the CONSERVATIVE maximum: marking a below-minimum
 # prefix is silently uncached, so when in doubt we require the larger prefix
 # rather than emit a useless breakpoint. NOT monotonic across generations —
 # Sonnet 5 is 1024 while its successor and Opus 5 are 512.
 _ANTHROPIC_MIN_PREFIX: Dict[str, int] = {
     "anthropic/claude-fable-5": 512,
     "anthropic/claude-fable-5.1": 512,
+    "anthropic/claude-fable-5.2": 512,
     "anthropic/claude-opus-5": 512,
     "anthropic/claude-opus-5.5": 512,
+    "anthropic/claude-opus-5.6": 512,
     "anthropic/claude-sonnet-5.5": 512,
+    "anthropic/claude-sonnet-5.6": 512,
     "anthropic/claude-haiku-5.5": 512,
     "anthropic/claude-opus-4.8": 1024,
     "anthropic/claude-sonnet-5": 1024,

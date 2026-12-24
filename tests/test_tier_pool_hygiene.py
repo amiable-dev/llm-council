@@ -112,24 +112,48 @@ MIN_SMOKE_SAMPLES = 5
 _SMOKE = {"issue": "#734", "date": "2026-11-14"}
 OWNER_PROMOTIONS = {
     "anthropic/claude-haiku-5.5": {**_SMOKE, "samples_s": [3.2, 4.0, 2.0, 1.6, 1.9], "mean_s": 2.5},
-    "anthropic/claude-sonnet-5.5": {**_SMOKE, "samples_s": [3.9, 6.5, 3.4, 4.8, 3.8], "mean_s": 4.5},
-    "deepseek/deepseek-v4.1-flash": {
-        **_SMOKE,
-        "samples_s": [3.7, 5.4, 2.0, 0.9, 1.9, 13.1, 1.9, 2.9, 1.4, 6.4],
-        "mean_s": 4.0,
-    },
     "openai/gpt-6-luna": {**_SMOKE, "samples_s": [3.4, 2.3, 4.0, 3.4, 3.3], "mean_s": 3.3},
     "google/gemini-3.8-flash": {**_SMOKE, "samples_s": [6.5, 7.0, 6.0, 4.1, 5.2], "mean_s": 5.8},
-    "openai/gpt-6.1-sol": {**_SMOKE, "samples_s": [5.6, 6.2, 4.5, 3.6, 5.9], "mean_s": 5.2},
-    "anthropic/claude-opus-5.5": {
-        **_SMOKE,
-        "samples_s": [6.5, 6.9, 4.1, 5.5, 4.5, 6.4, 7.4, 4.1, 5.4, 5.0],
-        "mean_s": 5.6,
-    },
     # Took deepseek-v4-pro-0813's `high` seat (owner decision, 2026-11-14).
     "google/gemini-4-argon": {**_SMOKE, "samples_s": [9.1, 8.6, 11.3, 6.3, 6.6], "mean_s": 8.4},
-    "openai/gpt-6.1-sol-pro": {**_SMOKE, "samples_s": [7.8, 8.1, 7.4, 6.2, 10.8], "mean_s": 8.1},
 }
+# 2026-12-23 (#829): the same owner rule for five direct successors. Same
+# procedure and prompts as above, run on the promoting branch: five councils
+# per tier. Every council returned a synthesis and every member answered every
+# run; quick returned a partial synthesis in 2 of 5, as it did before the
+# change in 3 of 5 (#736). Their predecessors' entries are removed
+# with their seats. opus-5.6 sits in two tiers (first five = high).
+_SMOKE_1223 = {"issue": "#829", "date": "2026-12-23"}
+OWNER_PROMOTIONS.update(
+    {
+        "anthropic/claude-sonnet-5.6": {
+            **_SMOKE_1223,
+            "samples_s": [2.5, 2.0, 2.6, 2.2, 2.1],
+            "mean_s": 2.3,
+        },
+        "openai/gpt-6.2-sol": {
+            **_SMOKE_1223,
+            "samples_s": [4.1, 2.0, 2.7, 3.1, 1.8],
+            "mean_s": 2.7,
+        },
+        "anthropic/claude-opus-5.6": {
+            **_SMOKE_1223,
+            "samples_s": [3.7, 2.7, 3.8, 3.0, 3.2, 4.2, 2.8, 3.5, 2.9, 3.6],
+            "mean_s": 3.3,
+        },
+        # quick then balanced. A dated update, not a new model line.
+        "deepseek/deepseek-v4.1-flash-1214": {
+            **_SMOKE_1223,
+            "samples_s": [1.6, 1.4, 1.4, 1.8, 2.4, 1.7, 2.3, 1.8, 1.6, 1.4],
+            "mean_s": 1.7,
+        },
+        "openai/gpt-6.2-sol-pro": {
+            **_SMOKE_1223,
+            "samples_s": [6.9, 3.8, 4.7, 4.7, 4.2],
+            "mean_s": 4.9,
+        },
+    }
+)
 MEASURED_LATENCY_S.update({m: p["mean_s"] for m, p in OWNER_PROMOTIONS.items()})
 
 # Tracked debt, not exemptions: each entry must STILL be a live violation, or
@@ -171,11 +195,7 @@ def _plausible_price(model_id: str, value) -> bool:
     the gate found it had. A `:free` model prices at exactly 0 by definition;
     everything else must sit inside the plausibility band."""
     if _is_free(model_id):
-        return (
-            isinstance(value, (int, float))
-            and not isinstance(value, bool)
-            and value == 0
-        )
+        return isinstance(value, (int, float)) and not isinstance(value, bool) and value == 0
     return _positive_number(value) and MIN_PRICE_PER_1K <= value <= MAX_PRICE_PER_1K
 
 
@@ -266,10 +286,7 @@ class TestRegistryCoversEveryPoolModel:
     context or cost filtering. That is selection by assertion."""
 
     def test_no_pool_model_lacks_registry_metadata(self, pools, registry):
-        gaps = {
-            tier: [m for m in _models(pools, tier) if m not in registry]
-            for tier in pools
-        }
+        gaps = {tier: [m for m in _models(pools, tier) if m not in registry] for tier in pools}
         gaps = {t: g for t, g in gaps.items() if g}
         assert not gaps, f"pool models with no registry entry: {gaps}"
 
@@ -308,9 +325,7 @@ class TestRegistryCoversEveryPoolModel:
                 if not _plausible_price(model_id, value):
                     problems.append(f"{model_id}: pricing.{field}={value!r} per 1K")
                 elif field == "cache_read" and _positive_number(prompt) and value >= prompt:
-                    problems.append(
-                        f"{model_id}: cache_read {value} >= prompt {prompt}"
-                    )
+                    problems.append(f"{model_id}: cache_read {value} >= prompt {prompt}")
         assert not problems, "implausible cache pricing:\n  " + "\n  ".join(problems)
 
 
@@ -387,9 +402,7 @@ class TestAuditionGatesDefaultTiers:
 
     @pytest.mark.parametrize("tier", DEFAULT_TIERS)
     def test_no_preview_models_in_default_tiers(self, pools, tier):
-        offenders = [
-            m for m in _models(pools, tier) if _is_preview(m)
-        ]
+        offenders = [m for m in _models(pools, tier) if _is_preview(m)]
         assert not offenders, (
             f"{tier} carries preview model(s) {offenders}; ADR-027 puts these in "
             f"{AUDITION_TIER} so audition gates their promotion"

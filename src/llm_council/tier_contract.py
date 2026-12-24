@@ -108,12 +108,15 @@ if TYPE_CHECKING:
 # sonnet-5.5, gpt-6.1-sol, opus-5.5), promoted by owner decision and gated on
 # a live smoke run (samples in
 # tests/test_tier_pool_hygiene.py::OWNER_PROMOTIONS).
+#
+# #829 (2026-12-23): the same rule again, for sonnet-5.6, gpt-6.2-sol and
+# opus-5.6.
 TIER_AGGREGATORS: Dict[str, str] = {
     "quick": "anthropic/claude-haiku-5.5",  # Speed-matched: must fit 30s budget
-    "balanced": "anthropic/claude-sonnet-5.5",  # Quality-matched
-    "high": "openai/gpt-6.1-sol",  # Full capability
-    "reasoning": "anthropic/claude-opus-5.5",  # Can understand reasoning outputs
-    "frontier": "anthropic/claude-opus-5.5",  # Best available for cutting-edge synthesis (ADR-027)
+    "balanced": "anthropic/claude-sonnet-5.6",  # Quality-matched
+    "high": "openai/gpt-6.2-sol",  # Full capability
+    "reasoning": "anthropic/claude-opus-5.6",  # Can understand reasoning outputs
+    "frontier": "anthropic/claude-opus-5.6",  # Best available for cutting-edge synthesis (ADR-027)
 }
 
 
