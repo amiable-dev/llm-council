@@ -135,6 +135,25 @@ def resolve_commit(snapshot: str) -> Tuple[Optional[str], List[str]]:
     return parts[0], parts[1:]
 
 
+def _head_outside_base(head: Optional[str], base: str) -> Optional[str]:
+    """`head`, unless the base branch already contains it (#845).
+
+    The second parent of a pull request's merge commit is the PR head, which
+    the base does not contain. The second parent of a PR head that merged the
+    base branch in is a commit OF the base: reporting it as the head made
+    consumers discard a correct review as being for another commit. When the
+    check itself cannot run, the second parent is kept.
+    """
+    if head is None:
+        return None
+    try:
+        # Exit 0 (empty output) means ancestor; anything else comes back None.
+        contained = asyncio.run(_git_stdout("merge-base", "--is-ancestor", head, base))
+    except Exception:
+        return head
+    return None if contained is not None else head
+
+
 @dataclass(frozen=True)
 class Subject:
     """What `gate` was asked to review, resolved against git once."""
@@ -150,9 +169,7 @@ class Subject:
     error: Optional[str] = None
 
 
-def resolve_subject(
-    snapshot: str, base: Optional[str], file_paths: Optional[List[str]]
-) -> Subject:
+def resolve_subject(snapshot: str, base: Optional[str], file_paths: Optional[List[str]]) -> Subject:
     """ADR-057 D2. Never raises; an unusable `--base` is `error="invalid_base"`.
 
     - a snapshot that does not resolve to a commit is `error="invalid_snapshot"`.
@@ -183,6 +200,7 @@ def resolve_subject(
                 merge_base = candidate
         if merge_base is None:
             return Subject(reviewed_sha=reviewed, head_sha=head, error="invalid_base")
+        head = _head_outside_base(head, base)
         return Subject(
             reviewed_sha=reviewed,
             base_sha=merge_base,
