@@ -147,7 +147,7 @@ settings; see the [Railway](../deployment/railway.md) and
 | `LLM_COUNCIL_OFFLINE` | Force offline/static provider (ADR-026) | false |
 | `LLM_COUNCIL_PERFORMANCE_STORE` | Performance index store path | code |
 | `LLM_COUNCIL_PERFORMANCE_TRACKING` | Internal performance index (ADR-026 P3) | true |
-| `LLM_COUNCIL_REASONING_ENABLED` | Reasoning effort levels (ADR-026 P2) | true |
+| `LLM_COUNCIL_REASONING_ENABLED` | Reasoning effort levels (ADR-026 P2). Since #833 this is also the off switch for the effort verify and gate send to first-stage reviewers at the `balanced` and `high` tiers: `false` sends no reasoning setting, and requests are exactly what they were. | true |
 
 ## Compute-optimal (ADR-044)
 
