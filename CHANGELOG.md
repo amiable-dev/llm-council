@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-25
+
+**What verify and gate ask of reviewers changes.** At the `balanced` and `high` tiers, first-stage reviewers are now sent a reasoning effort. Reviews are faster and can be shorter, cheaper and differently worded than under 1.3.x on the same input. To keep the 1.3.x requests, set `LLM_COUNCIL_REASONING_ENABLED=false`.
+
 ### Changed
 - **Verify and gate send a reasoning effort to first-stage reviewers (#833). This changes default behaviour.** At the `balanced` and `high` tiers each first-stage reviewer is now sent the tier's effort (`low` and `medium`, from `model_intelligence.reasoning.effort_by_tier`). Until now no stage sent one, although ADR-026 described it, and every model ran at its provider's default. Measured on review prompts of 27K to 47K characters, `z-ai/glm-5.3` then needed 130 s to over 240 s against the high tier's 90 s limit, and went to 8 to 22 s with `medium`; the balanced seats that answer went from about 30 s to 9 to 27 s with `low`. Reviews may be shorter and cheaper, and findings can differ. **To keep the old requests, set `LLM_COUNCIL_REASONING_ENABLED=false`**: nothing is sent and the request body is byte-identical. `quick`, `reasoning`, peer review, the chairman and the consult path are unchanged. Not fixed by this: `deepseek/deepseek-v4.1-flash-1214` still ran past the balanced limit in every review of a 27K prompt, with or without the setting (#843). Time limits are unchanged.
 
