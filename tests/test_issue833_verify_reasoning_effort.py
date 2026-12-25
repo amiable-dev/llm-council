@@ -36,8 +36,15 @@ def _with(cfg):
 
 
 class TestWhichEffortIsSent:
-    def test_the_real_defaults(self):
-        # No patch: this is what an install with no configuration sends.
+    def test_the_shipped_defaults(self):
+        # A configuration built from nothing: what an install with no file and
+        # no variables sends, whatever file this checkout happens to hold.
+        from llm_council.unified_config import UnifiedConfig
+
+        with _with(UnifiedConfig()):
+            self._shipped()
+
+    def _shipped(self):
         assert stage1_reasoning("balanced")["reasoning_params"].effort == "low"
         assert stage1_reasoning("high")["reasoning_params"].effort == "medium"
 
@@ -78,8 +85,14 @@ class TestTheBalancedLimit:
         assert stage1_limit("quick", 20) == 20
         assert stage1_limit("reasoning", 300) == 300
 
-    def test_a_longer_configured_limit_is_kept(self):
+    def test_a_limit_the_operator_chose_is_kept(self):
         assert stage1_limit("balanced", 120) == 120
+        assert stage1_limit("balanced", 30) == 30
+
+    def test_the_shipped_limit_matches_the_configuration_default(self):
+        from llm_council.unified_config import UnifiedConfig
+
+        assert UnifiedConfig().timeouts.get_timeout("balanced", "per_model") == 45_000
 
     def test_the_timeout_multiplier_scales_it(self):
         with _with(_config(multiplier=0.5)):

@@ -33,6 +33,10 @@ EFFORTS = frozenset({"minimal", "low", "medium", "high", "xhigh"})
 #: verify deadline (180 s) leaves room for 60.
 STAGE1_FLOOR_S: Dict[str, float] = {"balanced": 60.0}
 
+#: The per-model limit each of those tiers ships with. The floor replaces this
+#: value only: a limit an operator chose, shorter or longer, is theirs.
+SHIPPED_PER_MODEL_S: Dict[str, int] = {"balanced": 45}
+
 
 def stage1_reasoning(tier: Optional[str]) -> Dict[str, Any]:
     """Keyword arguments for the stage-1 call: `{"reasoning_params": …}` or `{}`.
@@ -64,8 +68,9 @@ def stage1_reasoning(tier: Optional[str]) -> Dict[str, Any]:
 def stage1_limit(tier: Optional[str], per_model: float) -> float:
     """The per-model limit for stage 1, in seconds.
 
-    The tier's own limit, or the floor for the tier when that is longer. The
-    floor follows `LLM_COUNCIL_TIMEOUT_MULTIPLIER` like every other limit.
+    The floor for the tier when the tier's limit is the one it ships with;
+    otherwise the limit as configured, because an operator who set 30 s meant
+    30 s. Both follow `LLM_COUNCIL_TIMEOUT_MULTIPLIER`.
     Stage 2 keeps the tier's limit, so the chairman's share is not reduced
     by more than the extra stage-1 time (#686).
     """
@@ -76,4 +81,5 @@ def stage1_limit(tier: Optional[str], per_model: float) -> float:
         multiplier = float(get_config().timeouts.multiplier)
     except Exception:
         multiplier = 1.0
-    return max(per_model, floor * multiplier)
+    shipped = int(SHIPPED_PER_MODEL_S[tier or ""] * 1000 * multiplier) // 1000
+    return floor * multiplier if per_model == shipped else per_model

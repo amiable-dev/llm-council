@@ -59,7 +59,8 @@ are dropped at the per-model limit. To send no setting, set
 review and the chairman are not sent one.
 
 A first-stage reviewer gets the tier's per-model limit (45 s balanced, 90 s
-high), except that balanced allows 60 s. `LLM_COUNCIL_TIMEOUT_MULTIPLIER`
+high), except that balanced allows 60 s when its limit is the shipped 45 s. A
+limit you set yourself is used as it is. `LLM_COUNCIL_TIMEOUT_MULTIPLIER`
 scales both.
 
 **Max input** is the size of the whole prompt: the review instructions, any
