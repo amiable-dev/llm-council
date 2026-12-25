@@ -1,5 +1,4 @@
-"""#833: verify's first-stage reviewers are sent their tier's reasoning effort,
-and a balanced reviewer gets 60 s.
+"""#833: verify's first-stage reviewers are sent their tier's reasoning effort.
 
 Measured 2026-12-24 on review prompts of 27K to 47K characters: with no effort
 setting `z-ai/glm-5.3` needed 130 s to over 240 s against the high tier's 90 s,
@@ -15,7 +14,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from llm_council.verification.reviewer_effort import stage1_limit, stage1_reasoning
+from llm_council.verification.reviewer_effort import stage1_reasoning
 
 SRC = pathlib.Path(__file__).parent.parent / "src" / "llm_council"
 
@@ -76,37 +75,6 @@ class TestWhichEffortIsSent:
             assert stage1_reasoning("balanced") == {}
 
 
-class TestTheBalancedLimit:
-    def test_balanced_reviewers_get_sixty_seconds(self):
-        assert stage1_limit("balanced", 45) == 60
-
-    def test_other_tiers_keep_their_limit(self):
-        assert stage1_limit("high", 90) == 90
-        assert stage1_limit("quick", 20) == 20
-        assert stage1_limit("reasoning", 300) == 300
-
-    def test_a_limit_the_operator_chose_is_kept(self):
-        assert stage1_limit("balanced", 120) == 120
-        assert stage1_limit("balanced", 30) == 30
-
-    def test_the_shipped_limit_matches_the_configuration_default(self):
-        from llm_council.unified_config import UnifiedConfig
-
-        assert UnifiedConfig().timeouts.get_timeout("balanced", "per_model") == 45_000
-
-    def test_the_timeout_multiplier_scales_it(self):
-        with _with(_config(multiplier=0.5)):
-            assert stage1_limit("balanced", 22) == 30
-        with _with(_config(multiplier=2.0)):
-            assert stage1_limit("balanced", 90) == 120
-
-    def test_a_broken_configuration_keeps_the_tier_limit(self):
-        with patch(
-            "llm_council.verification.reviewer_effort.get_config", side_effect=RuntimeError("x")
-        ):
-            assert stage1_limit("balanced", 45) == 60
-
-
 class TestTheRequestThatIsPosted:
     """The setting has to reach the wire: an omitted keyword reads as correct
     code (#648)."""
@@ -145,9 +113,9 @@ class TestTheRequestThatIsPosted:
         assert off == plain and "reasoning" not in plain
 
 
-class TestThePipelinePassesBoth:
+class TestThePipelinePassesIt:
     @pytest.mark.asyncio
-    async def test_a_balanced_run_sends_the_effort_and_allows_sixty_seconds(self):
+    async def test_a_balanced_run_sends_the_effort_and_keeps_its_time_limit(self):
         from llm_council.verification.api import VerifyRequest, run_verification
 
         P = "llm_council.verification.pipeline."
@@ -183,9 +151,9 @@ class TestThePipelinePassesBoth:
 
         sent = stage1.call_args.kwargs
         assert sent["reasoning_params"].effort == "low"
-        assert sent["timeout"] == 60
-        # Peer review keeps the tier's own limit, so the chairman is not
-        # squeezed (#686), and is sent no effort.
+        # A longer limit was tried and recovered no reviewer, so it stays 45 s.
+        assert sent["timeout"] == 45
+        # Peer review is sent no effort.
         assert stage2.call_args.kwargs["timeout"] <= 45
         assert "reasoning_params" not in stage2.call_args.kwargs
 

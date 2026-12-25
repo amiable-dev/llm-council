@@ -1,5 +1,4 @@
-"""What verify asks of its first-stage reviewers: a reasoning effort and a
-time limit (#833).
+"""What verify asks of its first-stage reviewers: a reasoning effort (#833).
 
 Measured on review prompts of 27K to 47K characters (2026-12-24): left at
 their provider's default effort, some seats reason for minutes — one wrote
@@ -28,15 +27,6 @@ EFFORT_TIERS = ("balanced", "high")
 #: The effort words the provider accepts.
 EFFORTS = frozenset({"minimal", "low", "medium", "high", "xhigh"})
 
-#: Seconds a first-stage reviewer gets, where the tier's own limit is shorter.
-#: Balanced's 45 s was passed by three of its four seats on a 27K prompt; its
-#: verify deadline (180 s) leaves room for 60.
-STAGE1_FLOOR_S: Dict[str, float] = {"balanced": 60.0}
-
-#: The per-model limit each of those tiers ships with. The floor replaces this
-#: value only: a limit an operator chose, shorter or longer, is theirs.
-SHIPPED_PER_MODEL_S: Dict[str, int] = {"balanced": 45}
-
 
 def stage1_reasoning(tier: Optional[str]) -> Dict[str, Any]:
     """Keyword arguments for the stage-1 call: `{"reasoning_params": …}` or `{}`.
@@ -63,23 +53,3 @@ def stage1_reasoning(tier: Optional[str]) -> Dict[str, Any]:
     # The provider takes an effort or a budget, never both (#833); the budget
     # field is required by the type and is not sent.
     return {"reasoning_params": ReasoningParams(effort=effort, max_tokens=0)}
-
-
-def stage1_limit(tier: Optional[str], per_model: float) -> float:
-    """The per-model limit for stage 1, in seconds.
-
-    The floor for the tier when the tier's limit is the one it ships with;
-    otherwise the limit as configured, because an operator who set 30 s meant
-    30 s. Both follow `LLM_COUNCIL_TIMEOUT_MULTIPLIER`.
-    Stage 2 keeps the tier's limit, so the chairman's share is not reduced
-    by more than the extra stage-1 time (#686).
-    """
-    floor = STAGE1_FLOOR_S.get(tier or "")
-    if floor is None:
-        return per_model
-    try:
-        multiplier = float(get_config().timeouts.multiplier)
-    except Exception:
-        multiplier = 1.0
-    shipped = int(SHIPPED_PER_MODEL_S[tier or ""] * 1000 * multiplier) // 1000
-    return floor * multiplier if per_model == shipped else per_model

@@ -39,7 +39,7 @@ from llm_council.verdict import parse_evidence_dispositions
 
 
 from .escalation import retry_hint
-from .reviewer_effort import stage1_limit, stage1_reasoning
+from .reviewer_effort import stage1_reasoning
 from .reviewer_quorum import count_reviewer_responses, require_reviewers
 from .reviewer_outcomes import (
     failed_models,
@@ -205,7 +205,7 @@ async def _run_verification_pipeline(
     # Issue #545: the slice is taken from (remaining - stage-3 floor).
     remaining = max(deadline_at - time.monotonic(), 1.0)
     stage1_budget = _stage_budget(remaining, 0.50)
-    stage1_per_model = min(stage1_budget, stage1_limit(request.tier, tier_timeout["per_model"]))
+    stage1_per_model = min(stage1_budget, tier_timeout["per_model"])
 
     # Stage 1: Collect individual model responses with tier-appropriate models
     mark_stage("stage1")
