@@ -39,6 +39,7 @@ from llm_council.verdict import parse_evidence_dispositions
 
 
 from .escalation import retry_hint
+from .reviewer_effort import stage1_reasoning
 from .reviewer_quorum import count_reviewer_responses, require_reviewers
 from .reviewer_outcomes import (
     failed_models,
@@ -215,6 +216,8 @@ async def _run_verification_pipeline(
             timeout=stage1_per_model,
             models=tier_contract.allowed_models,
             on_progress=stage1_progress,
+            # #833: the tier's reasoning effort, or nothing when switched off.
+            **stage1_reasoning(request.tier),
         )
     finally:
         partial_state["stage_timings"]["stage1_elapsed_ms"] = int(

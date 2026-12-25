@@ -50,6 +50,14 @@ is about.
 | `high` | ~180s | **360s** | 50K chars | security-critical reviews |
 | `reasoning` | ~600s | **1200s** | 50K chars | complex architectural decisions |
 
+**Reviewer effort and time (#833).** At `balanced` and `high`, each first-stage
+reviewer is sent the tier's reasoning effort: `low` for balanced, `medium` for
+high (`model_intelligence.reasoning.effort_by_tier` in the config file). Left at
+their provider's default, some models reason for minutes on a large review and
+are dropped at the per-model limit. To send no setting, set
+`LLM_COUNCIL_REASONING_ENABLED=false`. `quick` and `reasoning` send none. Peer
+review and the chairman are not sent one.
+
 **Max input** is the size of the whole prompt: the review instructions, any
 evidence, and the files. The files get what is left, about 1,000 characters
 less than the figure in the table when no evidence is passed.
