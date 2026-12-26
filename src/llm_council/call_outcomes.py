@@ -18,6 +18,8 @@ from typing import Any, Dict, Iterator, List, Optional
 
 CANCELLED = "cancelled"
 EMPTY = "empty"
+#: The call returned text that stopped at the output limit (#834).
+TRUNCATED = "truncated"
 
 
 class CallRecorder:
@@ -75,6 +77,15 @@ def begin_call(model: str) -> Optional[Dict[str, Any]]:
     return entry
 
 
+def cut_off_marker(result: Any) -> Dict[str, Any]:
+    """`{"truncated": True}` for an answer that stopped at the output limit, else `{}`.
+
+    Spread into a stage's result so a complete answer keeps the shape it had.
+    """
+    cut = isinstance(result, dict) and result.get("finish_reason") == "length"
+    return {"truncated": True} if cut else {}
+
+
 def end_call(entry: Optional[Dict[str, Any]], result: Any) -> None:
     """Fill in how the call ended. Never raises."""
     if entry is None or not isinstance(result, dict):
@@ -84,6 +95,8 @@ def end_call(entry: Optional[Dict[str, Any]], result: Any) -> None:
     # call keeps its usage. For "who answered" it is not an answer.
     if status == "ok" and not str(result.get("content") or "").strip():
         status = EMPTY
+    elif status == "ok" and cut_off_marker(result):
+        status = TRUNCATED
     entry["status"] = status
     entry["latency_ms"] = result.get("latency_ms")
     # `error_body` is provider-written text that the client keeps out of

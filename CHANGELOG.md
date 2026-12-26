@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **An answer cut off at the output limit is reported (#834).** A successful call's result carries `finish_reason`, and `input_metrics.reviewer_outcomes` has a new outcome, `truncated`, for text that stopped at the limit. A stage's result marks such an answer with `truncated: true`; a complete answer keeps the shape it had.
+
+### Changed
+- **Verify no longer treats a cut-off answer as a whole one (#834).** A first-stage review that stopped at the output limit is not counted in `reviewers_responded`. A chairman whose answer was cut off is treated as a chairman call that failed: `unclear` with `unclear_reason: infra_failure`, where the verdict used to be read from whatever fragment arrived. No output limit is sent yet, so this only affects answers that reach a provider's own limit. The consult path still returns a cut-off synthesis as text, now with the marker.
+
+### Fixed
+- **The transcript keeps the provider's reason for an HTTP 402 (#828).** The reason code sits after the message in the provider's reply, and the 300-character cut removed it. `outcomes[].detail` now starts with `[reason=… limit_source=… retry_after=…]` when the reply has them. They tell a refusal that passes (credit held for calls still running) from one a retry cannot fix (a single request too large for the budget).
+
 ## [1.4.0] - 2026-12-25
 
 **What verify and gate ask of reviewers changes.** At the `balanced` and `high` tiers, first-stage reviewers are now sent a reasoning effort. Reviews are faster and can be shorter, cheaper and differently worded than under 1.3.x on the same input. To keep the 1.3.x requests, set `LLM_COUNCIL_REASONING_ENABLED=false`.

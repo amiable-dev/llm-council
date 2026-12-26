@@ -19,12 +19,23 @@ DETAIL_MAX_CHARS = 300
 
 OK = "ok"
 EMPTY = "empty"
+TRUNCATED = "truncated"
 ERROR = "error"
 CANCELLED = "cancelled"
 NOT_ASKED = "not_asked"
 UNKNOWN = "unknown"
 _CALL_OUTCOMES = frozenset(
-    {OK, EMPTY, "timeout", "rate_limited", "payment_required", "auth_error", ERROR, CANCELLED}
+    {
+        OK,
+        EMPTY,
+        TRUNCATED,
+        "timeout",
+        "rate_limited",
+        "payment_required",
+        "auth_error",
+        ERROR,
+        CANCELLED,
+    }
 )
 
 
@@ -61,11 +72,10 @@ def stage1_outcomes(
     status's own error text (it includes a provider's refusal message).
     """
     statuses = model_statuses if isinstance(model_statuses, dict) else {}
-    recorded = {
-        c.get("model"): c.get("detail")
-        for c in calls or []
-        if isinstance(c, dict) and c.get("stage") == "stage1"
-    }
+    mine = [c for c in calls or [] if isinstance(c, dict) and c.get("stage") == "stage1"]
+    recorded = {c.get("model"): c.get("detail") for c in mine}
+    # The stage's own status does not say an answer was cut off; the recording does.
+    cut = {c.get("model") for c in mine if c.get("status") == TRUNCATED}
     rows = []
     for model in asked or []:
         info = statuses.get(model)
@@ -75,6 +85,8 @@ def stage1_outcomes(
         status = info["status"]
         if status == OK and not str(info.get("response") or "").strip():
             status = EMPTY
+        elif status == OK and model in cut:
+            status = TRUNCATED
         detail = recorded.get(model) or info.get("error")
         rows.append(_from_status(model, status, info.get("latency_ms"), detail))
     return rows

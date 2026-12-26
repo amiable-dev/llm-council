@@ -435,6 +435,7 @@ A tier seats several reviewers, and they do not always all answer. `input_metric
 |---|---|
 | `ok` | The model answered. |
 | `empty` | The call succeeded and returned no text. Not counted in `reviewers_responded`. |
+| `truncated` | The model returned text that stopped at the output limit (`finish_reason: length`). Not counted in `reviewers_responded`. A chairman whose answer is cut off is treated as a failed chairman: the verdict is `unclear` with `unclear_reason: infra_failure`, never read from the fragment. |
 | `timeout` | No answer within the stage's per-model limit. |
 | `rate_limited` | The provider returned HTTP 429. |
 | `payment_required` | The provider returned HTTP 402: the account, or a limit on it, would not cover the call. |

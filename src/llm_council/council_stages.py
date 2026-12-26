@@ -49,6 +49,7 @@ from llm_council.verdict import (
     parse_tie_breaker_verdict,
 )
 
+from llm_council.call_outcomes import cut_off_marker
 from llm_council.council_usage import (
     MODEL_STATUS_ERROR,
     TIMEOUT_PER_MODEL_HARD,
@@ -187,7 +188,13 @@ async def stage1_collect_responses_with_status(
 
         # Only include successful responses in results
         if response.get("status") == STATUS_OK:
-            stage1_results.append({"model": model, "response": (response.get("content") or "")})
+            stage1_results.append(
+                {
+                    "model": model,
+                    "response": (response.get("content") or ""),
+                    **cut_off_marker(response),  # #834
+                }
+            )
             model_statuses[model]["response"] = (response.get("content") or "")
 
             # Aggregate usage
