@@ -43,11 +43,14 @@ class OutputCapConfig(BaseModel):
 
     Tokens per call, reasoning included. Each default is at least twice the
     largest answer measured for that stage on review prompts of 27K to 47K
-    characters (2026-12-26: about 9,900, 12,600 and 4,400).
+    characters (2026-12-26: about 17,700, 12,600 and 4,400).
+    The largest answers come from seats that finish close to the tier's time
+    limit, so a raised `LLM_COUNCIL_TIMEOUT_MULTIPLIER` lets an answer grow
+    past these numbers: raise them with it.
     """
 
     enabled: bool = False
-    stage1: int = Field(default=20000, ge=256)
+    stage1: int = Field(default=36000, ge=256)
     stage2: int = Field(default=26000, ge=256)
     stage3: int = Field(default=12000, ge=256)
     #: The tiers the numbers were measured on. `reasoning` sends no effort and

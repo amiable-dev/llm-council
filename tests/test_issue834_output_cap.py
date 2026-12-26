@@ -6,7 +6,7 @@ reference). A council sends several calls at once with no limit, so each is
 held at the ceiling, and calls are refused for credit that is there. A limit
 lowers the hold. It can also cut an answer short, so it is opt-in and the
 numbers come from measurement (2026-12-26): the largest answers seen were
-about 9,900 tokens in stage 1, 12,600 in stage 2 and 4,400 in stage 3,
+about 17,700 tokens in stage 1, 12,600 in stage 2 and 4,400 in stage 3,
 reasoning included.
 """
 
@@ -40,12 +40,12 @@ class TestTheNumbers:
 
     def test_switched_on_each_stage_has_its_limit(self):
         with _on():
-            assert caps_for("balanced") == {"stage1": 20000, "stage2": 26000, "stage3": 12000}
+            assert caps_for("balanced") == {"stage1": 36000, "stage2": 26000, "stage3": 12000}
             assert caps_for("high") == caps_for("balanced")
 
     def test_every_limit_is_at_least_twice_the_largest_answer_measured(self):
         cap = UnifiedConfig().verification.output_cap
-        assert cap.stage1 >= 2 * 9880 and cap.stage2 >= 2 * 12631 and cap.stage3 >= 2 * 4437
+        assert cap.stage1 >= 2 * 17716 and cap.stage2 >= 2 * 12631 and cap.stage3 >= 2 * 4437
 
     @pytest.mark.parametrize("tier", ["quick", "reasoning", "frontier", "nonsense", None])
     def test_tiers_that_were_not_measured_get_none(self, tier):
@@ -75,7 +75,7 @@ class TestTheScope:
             for stage in ("stage1", "stage2", "stage3", "elsewhere"):
                 mark_stage(stage)
                 seen.append(current_cap())
-        assert seen == [20000, 26000, 12000, None]
+        assert seen == [36000, 26000, 12000, None]
 
     def test_it_ends_with_the_run_even_when_the_run_fails(self):
         with _on(), record_calls():
@@ -157,7 +157,7 @@ class TestTheRequestThatIsPosted:
                 "q", timeout=30.0, models=["openai/gpt-6-luna"]
             )
 
-        assert [b["max_tokens"] for b in await self._bodies(run)] == [20000]
+        assert [b["max_tokens"] for b in await self._bodies(run)] == [36000]
 
     @pytest.mark.asyncio
     async def test_stage_two(self):
@@ -195,6 +195,66 @@ class TestTheRequestThatIsPosted:
 
 
 class TestWhereItIsOpened:
+    @pytest.mark.asyncio
+    async def test_the_verify_entry_point_opens_it_for_the_requests_tier(self):
+        """Through `_recorded_pipeline`, which `run_verification` awaits: no
+        scope is opened by the test."""
+        from llm_council.verification import api
+
+        seen = {}
+
+        async def pipeline(**kwargs):
+            for stage in ("stage1", "stage2", "stage3"):
+                mark_stage(stage)
+                payload = build_openrouter_payload("openai/gpt-6-luna", MESSAGES)
+                seen[stage] = payload.get("max_tokens")
+            return {}
+
+        request = MagicMock(tier="high")
+        with _on(), patch.object(api, "_run_verification_pipeline", pipeline):
+            await api._recorded_pipeline(request=request)
+            assert seen == {"stage1": 36000, "stage2": 26000, "stage3": 12000}
+            seen.clear()
+            request.tier = "reasoning"
+            await api._recorded_pipeline(request=request)
+            assert seen == {"stage1": None, "stage2": None, "stage3": None}
+        assert current_cap() is None
+
+    def test_the_pipeline_marks_each_stage_before_it_runs(self):
+        import ast
+
+        tree = ast.parse((SRC / "verification" / "pipeline.py").read_text())
+        stage_calls = (
+            "stage1_collect_responses_with_status",
+            "stage2_collect_rankings",
+            "stage3_synthesize_final",
+        )
+        order = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                name = getattr(node.func, "id", "")
+                if name == "mark_stage":
+                    order.append((node.lineno, node.args[0].value))
+                elif name in stage_calls:
+                    order.append((node.lineno, name))
+        assert [what for _, what in sorted(order)] == [
+            "stage1",
+            "stage1_collect_responses_with_status",
+            "stage2",
+            "stage2_collect_rankings",
+            "stage3",
+            "stage3_synthesize_final",
+        ]
+
+    def test_the_gateway_layer_is_off_as_shipped_and_shares_the_builder(self):
+        # The stage tests above run the direct client, which is the default.
+        from llm_council import gateway_adapter
+
+        with patch.object(gateway_adapter, "get_config", return_value=UnifiedConfig()):
+            assert gateway_adapter._use_gateway_layer() is False
+        text = (SRC / "gateway" / "openrouter.py").read_text()
+        assert text.count("payload = build_openrouter_payload(") == 2
+
     def test_only_the_verify_run_opens_the_scope(self):
         users = sorted(
             str(p.relative_to(SRC))
