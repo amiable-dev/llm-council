@@ -60,7 +60,7 @@ review and the chairman are not sent one.
 
 **Output limit (#834, off by default).** Set `LLM_COUNCIL_VERIFY_OUTPUT_CAP=true`
 to send an output limit on each call at `balanced` and `high`: 20,000 tokens
-for a first-stage review, 16,000 for a peer review and 12,000 for the chairman,
+for a first-stage review, 26,000 for a peer review and 12,000 for the chairman,
 reasoning included. Each is at least twice the largest answer measured for that
 stage. The reason to want it: the provider holds credit for every call still
 running, sized by the call's output limit, or by a fixed ceiling when none is

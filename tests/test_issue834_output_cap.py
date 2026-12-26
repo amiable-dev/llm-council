@@ -6,7 +6,7 @@ reference). A council sends several calls at once with no limit, so each is
 held at the ceiling, and calls are refused for credit that is there. A limit
 lowers the hold. It can also cut an answer short, so it is opt-in and the
 numbers come from measurement (2026-12-26): the largest answers seen were
-about 9,900 tokens in stage 1, 6,800 in stage 2 and 3,900 in stage 3,
+about 9,900 tokens in stage 1, 12,600 in stage 2 and 4,400 in stage 3,
 reasoning included.
 """
 
@@ -40,12 +40,12 @@ class TestTheNumbers:
 
     def test_switched_on_each_stage_has_its_limit(self):
         with _on():
-            assert caps_for("balanced") == {"stage1": 20000, "stage2": 16000, "stage3": 12000}
+            assert caps_for("balanced") == {"stage1": 20000, "stage2": 26000, "stage3": 12000}
             assert caps_for("high") == caps_for("balanced")
 
     def test_every_limit_is_at_least_twice_the_largest_answer_measured(self):
         cap = UnifiedConfig().verification.output_cap
-        assert cap.stage1 >= 2 * 9880 and cap.stage2 >= 2 * 6792 and cap.stage3 >= 2 * 3864
+        assert cap.stage1 >= 2 * 9880 and cap.stage2 >= 2 * 12631 and cap.stage3 >= 2 * 4437
 
     @pytest.mark.parametrize("tier", ["quick", "reasoning", "frontier", "nonsense", None])
     def test_tiers_that_were_not_measured_get_none(self, tier):
@@ -75,7 +75,7 @@ class TestTheScope:
             for stage in ("stage1", "stage2", "stage3", "elsewhere"):
                 mark_stage(stage)
                 seen.append(current_cap())
-        assert seen == [20000, 16000, 12000, None]
+        assert seen == [20000, 26000, 12000, None]
 
     def test_it_ends_with_the_run_even_when_the_run_fails(self):
         with _on(), record_calls():
@@ -176,7 +176,7 @@ class TestTheRequestThatIsPosted:
             )
 
         bodies = await self._bodies(run)
-        assert bodies and {b["max_tokens"] for b in bodies} == {16000}
+        assert bodies and {b["max_tokens"] for b in bodies} == {26000}
 
     @pytest.mark.asyncio
     async def test_stage_three(self):

@@ -43,12 +43,12 @@ class OutputCapConfig(BaseModel):
 
     Tokens per call, reasoning included. Each default is at least twice the
     largest answer measured for that stage on review prompts of 27K to 47K
-    characters (2026-12-26: about 9,900, 6,800 and 3,900).
+    characters (2026-12-26: about 9,900, 12,600 and 4,400).
     """
 
     enabled: bool = False
     stage1: int = Field(default=20000, ge=256)
-    stage2: int = Field(default=16000, ge=256)
+    stage2: int = Field(default=26000, ge=256)
     stage3: int = Field(default=12000, ge=256)
     #: The tiers the numbers were measured on. `reasoning` sends no effort and
     #: its seats write far more, so it is left out.
