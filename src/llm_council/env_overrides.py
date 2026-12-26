@@ -108,6 +108,8 @@ OVERRIDES: Tuple[Override, ...] = (
     # Model intelligence (ADR-026), scoring and circuit breaker (ADR-030)
     Override("LLM_COUNCIL_MODEL_INTELLIGENCE", (_MI, "enabled"), flag),
     Override("LLM_COUNCIL_REASONING_ENABLED", (_MI, "reasoning", "enabled"), flag),
+    # Verify output limit (#834)
+    Override("LLM_COUNCIL_VERIFY_OUTPUT_CAP", ("verification", "output_cap", "enabled"), flag),
     Override(
         "LLM_COUNCIL_COST_SCALE",
         (_MI, "scoring", "cost_scale"),
