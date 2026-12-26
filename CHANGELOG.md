@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **An answer cut off at the output limit is reported (#834).** A successful call's result carries `finish_reason`, and `input_metrics.reviewer_outcomes` has a new outcome, `truncated`, for text that stopped at the limit. A stage's result marks such an answer with `truncated: true`; a complete answer keeps the shape it had.
+- **An answer cut off at the output limit is reported (#834).** A successful call's result carries `finish_reason`, and `input_metrics.reviewer_outcomes` has a new outcome, `truncated`, for text that stopped at the limit. A stage's result marks such an answer with `truncated: true`; a complete answer keeps the shape it had. The transcript's outcome rows also record each call's `output_tokens` (reasoning included), and a cut-off chairman's fragment is kept there as `cut_off_response`.
 
 ### Changed
 - **Verify no longer treats a cut-off answer as a whole one (#834).** A first-stage review that stopped at the output limit is not counted in `reviewers_responded`. A chairman whose answer was cut off is treated as a chairman call that failed: `unclear` with `unclear_reason: infra_failure`, where the verdict used to be read from whatever fragment arrived. No output limit is sent yet, so this only affects answers that reach a provider's own limit. The consult path still returns a cut-off synthesis as text, now with the marker.

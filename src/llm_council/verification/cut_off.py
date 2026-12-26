@@ -25,6 +25,8 @@ def chairman_cut_off(stage3_result: Any, verdict_result: Any) -> Tuple[Any, Any]
             "response": f"Error: Unable to generate final synthesis ({CUT_OFF_STATUS}: {_DETAIL})",
             "error_status": CUT_OFF_STATUS,
             "error_detail": _DETAIL,
+            # Kept for the local transcript: what arrived before the cut.
+            "cut_off_response": stage3_result.get("response"),
         },
         None,
     )

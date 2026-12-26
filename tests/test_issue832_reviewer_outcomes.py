@@ -96,6 +96,7 @@ class TestTheRecorder:
                 "status": "timeout",
                 "latency_ms": 90000,
                 "detail": "Timeout after 90s",
+                "output_tokens": None,  # #834: nothing came back to count
             }
         ]
 

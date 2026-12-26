@@ -184,6 +184,8 @@ class TestVerifyDoesNotJudgeFromACutOffVerdict:
         assert result["response"].startswith("Error: Unable to generate final synthesis (truncated")
         assert '"verdict": "pass"' not in result["response"]
         assert verdict is None
+        # The fragment is kept for the transcript, apart from the text that is read.
+        assert result["cut_off_response"] == cut["response"]
 
     def test_a_complete_answer_passes_through_untouched(self):
         whole, verdict = {"model": "v/chair", "response": "done"}, object()
@@ -234,3 +236,44 @@ class TestThePaymentRefusalKeepsItsReason:
         assert "in_flight" not in result["error"]
         assert "reason=in_flight_budget_exhausted" in rec.calls[0]["detail"]
         assert "retry_after=3" in rec.calls[0]["detail"]
+
+    def test_the_reason_survives_into_the_transcript_row_for_a_long_model_name(self):
+        from llm_council.verification.reviewer_outcomes import recorded_outcomes
+
+        model = "deepseek/deepseek-v4.1-flash-1214-preview-extended-context"
+        with record_calls() as rec:
+            entry = begin_call(model)
+            end_call(
+                entry,
+                {
+                    "status": "payment_required",
+                    "error": f"Payment required for {model} (HTTP 402): check the account's "
+                    "credit and any key limit",
+                    "error_body": describe(self.BODY, "3"),
+                },
+            )
+        row = recorded_outcomes([model], rec.calls, rec.stage)[0]
+        assert "reason=in_flight_budget_exhausted" in row["detail"]
+        assert "retry_after=3" in row["detail"]
+
+
+class TestOutputSizeIsRecorded:
+    """The numbers an output limit is chosen from. Transcript only."""
+
+    def test_the_recording_keeps_the_output_tokens(self):
+        with record_calls() as rec:
+            end_call(
+                begin_call("v/a"),
+                {"status": "ok", "content": "x", "usage": {"completion_tokens": 4321}},
+            )
+            end_call(begin_call("v/b"), {"status": "ok", "content": "x", "usage": {}})
+            end_call(begin_call("v/c"), {"status": "timeout"})
+        assert [c["output_tokens"] for c in rec.calls] == [4321, None, None]
+
+    def test_the_transcript_row_has_them_and_the_result_does_not(self):
+        from llm_council.verification.reviewer_outcomes import public_outcomes, recorded_outcomes
+
+        calls = [{"stage": "stage2", "model": "v/a", "status": "ok", "output_tokens": 4321}]
+        rows = recorded_outcomes(["v/a"], calls, "stage2")
+        assert rows[0]["output_tokens"] == 4321
+        assert "output_tokens" not in public_outcomes(rows)[0]
