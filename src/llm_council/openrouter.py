@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, List, Dict, Any, Optional, Callable, Awaitable
 
 # ADR-032: Migrated to unified_config
 from llm_council.call_outcomes import begin_call, end_call
+from llm_council.payment_refusal import describe as describe_refusal
 from llm_council.log_safety import safe_log
 from llm_council.unified_config import get_api_key
 
@@ -82,6 +83,11 @@ def _as_mapping(value: Any) -> Dict[str, Any]:
     trade in this file.
     """
     return value if isinstance(value, dict) else {}
+
+
+def _as_text(value: Any) -> Optional[str]:
+    """A provider field that should be a short string, or None."""
+    return value if isinstance(value, str) else None
 
 
 def _as_reported_cost(value: Any) -> Optional[float]:
@@ -403,7 +409,9 @@ async def _query_model_with_status(
                         f"Payment required for {model} (HTTP 402): check the account's "
                         "credit and any key limit"
                     ),
-                    "error_body": response.text[:300],
+                    "error_body": describe_refusal(
+                        response.text, response.headers.get("Retry-After")
+                    ),
                 }
 
             if response.status_code == 400:
@@ -449,6 +457,8 @@ async def _query_model_with_status(
             result: Dict[str, Any] = {
                 "status": STATUS_OK,
                 "content": message.get("content"),
+                # #834: "length" means the answer stopped at the output limit.
+                "finish_reason": _as_text(first.get("finish_reason")),
                 "reasoning_details": message.get("reasoning_details"),
                 "latency_ms": latency_ms,
                 "route": route,

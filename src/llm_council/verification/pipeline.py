@@ -39,6 +39,7 @@ from llm_council.verdict import parse_evidence_dispositions
 
 
 from .escalation import retry_hint
+from .cut_off import chairman_cut_off
 from .reviewer_effort import stage1_reasoning
 from .reviewer_quorum import count_reviewer_responses, require_reviewers
 from .reviewer_outcomes import (
@@ -349,6 +350,8 @@ async def _run_verification_pipeline(
         partial_state["stage_timings"]["stage3_elapsed_ms"] = int(
             (time.monotonic() - stage3_start) * 1000
         )
+    # #834: a verdict cut off at the output limit is a failed chairman.
+    stage3_result, verdict_result = chairman_cut_off(stage3_result, verdict_result)
 
     # ADR-040: Persist stage3 results to partial_state
     partial_state["completed_stages"].append("stage3")

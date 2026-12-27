@@ -22,6 +22,7 @@ from llm_council.gateway_adapter import (
     query_model_stream_with_status,
     query_model_with_status,
 )
+from llm_council.call_outcomes import cut_off_marker
 from llm_council.council_usage import _add_cost_to_usage
 from llm_council.verdict import (
     VerdictResult,
@@ -327,7 +328,11 @@ STAGE 2 - Peer Rankings:
             _record_verdict_parse_error(response, e)
 
     return (
-        {"model": _get_chairman_model(), "response": response_content},
+        {
+            "model": _get_chairman_model(),
+            "response": response_content,
+            **cut_off_marker(status_response),  # #834
+        },
         total_usage,
         verdict_result,
     )

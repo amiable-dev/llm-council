@@ -18,6 +18,8 @@ from typing import Any, Dict, Iterator, List, Optional
 
 CANCELLED = "cancelled"
 EMPTY = "empty"
+#: The call returned text that stopped at the output limit (#834).
+TRUNCATED = "truncated"
 
 
 class CallRecorder:
@@ -70,9 +72,19 @@ def begin_call(model: str) -> Optional[Dict[str, Any]]:
         "status": CANCELLED,
         "latency_ms": None,
         "detail": None,
+        "output_tokens": None,
     }
     recorder.calls.append(entry)
     return entry
+
+
+def cut_off_marker(result: Any) -> Dict[str, Any]:
+    """`{"truncated": True}` for an answer that stopped at the output limit, else `{}`.
+
+    Spread into a stage's result so a complete answer keeps the shape it had.
+    """
+    cut = isinstance(result, dict) and result.get("finish_reason") == "length"
+    return {"truncated": True} if cut else {}
 
 
 def end_call(entry: Optional[Dict[str, Any]], result: Any) -> None:
@@ -84,8 +96,16 @@ def end_call(entry: Optional[Dict[str, Any]], result: Any) -> None:
     # call keeps its usage. For "who answered" it is not an answer.
     if status == "ok" and not str(result.get("content") or "").strip():
         status = EMPTY
+    elif status == "ok" and cut_off_marker(result):
+        status = TRUNCATED
     entry["status"] = status
     entry["latency_ms"] = result.get("latency_ms")
+    # #834: what the answer cost in output, reasoning included. The data an
+    # output limit has to be sized from.
+    usage = result.get("usage")
+    tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
+    counted = isinstance(tokens, int) and not isinstance(tokens, bool) and tokens > 0
+    entry["output_tokens"] = tokens if counted else None
     # `error_body` is provider-written text that the client keeps out of
     # `error` (#828). It belongs here, in what becomes the local transcript.
     parts = [str(p) for p in (result.get("error"), result.get("error_body")) if p]

@@ -24,7 +24,8 @@ def count_reviewer_responses(stage1_results: Optional[Sequence[Any]]) -> int:
         if not isinstance(entry, dict):
             continue
         response = entry.get("response")
-        if isinstance(response, str) and response.strip():
+        # #834: a review that stopped at the output limit is not a whole review.
+        if isinstance(response, str) and response.strip() and entry.get("truncated") is not True:
             count += 1
     return count
 

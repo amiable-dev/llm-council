@@ -19,12 +19,23 @@ DETAIL_MAX_CHARS = 300
 
 OK = "ok"
 EMPTY = "empty"
+TRUNCATED = "truncated"
 ERROR = "error"
 CANCELLED = "cancelled"
 NOT_ASKED = "not_asked"
 UNKNOWN = "unknown"
 _CALL_OUTCOMES = frozenset(
-    {OK, EMPTY, "timeout", "rate_limited", "payment_required", "auth_error", ERROR, CANCELLED}
+    {
+        OK,
+        EMPTY,
+        TRUNCATED,
+        "timeout",
+        "rate_limited",
+        "payment_required",
+        "auth_error",
+        ERROR,
+        CANCELLED,
+    }
 )
 
 
@@ -37,17 +48,28 @@ def _clean(detail: Any) -> str:
     return "".join(ch if ch.isprintable() else " " for ch in str(detail))
 
 
-def _row(model: str, outcome: str, latency_ms: Any = None, detail: Any = None) -> Dict[str, Any]:
+def _row(
+    model: str, outcome: str, latency_ms: Any = None, detail: Any = None, output_tokens: Any = None
+) -> Dict[str, Any]:
     latency = latency_ms if isinstance(latency_ms, (int, float)) and latency_ms > 0 else None
     text = _clean(detail)[:DETAIL_MAX_CHARS] if detail else None
-    return {"model": model, "outcome": outcome, "latency_ms": latency, "detail": text}
+    return {
+        "model": model,
+        "outcome": outcome,
+        "latency_ms": latency,
+        "detail": text,
+        # Transcript only, like `detail`. None when the call was not recorded.
+        "output_tokens": output_tokens if isinstance(output_tokens, int) else None,
+    }
 
 
-def _from_status(model: str, status: Any, latency_ms: Any, detail: Any) -> Dict[str, Any]:
+def _from_status(
+    model: str, status: Any, latency_ms: Any, detail: Any, output_tokens: Any = None
+) -> Dict[str, Any]:
     # A status is provider-shaped data: anything that is not one of the known
     # strings (a list, a dict, a new word) is reported as `error`, not raised.
     outcome = status if isinstance(status, str) and status in _CALL_OUTCOMES else ERROR
-    return _row(model, outcome, latency_ms, None if outcome == OK else detail)
+    return _row(model, outcome, latency_ms, None if outcome == OK else detail, output_tokens)
 
 
 def stage1_outcomes(
@@ -61,11 +83,11 @@ def stage1_outcomes(
     status's own error text (it includes a provider's refusal message).
     """
     statuses = model_statuses if isinstance(model_statuses, dict) else {}
-    recorded = {
-        c.get("model"): c.get("detail")
-        for c in calls or []
-        if isinstance(c, dict) and c.get("stage") == "stage1"
-    }
+    mine = [c for c in calls or [] if isinstance(c, dict) and c.get("stage") == "stage1"]
+    recorded = {c.get("model"): c.get("detail") for c in mine}
+    tokens = {c.get("model"): c.get("output_tokens") for c in mine}
+    # The stage's own status does not say an answer was cut off; the recording does.
+    cut = {c.get("model") for c in mine if c.get("status") == TRUNCATED}
     rows = []
     for model in asked or []:
         info = statuses.get(model)
@@ -75,8 +97,10 @@ def stage1_outcomes(
         status = info["status"]
         if status == OK and not str(info.get("response") or "").strip():
             status = EMPTY
+        elif status == OK and model in cut:
+            status = TRUNCATED
         detail = recorded.get(model) or info.get("error")
-        rows.append(_from_status(model, status, info.get("latency_ms"), detail))
+        rows.append(_from_status(model, status, info.get("latency_ms"), detail, tokens.get(model)))
     return rows
 
 
@@ -102,7 +126,13 @@ def recorded_outcomes(
         call = last.get(model)
         if call is not None:
             rows.append(
-                _from_status(model, call.get("status"), call.get("latency_ms"), call.get("detail"))
+                _from_status(
+                    model,
+                    call.get("status"),
+                    call.get("latency_ms"),
+                    call.get("detail"),
+                    call.get("output_tokens"),
+                )
             )
         elif model in answered:
             rows.append(_row(model, OK))
