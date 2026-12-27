@@ -7,13 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-27
+
+**Verify stops reading a cut-off answer as a whole one, and can limit output.** A reviewer or chairman whose answer stopped at the output limit used to be treated as complete. Such a review no longer counts as a reviewer, and such a chairman gives `unclear` with the new reason `output_truncated`. A chairman verdict that fails to parse is now reported, which can turn a pass into `unclear`. An output limit on verify and gate calls is available and off by default.
+
 ### Added
 - **An answer cut off at the output limit is reported (#834).** A successful call's result carries `finish_reason`, and `input_metrics.reviewer_outcomes` has a new outcome, `truncated`, for text that stopped at the limit. A stage's result marks such an answer with `truncated: true`; a complete answer keeps the shape it had. The transcript's outcome rows also record each call's `output_tokens` (reasoning included), and a cut-off chairman's fragment is kept there as `cut_off_response`.
 
 - **An opt-in output limit on verify and gate calls (#834).** `LLM_COUNCIL_VERIFY_OUTPUT_CAP=true` (or `verification.output_cap.enabled` in the config file) sends `max_tokens` on each call at the `balanced` and `high` tiers: 36,000 for a first-stage review, 26,000 for a peer review, 12,000 for the chairman, reasoning included; each at least twice the largest answer measured for that stage. The provider holds credit for every running call, sized by this limit or by a fixed ceiling when none is sent, so parallel calls can be refused with HTTP 402 on a positive balance; a limit lowers the hold. Off by default: requests are byte-identical until you switch it on. The consult path and the `quick` and `reasoning` tiers send none.
 
 ### Changed
-- **Verify no longer treats a cut-off answer as a whole one (#834).** A first-stage review that stopped at the output limit is not counted in `reviewers_responded`. A chairman whose answer was cut off is treated as a chairman call that failed: `unclear` with the new `unclear_reason: output_truncated`, where the verdict used to be read from whatever fragment arrived. No output limit is sent yet, so this only affects answers that reach a provider's own limit. The consult path still returns a cut-off synthesis as text, now with the marker.
+- **Verify no longer treats a cut-off answer as a whole one (#834).** A first-stage review that stopped at the output limit is not counted in `reviewers_responded`. A chairman whose answer was cut off is treated as a chairman call that failed: `unclear` with the new `unclear_reason: output_truncated`, where the verdict used to be read from whatever fragment arrived. With no output limit switched on, this only affects answers that reach a provider's own limit. The consult path still returns a cut-off synthesis as text, now with the marker.
 
 ### Fixed
 - **A chairman verdict that does not parse is now reported (#849).** Stage 3 recorded the parse error on one dict and returned another, so `diagnostics.verdict_parse` never said `error` and `verdict_parse_error` was never set (#544 shipped the fields; nothing filled them). They are filled now. **A pass can become `unclear` for this reason:** a verdict block that does not parse makes the deliberation invalid, which blocks a mechanical `pass` (#560). In 180 stored chairman answers replayed through the parser, none failed to parse, so the rule is expected to fire rarely.
