@@ -178,7 +178,8 @@ def format_verification_result(result: Dict[str, Any]) -> str:
         hints = {
             "infra_failure": "chairman call errored — check billing/auth, then retry",
             "output_truncated": "the chairman's answer was cut off at the output limit — "
-            "raise verification.output_cap.stage3; a retry at the same limit is cut again",
+            "a retry is cut again; raise verification.output_cap.stage3 if you set one, "
+            "else reduce the scope",
             "low_confidence": "deliberation completed below threshold — accept-and-audit per policy",
             "timeout": "global deadline fired — retry at a HIGHER tier or reduce scope",
             "chairman_disabled": "chairman synthesis was skipped by config — no verdict was computed",

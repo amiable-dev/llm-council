@@ -108,9 +108,11 @@ keeps working, and `unclear_reason` is the routing signal you layer policies
 on top of:
 
 - **`output_truncated`** — the chairman's answer was cut off at the output
-  limit, so no verdict was read from it. Only possible with the output limit
-  switched on. A retry at the same limit is cut off again: raise
-  `verification.output_cap.stage3`. No `retry_hint` is given.
+  limit, so no verdict was read from it. A retry at the same limit is cut off
+  again, so do not retry as you would an `infra_failure`. If you switched the
+  output limit on, raise `verification.output_cap.stage3`. If you did not, the
+  model's own limit was reached: review fewer files, or set a chairman with a
+  larger output limit. No `retry_hint` is given.
 - **`infra_failure`** — the chairman call itself errored (billing, auth,
   rate limit). Check your gateway/billing, then **retry**; never treat it as
   a review outcome. Exception: if `retry_hint` is set, the chairman call
