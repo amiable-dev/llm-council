@@ -157,6 +157,12 @@ def build_openrouter_payload(
         payload["tools"] = []
         payload["tool_choice"] = "none"
 
+    # #834: inside a verify run with the output limit switched on, the stage's
+    # limit applies unless the caller passed one. None anywhere else.
+    if max_tokens is None:
+        from ..output_cap import current_cap
+
+        max_tokens = current_cap()
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
 

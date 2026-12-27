@@ -52,6 +52,12 @@ def current_calls() -> List[Dict[str, Any]]:
     return list(recorder.calls) if recorder is not None else []
 
 
+def current_stage() -> Optional[str]:
+    """The stage the calls being made now belong to; None with no recording."""
+    recorder = _recorder.get()
+    return recorder.stage if recorder is not None else None
+
+
 def mark_stage(stage: str) -> None:
     """Label the calls that follow with `stage`."""
     recorder = _recorder.get()
