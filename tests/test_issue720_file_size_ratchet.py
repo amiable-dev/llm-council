@@ -37,7 +37,7 @@ PREVIOUS_LIMIT = 40_000
 #: licence: the file may shrink, and may not grow past its ceiling.
 CEILINGS = {
     "mcp_server.py": 36_411,
-    "config_models.py": 34_607,
+    "config_models.py": 34_024,
     "bench/harness.py": 30_148,
     "bias_persistence.py": 30_165,
 }
