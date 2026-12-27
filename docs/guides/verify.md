@@ -58,6 +58,20 @@ are dropped at the per-model limit. To send no setting, set
 `LLM_COUNCIL_REASONING_ENABLED=false`. `quick` and `reasoning` send none. Peer
 review and the chairman are not sent one.
 
+**Output limit (#834, off by default).** Set `LLM_COUNCIL_VERIFY_OUTPUT_CAP=true`
+to send an output limit on each call at `balanced` and `high`: 36,000 tokens
+for a first-stage review, 26,000 for a peer review and 12,000 for the chairman,
+reasoning included. Each is at least twice the largest answer measured for that
+stage. The reason to want it: the provider holds credit for every call still
+running, sized by the call's output limit, or by a fixed ceiling when none is
+sent. Several calls at once can then be refused with HTTP 402 although the
+balance is positive. The cost: an answer that reaches the limit is cut off. It
+is reported as `truncated` (see [Reviewer outcomes](#reviewer-outcomes)); a
+cut-off chairman makes the run `unclear`, and a retry at the same limit will be
+cut again, so raise `verification.output_cap.stage3` instead. `quick` and
+`reasoning` send no limit. If you raise `LLM_COUNCIL_TIMEOUT_MULTIPLIER`, raise
+the limits with it: a slow reviewer given more time writes more.
+
 **Max input** is the size of the whole prompt: the review instructions, any
 evidence, and the files. The files get what is left, about 1,000 characters
 less than the figure in the table when no evidence is passed.

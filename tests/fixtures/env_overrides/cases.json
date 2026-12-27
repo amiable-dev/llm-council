@@ -1569,6 +1569,44 @@
       "triage.enabled": true
     }
   },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP=' true'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP=''": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='0'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='1'": {
+    "changes": {
+      "verification.output_cap.enabled": true
+    }
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='TRUE'": {
+    "changes": {
+      "verification.output_cap.enabled": true
+    }
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='false'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='garbage'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='on'": {
+    "changes": {}
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='true'": {
+    "changes": {
+      "verification.output_cap.enabled": true
+    }
+  },
+  "LLM_COUNCIL_VERIFY_OUTPUT_CAP='yes'": {
+    "changes": {
+      "verification.output_cap.enabled": true
+    }
+  },
   "LLM_COUNCIL_WEBHOOKS_ENABLED=' true'": {
     "changes": {}
   },

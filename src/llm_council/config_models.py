@@ -13,6 +13,13 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 import yaml
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
+from .config_verify import (  # noqa: F401  (re-exported)
+    DomainOverridesConfig,
+    OutputCapConfig,
+    ReasoningEffortByTierConfig,
+    ReasoningStageConfig,
+    VerificationConfig,
+)
 
 from .default_pools import TIER_NAMES, default_pool_models, default_pools
 from .tier_contract import TierContract, create_tier_contract
@@ -425,34 +432,6 @@ class FrontierConfig(BaseModel):
         if v not in valid:
             raise ValueError(f"invalid fallback_tier '{v}', must be one of {valid}")
         return v
-
-
-class ReasoningStageConfig(BaseModel):
-    """Configuration for which council stages use reasoning parameters (ADR-026 Phase 2).
-
-    Controls where reasoning effort/budget is applied in the 3-stage council process.
-    """
-
-    stage1: bool = True  # Primary model responses (default ON)
-    stage2: bool = False  # Peer review evaluations (default OFF)
-    stage3: bool = True  # Chairman synthesis (default ON)
-
-
-class ReasoningEffortByTierConfig(BaseModel):
-    """Configuration for reasoning effort levels by tier (ADR-026 Phase 2)."""
-
-    quick: str = "minimal"
-    balanced: str = "low"
-    high: str = "medium"
-    reasoning: str = "high"
-
-
-class DomainOverridesConfig(BaseModel):
-    """Configuration for domain-specific reasoning effort overrides (ADR-026 Phase 2)."""
-
-    math: str = "high"
-    coding: str = "medium"
-    creative: str = "minimal"
 
 
 class ReasoningOptimizationConfig(BaseModel):
@@ -874,6 +853,7 @@ class UnifiedConfig(BaseModel):
     timeouts: TimeoutsConfig = Field(default_factory=TimeoutsConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)
     telemetry: TelemetryConfig = Field(default_factory=TelemetryConfig)
+    verification: VerificationConfig = Field(default_factory=VerificationConfig)  # #834
 
     def get_tier_contract(self, tier: str) -> TierContract:
         """Get TierContract for a specific tier.
