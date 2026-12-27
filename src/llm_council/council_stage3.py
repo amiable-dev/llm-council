@@ -37,7 +37,6 @@ from llm_council.verdict import (
 logger = logging.getLogger("llm_council.council_stages")
 
 
-
 def _record_verdict_parse_error(response: Dict[str, Any], exc: BaseException) -> None:
     """Persist why the chairman's structured verdict failed to parse (#544).
 
@@ -53,6 +52,16 @@ def _record_verdict_parse_error(response: Dict[str, Any], exc: BaseException) ->
         response["verdict_parse_error"] = f"{type(exc).__name__}: {exc}"
     except Exception:  # pragma: no cover - defensive; telemetry never raises
         pass
+
+
+def _parse_error_marker(response: Any) -> Dict[str, Any]:
+    """`{"verdict_parse_error": …}` when one was recorded, else `{}` (#849).
+
+    The parse error is recorded on the provider's response dict; the stage
+    returns a new dict, so without this the diagnostic never left the function.
+    """
+    error = response.get("verdict_parse_error") if isinstance(response, dict) else None
+    return {"verdict_parse_error": error} if error else {}
 
 
 async def stage3_synthesize_final(
@@ -286,7 +295,7 @@ STAGE 2 - Peer Rankings:
     total_usage["total_tokens"] = usage.get("total_tokens", 0)
     _add_cost_to_usage(total_usage, usage, model=_get_chairman_model())
 
-    response_content = (response.get("content") or "")
+    response_content = response.get("content") or ""
 
     # ADR-025b: Parse verdict for BINARY/TIE_BREAKER modes
     verdict_result: Optional[VerdictResult] = None
@@ -332,6 +341,7 @@ STAGE 2 - Peer Rankings:
             "model": _get_chairman_model(),
             "response": response_content,
             **cut_off_marker(status_response),  # #834
+            **_parse_error_marker(response),  # #849
         },
         total_usage,
         verdict_result,

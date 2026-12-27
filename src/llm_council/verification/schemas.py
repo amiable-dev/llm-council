@@ -536,7 +536,9 @@ class VerifyResponse(BaseModel):
         default=None,
         description=(
             "Why the verdict is unclear: infra_failure (chairman call errored"
-            " — retry after checking billing/auth), low_confidence"
+            " — retry after checking billing/auth), output_truncated (the"
+            " chairman's answer was cut off at the output limit — raise the"
+            " limit, a retry is cut again), low_confidence"
             " (deliberation completed below threshold — accept-and-audit per"
             " policy), timeout (global deadline — re-tier or reduce scope)."
             " None for pass/fail."
