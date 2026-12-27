@@ -121,6 +121,12 @@ compatibility contract (ADR-047): existing automation keying on exit codes
 keeps working, and `unclear_reason` is the routing signal you layer policies
 on top of:
 
+- **`output_truncated`** — the chairman's answer was cut off at the output
+  limit, so no verdict was read from it. A retry at the same limit is cut off
+  again, so do not retry as you would an `infra_failure`. If you switched the
+  output limit on, raise `verification.output_cap.stage3`. If you did not, the
+  model's own limit was reached: review fewer files, or set a chairman with a
+  larger output limit. No `retry_hint` is given.
 - **`infra_failure`** — the chairman call itself errored (billing, auth,
   rate limit). Check your gateway/billing, then **retry**; never treat it as
   a review outcome. Exception: if `retry_hint` is set, the chairman call
@@ -350,7 +356,7 @@ that ignore unknown fields keep working.
 | `confidence` | float | Raw council-agreement confidence, 0–1. |
 | `confidence_calibrated` | float? | `confidence` after the fitted monotonic mapping (ADR-047); equals raw until a mapping is fitted. |
 | `retry_hint` | object? | #597: set when the run ran out of time. `{action: escalate_tier\|reduce_scope, suggested_tier, reason: synthesis_starved\|deadline_exhausted, message}`; `None` otherwise. See [retry_hint](#retry_hint-retry-up-never-down-597). |
-| `unclear_reason` | string? | `infra_failure` \| `low_confidence` \| `timeout` \| `chairman_disabled` \| `incomplete_coverage` (#556, see above); `None` for pass/fail. |
+| `unclear_reason` | string? | `infra_failure` \| `output_truncated` (#834) \| `low_confidence` \| `timeout` \| `chairman_disabled` \| `incomplete_coverage` (#556, see above); `None` for pass/fail. |
 | `rationale` | string | Chairman synthesis explanation. |
 | `transcript_location` | string | Path to the full `.council/logs/<id>/` transcript. |
 | `error` | string? | Non-verdict error marker: `input_too_large` (#357) or `no_reviewable_content` (#704, nothing resolved to review); `None` for a real verdict. |
@@ -449,7 +455,7 @@ A tier seats several reviewers, and they do not always all answer. `input_metric
 |---|---|
 | `ok` | The model answered. |
 | `empty` | The call succeeded and returned no text. Not counted in `reviewers_responded`. |
-| `truncated` | The model returned text that stopped at the output limit (`finish_reason: length`). Not counted in `reviewers_responded`. A chairman whose answer is cut off is treated as a failed chairman: the verdict is `unclear` with `unclear_reason: infra_failure`, never read from the fragment. |
+| `truncated` | The model returned text that stopped at the output limit (`finish_reason: length`). Not counted in `reviewers_responded`. A chairman whose answer is cut off is treated as a failed chairman: the verdict is `unclear` with `unclear_reason: output_truncated`, never read from the fragment. |
 | `timeout` | No answer within the stage's per-model limit. |
 | `rate_limited` | The provider returned HTTP 429. |
 | `payment_required` | The provider returned HTTP 402: the account, or a limit on it, would not cover the call. |

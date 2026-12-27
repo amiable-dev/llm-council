@@ -101,7 +101,12 @@ def _format_not_run(result: Dict[str, Any]) -> str:
             "pass/fail/unclear verdict and must not be treated as a passed gate.",
         ),
     )
-    lines = [f"Council Verification Result: {banner} 🚫", "", f"> The council **did not run**: {explanation}", ""]
+    lines = [
+        f"Council Verification Result: {banner} 🚫",
+        "",
+        f"> The council **did not run**: {explanation}",
+        "",
+    ]
     rationale = result.get("rationale")
     if rationale:
         lines.extend([f"**Detail**: {rationale}", ""])
@@ -172,6 +177,9 @@ def format_verification_result(result: Dict[str, Any]) -> str:
     if unclear_reason:
         hints = {
             "infra_failure": "chairman call errored — check billing/auth, then retry",
+            "output_truncated": "the chairman's answer was cut off at the output limit — "
+            "a retry is cut again; raise verification.output_cap.stage3 if you set one, "
+            "else reduce the scope",
             "low_confidence": "deliberation completed below threshold — accept-and-audit per policy",
             "timeout": "global deadline fired — retry at a HIGHER tier or reduce scope",
             "chairman_disabled": "chairman synthesis was skipped by config — no verdict was computed",
@@ -273,7 +281,9 @@ def format_verification_result_compact(result: Dict[str, Any]) -> str:
     # #704: a run the council never made is not a verdict, in one line either.
     error = result.get("error")
     if error:
-        banner = _NOT_RUN_BANNERS.get(error if isinstance(error, str) else "", ("DID NOT RUN", ""))[0]
+        banner = _NOT_RUN_BANNERS.get(error if isinstance(error, str) else "", ("DID NOT RUN", ""))[
+            0
+        ]
         return f"🚫 {banner} (council did not run) [{verification_id}]"
 
     raw_verdict = (result.get("verdict") or "unclear").lower()

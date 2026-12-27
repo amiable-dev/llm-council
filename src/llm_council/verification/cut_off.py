@@ -3,8 +3,9 @@
 The chairman writes its verdict as JSON. Cut at the output limit, the JSON is
 incomplete: the structured parser gives up and the prose fallback reads
 whatever fragment is left. So verify treats a cut-off synthesis as a chairman
-call that failed, which the rest of the pipeline already turns into
-`unclear` / `infra_failure`.
+call that failed: the verdict is `unclear`, with the reason
+`output_truncated` so that a consumer which retries infrastructure failures
+does not retry into the same limit.
 """
 
 from __future__ import annotations

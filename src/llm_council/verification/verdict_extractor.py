@@ -13,6 +13,7 @@ import statistics
 from typing import Any, Dict, List, Optional, Tuple
 
 from llm_council.council_rankings import parsed_ranking_of
+from llm_council.verification.unclear_reason import derive_unclear_reason  # noqa: F401  (re-export)
 
 
 logger = logging.getLogger(__name__)
@@ -435,7 +436,9 @@ def build_verification_result(
         effective = calibrate(confidence) if calibrate is not None else confidence
         if verdict == "pass" and effective < confidence_threshold:
             inner_verdict, inner_confidence, inner_confidence_calibrated = (
-                "pass", confidence, effective,
+                "pass",
+                confidence,
+                effective,
             )
             verdict = "unclear"
     else:
@@ -447,7 +450,9 @@ def build_verification_result(
         effective = calibrate(confidence) if calibrate is not None else confidence
         if verdict == "pass" and effective < confidence_threshold:
             inner_verdict, inner_confidence, inner_confidence_calibrated = (
-                "pass", confidence, effective,
+                "pass",
+                confidence,
+                effective,
             )
             verdict = "unclear"
 
@@ -632,45 +637,3 @@ def build_verification_result(
     result["findings"] = findings_dicts
     result["diagnostics"] = diagnostics
     return result
-
-
-def derive_unclear_reason(
-    verdict: str,
-    stage3_result: Any,
-    timeout_fired: bool = False,
-    diagnostics: Optional[Dict[str, Any]] = None,
-) -> Optional[str]:
-    """ADR-047 P1: machine-readable cause for an UNCLEAR verdict (#413).
-
-    Returns one of {"infra_failure", "low_confidence", "timeout",
-    "chairman_disabled", "incomplete_coverage"} when the verdict is "unclear",
-    else None. (`incomplete_coverage` is set by the #556 coverage clamp in
-    api.py, not derived here.) Lets
-    automation apply distinct policies (retry infra, accept-and-audit low
-    confidence, re-tier timeouts, or skip entirely) instead of treating every
-    exit-code-2 identically.
-
-    - timeout: the ADR-040 global deadline fired (checked first — a starved
-      chairman is a scheduling problem, not an infra one)
-    - chairman_disabled: chairman synthesis was skipped by config (PR #519);
-      no verdict was ever computed, deliberate not incidental
-    - infra_failure: the chairman call itself errored (#403 error_status —
-      billing/auth/rate-limit/transport)
-    - low_confidence: deliberation completed; confidence below threshold
-    """
-    if verdict != "unclear":
-        return None
-    if timeout_fired:
-        return "timeout"
-    if isinstance(stage3_result, dict) and stage3_result.get("chairman_disabled") is True:
-        return "chairman_disabled"
-    if isinstance(stage3_result, dict) and stage3_result.get("error_status"):
-        return "infra_failure"
-    # #560: a mechanical `pass` blocked by the validity precondition or by the
-    # chairman contradicting its own findings is NOT "the artifact is borderline".
-    # Routing it as low_confidence tells automation "accept and audit" (ADR-047 P1)
-    # for a run that should be retried or escalated.
-    blocked = (diagnostics or {}).get("pass_blocked_by")
-    if blocked == "deliberation_invalid":
-        return "infra_failure"
-    return "low_confidence"

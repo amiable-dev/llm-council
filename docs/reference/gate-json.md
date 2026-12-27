@@ -27,7 +27,7 @@ llm-council-action v2 writes documents in this schema too: `not_applicable` (`dr
 5. `verdict` is `unclear` and `unclear_reason` is `low_confidence` or `incomplete_coverage`: `inconclusive`;
 6. anything else: `not_run`.
 
-Rule 6 fails closed. It covers `infra_failure`, `timeout`, `chairman_disabled`, a missing reason, and any value a later release adds.
+Rule 6 fails closed. It covers `infra_failure`, `output_truncated`, `timeout`, `chairman_disabled`, a missing reason, and any value a later release adds.
 
 ## Fields
 
