@@ -148,6 +148,7 @@ settings; see the [Railway](../deployment/railway.md) and
 | `LLM_COUNCIL_PERFORMANCE_STORE` | Performance index store path | code |
 | `LLM_COUNCIL_PERFORMANCE_TRACKING` | Internal performance index (ADR-026 P3) | true |
 | `LLM_COUNCIL_REASONING_ENABLED` | Reasoning effort levels (ADR-026 P2). Since #833 this is also the off switch for the effort verify and gate send to first-stage reviewers at the `balanced` and `high` tiers: `false` sends no reasoning setting, and requests are exactly what they were. | true |
+| `LLM_COUNCIL_VERIFY_OUTPUT_CAP` | #834: send an output limit (`max_tokens`) on verify and gate calls at the `balanced` and `high` tiers: 36,000 tokens for a first-stage review, 26,000 for a peer review, 12,000 for the chairman, reasoning included. It lowers the credit the provider holds for each running call. An answer that reaches the limit is reported as `truncated`. Numbers and tiers: `verification.output_cap` in the config file. | false |
 
 ## Compute-optimal (ADR-044)
 
