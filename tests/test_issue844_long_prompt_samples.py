@@ -42,11 +42,6 @@ NEAR_CAP = 0.8
 #: be a real gap: `test_an_exception_is_still_needed` fails when it is not, so
 #: an entry cannot outlive its reason.
 EXCEPTIONS: Dict[Tuple[str, str], Dict[str, str]] = {
-    ("balanced", "deepseek/deepseek-v4.1-flash-1214"): {
-        "issue": "#843",
-        "date": "2026-12-29",
-        "why": "answered in time in 4 of 7 reviews near the cap at effort `low`",
-    },
     **{
         ("reasoning", model): {
             "issue": "#855",

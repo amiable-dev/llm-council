@@ -143,10 +143,11 @@ OWNER_PROMOTIONS.update(
             "samples_s": [3.7, 2.7, 3.8, 3.0, 3.2, 4.2, 2.8, 3.5, 2.9, 3.6],
             "mean_s": 3.3,
         },
-        # quick then balanced. A dated update, not a new model line.
+        # quick only since 2026-12-29 (#843 took its balanced seat); the five
+        # balanced samples went with the seat. A dated update, not a new line.
         "deepseek/deepseek-v4.1-flash-1214": {
             **_SMOKE_1223,
-            "samples_s": [1.6, 1.4, 1.4, 1.8, 2.4, 1.7, 2.3, 1.8, 1.6, 1.4],
+            "samples_s": [1.6, 1.4, 1.4, 1.8, 2.4],
             "mean_s": 1.7,
         },
         "openai/gpt-6.2-sol-pro": {
@@ -156,6 +157,18 @@ OWNER_PROMOTIONS.update(
         },
     }
 )
+# 2026-12-29 (#843): muse-ember-1.1 took deepseek-v4.1-flash-1214's `balanced`
+# seat by owner decision. Not a successor: a different vendor, chosen because
+# DeepSeek answered a review-sized prompt in time in 3 of 8 gates and Ember in
+# 11 of 11 calls (worst 20 s of 45). Same smoke procedure: five balanced
+# councils, short questions; all five returned a full synthesis and every
+# member answered. Review-sized samples: tests/fixtures/seats/.
+OWNER_PROMOTIONS["meta/muse-ember-1.1"] = {
+    "issue": "#843",
+    "date": "2026-12-29",
+    "samples_s": [8.2, 10.1, 2.0, 2.2, 4.3],
+    "mean_s": 5.4,
+}
 MEASURED_LATENCY_S.update({m: p["mean_s"] for m, p in OWNER_PROMOTIONS.items()})
 
 # Tracked debt, not exemptions: each entry must STILL be a live violation, or

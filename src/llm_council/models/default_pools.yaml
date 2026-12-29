@@ -92,6 +92,21 @@
 # Unchanged because nothing newer exists in the line: claude-haiku-5.5,
 # gpt-6-luna, gemini-3.5-flash-lite, gemini-3.8-flash, deepseek-v4-pro-0813.
 #
+# SEAT CHANGED 2026-12-29 (#843), by owner decision, outside a catalogue
+# check: meta/muse-ember-1.1 replaces deepseek-v4.1-flash-1214 in `balanced`.
+# Not a successor. DeepSeek answered a review-sized first-stage prompt within
+# the tier's 45s limit in 3 of 8 runs of this repository's gate, and in 5 of
+# 10 calls when sent `medium` effort instead of `low`; it writes 7,000 to
+# 19,000 tokens per review, mostly reasoning. Measured on a 30K-character
+# review prompt at effort `low`:
+#   muse-ember-1.1   11 of 11 in time (9-20s), bench 16 of 20, $0.0016 a call
+#   qwen4-35b-a3b    11 of 11 in time (6-38s), bench 17 of 20, $0.0009 a call
+#   hy4.1-flash      0 of 3 (146-173s)
+#   deepseek (seat)  3 of 4 in time (33-63s), bench 19 of 20, $0.0035 a call
+# Ember was chosen over Qwen for its time margin. In live gates all three
+# were ranked second of four by their peers. DeepSeek KEEPS its `quick` seat:
+# that tier caps input at 15K and was not measured.
+#
 # Two kinds of latency figure appear below and they are NOT comparable.
 # "store" figures are means from a real performance store
 # (`~/.llm-council/performance_metrics.jsonl`, snapshot 2026-09-24), verify-
@@ -120,13 +135,13 @@ pools:
 
   # BALANCED: good quality at reasonable latency.
   balanced:
-    # Smoke means: gpt-6-luna 3.3s, sonnet-5.5 4.5s, v4.1-flash 5.1s,
+    # Smoke means: gpt-6-luna 3.3s, sonnet-5.6 2.3s, muse-ember-1.1 5.4s,
     # gemini-3.8-flash 5.8s. Order matters on the fallback path only — the
     # scored path picks on metadata.
     models:
       - openai/gpt-6-luna
       - anthropic/claude-sonnet-5.6
-      - deepseek/deepseek-v4.1-flash-1214
+      - meta/muse-ember-1.1
       - google/gemini-3.8-flash
     timeout_seconds: 90
 

@@ -911,6 +911,17 @@ models:
   # DeepSeek's 2026-12-14 update of V4.1 Flash (#829). Price is the OpenRouter
   # catalogue's headline rate on 2026-12-23, which is the lowest of the 69
   # providers listed for it that day; treat an estimate from it as a floor.
+  # Catalogue 2026-12-29 (#843): $0.07 / $0.35 per M tokens, cache read $0.002.
+  - id: "meta/muse-ember-1.1"
+    context_window: 1048576
+    pricing:
+      prompt: 0.00007
+      completion: 0.00035
+      cache_read: 0.000002
+    supported_parameters: ["temperature", "top_p", "reasoning", "response_format"]
+    modalities: ["text", "vision"]
+    quality_tier: "economy"
+
   - id: "deepseek/deepseek-v4.1-flash-1214"
     context_window: 1048576
     pricing:
