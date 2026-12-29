@@ -333,15 +333,18 @@ off may be the part your change touched: the council reads the start of the
 file, not the changed lines.
 
 **How much was read, in one line.** The text output (the MCP `verify` answer
-and the gate's summary) says it directly under the verdict, before the scores:
+and what `gate` prints) says it directly under the verdict, before the scores:
 
 ```
-**Read by the council**: 1 of 7 files (0 in full, 1 only in part); 6 did not fit the input limit and were not read.
+**Read by the council**: 1 of 7 files (0 in full, 1 only in part); not read: 6 did not fit the input limit.
 ```
 
 Files that "did not fit" were selected for review and had no room
-(`too_large`). "Skipped" files were left out on purpose (binary, ignored,
-generated and so on). The line reports; it does not change the verdict. A
+(`too_large`). Files "left out for another reason" are every other omission,
+expected ones (binary, ignored, generated) and surprising ones (`not_found`,
+`denied_secret`) alike; the list below the scores gives each reason. A run
+that read everything says `all N files`, and one with nothing to read says
+`no files`. The line reports; it does not change the verdict. A
 `pass` on a run like the one above says only that nothing was found in what was
 read. To have more read: use a higher tier (a larger input), name fewer files
 with `--file-paths`, or split the change.

@@ -85,8 +85,9 @@
             "reviewed",
             "reviewed_in_full",
             "reviewed_in_part",
+            "omitted",
             "did_not_fit",
-            "skipped"
+            "list_capped"
           ],
           "properties": {
             "total": {
@@ -105,13 +106,16 @@
               "type": "integer",
               "minimum": 0
             },
+            "omitted": {
+              "type": "integer",
+              "minimum": 0
+            },
             "did_not_fit": {
               "type": "integer",
               "minimum": 0
             },
-            "skipped": {
-              "type": "integer",
-              "minimum": 0
+            "list_capped": {
+              "type": "boolean"
             }
           }
         }

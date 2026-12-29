@@ -11,7 +11,9 @@ are untouched. Pure, and safe on a malformed receipt.
 from typing import Any, Dict, List, Optional
 
 #: The one omission reason that means "selected for review, but the input had
-#: no room". Every other reason is a file left out on purpose.
+#: no room". The other reasons are a mixed set: some deliberate (binary,
+#: ignored), some not (not_found, denied_secret), so they are counted together
+#: as "left out for another reason" and never described as deliberate.
 DID_NOT_FIT = "too_large"
 
 
@@ -19,32 +21,36 @@ def _strings(value: Any) -> List[str]:
     return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
 
 
-def counts(coverage: Any) -> Optional[Dict[str, int]]:
+def counts(coverage: Any) -> Optional[Dict[str, Any]]:
     """Counts from a coverage receipt; None when there is no receipt.
 
     None, never zeros: "nothing was counted" is not "zero files".
-    `reviewed_in_part` counts files cut to fit the input, which the receipt
-    lists under `reviewed` because some of each was read.
+
+    - `reviewed_in_part`: files cut to fit the input. The receipt lists them
+      under `reviewed`, because some of each was read.
+    - `did_not_fit` is part of `omitted`, not beside it.
+    - `list_capped`: directory expansion stopped at its file limit. The files
+      past the limit are in NEITHER list, so `total` is a lower bound.
     """
     if not isinstance(coverage, dict) or not coverage:
         return None
     reviewed = _strings(coverage.get("reviewed"))
     partial = set(_strings(coverage.get("partially_reviewed"))) & set(reviewed)
-    omitted = coverage.get("omitted")
-    reasons = (
-        [o.get("reason") for o in omitted if isinstance(o, dict)]
-        if isinstance(omitted, list)
-        else []
-    )
-    did_not_fit = sum(1 for r in reasons if r == DID_NOT_FIT)
+    raw = coverage.get("omitted")
+    reasons = [o.get("reason") for o in raw if isinstance(o, dict)] if isinstance(raw, list) else []
     return {
         "total": len(reviewed) + len(reasons),
         "reviewed": len(reviewed),
         "reviewed_in_full": len(reviewed) - len(partial),
         "reviewed_in_part": len(partial),
-        "did_not_fit": did_not_fit,
-        "skipped": len(reasons) - did_not_fit,
+        "omitted": len(reasons),
+        "did_not_fit": sum(1 for r in reasons if r == DID_NOT_FIT),
+        "list_capped": coverage.get("truncated") is True,
     }
+
+
+def _files(n: int) -> str:
+    return f"{n} file" if n == 1 else f"{n} files"
 
 
 def summary_line(coverage: Any) -> Optional[str]:
@@ -52,14 +58,21 @@ def summary_line(coverage: Any) -> Optional[str]:
     c = counts(coverage)
     if c is None:
         return None
-    if c["total"] == c["reviewed_in_full"]:
-        return f"**Read by the council**: all {c['total']} files."
-    parts = [f"**Read by the council**: {c['reviewed']} of {c['total']} files"]
+    label = "**Read by the council**: "
+    capped = " The file list was cut at its limit, so more files than these were not read."
+    if c["total"] == 0:
+        return label + "no files." + (capped if c["list_capped"] else "")
+    if c["total"] == c["reviewed_in_full"] and not c["list_capped"]:
+        return label + ("the 1 file." if c["total"] == 1 else f"all {c['total']} files.")
+    text = f"{c['reviewed']} of {_files(c['total'])}"
     if c["reviewed_in_part"]:
-        parts.append(f" ({c['reviewed_in_full']} in full, {c['reviewed_in_part']} only in part)")
+        text += f" ({c['reviewed_in_full']} in full, {c['reviewed_in_part']} only in part)"
     tail = []
     if c["did_not_fit"]:
-        tail.append(f"{c['did_not_fit']} did not fit the input limit and were not read")
-    if c["skipped"]:
-        tail.append(f"{c['skipped']} skipped (binary, ignored or similar)")
-    return "".join(parts) + ("; " + "; ".join(tail) if tail else "") + "."
+        tail.append(f"{c['did_not_fit']} did not fit the input limit")
+    other = c["omitted"] - c["did_not_fit"]
+    if other:
+        tail.append(f"{other} left out for another reason (listed below)")
+    if tail:
+        text += "; not read: " + ", ".join(tail)
+    return label + text + "." + (capped if c["list_capped"] else "")

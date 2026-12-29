@@ -110,8 +110,9 @@ class TestCounts:
             "reviewed": 1,
             "reviewed_in_full": 0,
             "reviewed_in_part": 1,
+            "omitted": 6,
             "did_not_fit": 6,
-            "skipped": 0,
+            "list_capped": False,
         }
 
     async def test_pr_826(self):
@@ -120,11 +121,12 @@ class TestCounts:
             "reviewed": 1,
             "reviewed_in_full": 1,
             "reviewed_in_part": 0,
+            "omitted": 10,
             "did_not_fit": 10,
-            "skipped": 0,
+            "list_capped": False,
         }
 
-    async def test_skipped_is_everything_omitted_for_another_reason(self):
+    async def test_did_not_fit_is_part_of_omitted(self):
         cov = {
             "reviewed": ["a.py"],
             "omitted": [
@@ -134,7 +136,19 @@ class TestCounts:
             ],
         }
         c = counts(cov)
-        assert (c["total"], c["did_not_fit"], c["skipped"]) == (4, 1, 2)
+        assert (c["total"], c["omitted"], c["did_not_fit"]) == (4, 3, 1)
+
+    async def test_a_capped_file_list_is_flagged(self):
+        """Files past the expansion limit are in neither list: total is a floor."""
+        c = counts({"reviewed": ["a.py"], "omitted": [], "truncated": True})
+        assert c["list_capped"] is True
+        line = summary_line({"reviewed": ["a.py"], "omitted": [], "truncated": True})
+        assert "all" not in line and "more files than these were not read" in line
+
+    async def test_nothing_selected_counts_zero(self):
+        receipt = await _receipt({})
+        assert counts(receipt)["total"] == 0
+        assert summary_line(receipt) == "**Read by the council**: no files."
 
     @pytest.mark.parametrize("coverage", [None, {}, "x", []])
     async def test_no_receipt_is_none_never_zeros(self, coverage):
@@ -152,8 +166,9 @@ class TestCounts:
             "reviewed": 0,
             "reviewed_in_full": 0,
             "reviewed_in_part": 0,
+            "omitted": 0,
             "did_not_fit": 0,
-            "skipped": 0,
+            "list_capped": False,
         }
 
 
@@ -162,7 +177,7 @@ class TestTheLine:
         line = summary_line(await _receipt(PR_863))
         assert "1 of 7 files" in line
         assert "0 in full" in line and "1 only in part" in line
-        assert "6 did not fit" in line
+        assert "not read: 6 did not fit the input limit" in line
 
     async def test_pr_826(self):
         line = summary_line(await _receipt(PR_826))
@@ -171,16 +186,27 @@ class TestTheLine:
 
     async def test_everything_read_is_said_briefly(self):
         line = summary_line({"reviewed": ["a.py", "b.py"], "omitted": []})
-        assert "all 2 files" in line
-        assert "did not fit" not in line and "skipped" not in line
+        assert line == "**Read by the council**: all 2 files."
 
-    async def test_skipped_files_are_named_apart_from_files_that_did_not_fit(self):
+    async def test_one_file_reads_as_english(self):
+        assert summary_line({"reviewed": ["a.py"], "omitted": []}).endswith("the 1 file.")
         cov = {
             "reviewed": ["a.py"],
-            "omitted": [{"path": "x.png", "reason": "binary", "origin": "discovered"}],
+            "omitted": [{"path": "b.py", "reason": "too_large", "origin": "discovered"}],
+        }
+        assert "1 of 2 files; not read: 1 did not fit the input limit." in summary_line(cov)
+
+    @pytest.mark.parametrize("reason", ["binary", "ignored", "not_found", "denied_secret"])
+    async def test_other_reasons_are_not_called_deliberate(self, reason):
+        """The set mixes expected omissions with surprising ones."""
+        cov = {
+            "reviewed": ["a.py"],
+            "omitted": [{"path": "x", "reason": reason, "origin": "discovered"}],
         }
         line = summary_line(cov)
-        assert "1 skipped" in line and "did not fit" not in line
+        assert "1 left out for another reason (listed below)" in line
+        assert "did not fit" not in line
+        assert "skipped" not in line and "on purpose" not in line
 
 
 def _result(**over):
@@ -218,6 +244,11 @@ class TestTheTextOutput:
         result = _result(error="input_too_large", coverage=await _receipt(PR_826))
         assert "1 of 11 files" in format_verification_result(result)
 
+    async def test_nothing_reviewed_does_not_say_all(self):
+        result = _result(error="no_reviewable_content", coverage=await _receipt({}))
+        text = format_verification_result(result)
+        assert "**Read by the council**: no files." in text and "all 0" not in text
+
     async def test_no_receipt_no_line(self):
         assert "Read by the council" not in format_verification_result(_result())
 
@@ -247,6 +278,19 @@ class TestTheGateDocument:
         # Beside the status, not in place of it (the paths here were named by
         # the caller, so the status is the clamp's own answer for that).
         assert doc["gate"]["coverage_status"] == "incomplete"
+
+    def test_discovered_files_that_did_not_fit_are_acknowledged_and_counted(self, capsys):
+        """The ticket's case: the status says acknowledged, the counts say 1 of 11."""
+        import asyncio
+
+        receipt = asyncio.run(_receipt(PR_826))
+        for o in receipt["omitted"]:
+            o["origin"] = "discovered"
+        receipt["explicit_omitted"] = False
+        gate = _gate_json(capsys, _result(coverage=receipt))["gate"]
+        assert gate["coverage_status"] == "acknowledged"
+        assert (gate["files"]["reviewed"], gate["files"]["total"]) == (1, 11)
+        assert gate["outcome"] == "pass"
 
     def test_no_receipt_is_null(self, capsys):
         assert _gate_json(capsys, _result())["gate"]["files"] is None
