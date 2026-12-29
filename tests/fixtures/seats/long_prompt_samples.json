@@ -103,6 +103,46 @@
   },
   {
    "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 38.1,
+   "source": "local `llm-council gate` on master with the seat set through LLM_COUNCIL_MODELS_BALANCED (#843 candidate check)"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 25.7,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 24.1,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 28.3,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
    "model": "deepseek/deepseek-v4.1-flash-1214",
    "date": "2026-12-26",
    "prompt_chars": 29814,
@@ -303,6 +343,86 @@
   },
   {
    "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.2,
+   "source": "local `llm-council gate` on master with the seat set through LLM_COUNCIL_MODELS_BALANCED (#843 candidate check)"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.4,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 7.0,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 8.2,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "meta/muse-ember-1.1",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 17.5,
+   "source": "local `llm-council gate` on master with the seat set through LLM_COUNCIL_MODELS_BALANCED (#843 candidate check)"
+  },
+  {
+   "tier": "balanced",
+   "model": "meta/muse-ember-1.1",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 14.1,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "meta/muse-ember-1.1",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 16.2,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "meta/muse-ember-1.1",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 12.3,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
    "model": "openai/gpt-6-luna",
    "date": "2026-12-26",
    "prompt_chars": 29814,
@@ -400,6 +520,46 @@
    "outcome": "ok",
    "seconds": 9.0,
    "source": "this repository's gate, Actions run 52103254425"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 13.1,
+   "source": "local `llm-council gate` on master with the seat set through LLM_COUNCIL_MODELS_BALANCED (#843 candidate check)"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 12.3,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 12.0,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-29",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 10.0,
+   "source": "local `llm-council gate` on the #843 branch, shipped line-up"
   },
   {
    "tier": "high",
