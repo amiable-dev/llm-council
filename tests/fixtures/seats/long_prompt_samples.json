@@ -1,0 +1,525 @@
+{
+ "_about": "Stage-1 call results on review prompts near each tier's input cap, at the effort the tier sends (#844). One row per call, copied from gate results: `input_metrics.reviewer_outcomes.stage1` and `input_metrics.content_chars`. A timeout or an empty answer is a sample. Add rows; do not delete a bad one.",
+ "samples": [
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 26.7,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 30.4,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 28169,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 27.9,
+   "source": "this repository's gate, Actions run 51981403664"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 29227,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 24.0,
+   "source": "this repository's gate, Actions run 51988605170"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 21813,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 22.2,
+   "source": "this repository's gate, Actions run 51991556347"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 25.1,
+   "source": "this repository's gate, Actions run 51992248761"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-27",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 22.6,
+   "source": "this repository's gate, Actions run 52100159621"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-27",
+   "prompt_chars": 28740,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 21.6,
+   "source": "this repository's gate, Actions run 52101002067"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 25.8,
+   "source": "this repository's gate, Actions run 52101535196"
+  },
+  {
+   "tier": "balanced",
+   "model": "anthropic/claude-sonnet-5.6",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 23.1,
+   "source": "this repository's gate, Actions run 52103254425"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 33.9,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 11.4,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-26",
+   "prompt_chars": 28169,
+   "effort": "low",
+   "outcome": "timeout",
+   "seconds": 45.0,
+   "source": "this repository's gate, Actions run 51981403664"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-26",
+   "prompt_chars": 29227,
+   "effort": "low",
+   "outcome": "timeout",
+   "seconds": 45.0,
+   "source": "this repository's gate, Actions run 51988605170"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-26",
+   "prompt_chars": 21813,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 23.1,
+   "source": "this repository's gate, Actions run 51991556347"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-26",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "timeout",
+   "seconds": 45.0,
+   "source": "this repository's gate, Actions run 51992248761"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-27",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "empty",
+   "seconds": 26.2,
+   "source": "this repository's gate, Actions run 52100159621"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-27",
+   "prompt_chars": 28740,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 41.5,
+   "source": "this repository's gate, Actions run 52101002067"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "timeout",
+   "seconds": 45.0,
+   "source": "this repository's gate, Actions run 52101535196"
+  },
+  {
+   "tier": "balanced",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 39.9,
+   "source": "this repository's gate, Actions run 52103254425"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.9,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 10.0,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-26",
+   "prompt_chars": 28169,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 7.9,
+   "source": "this repository's gate, Actions run 51981403664"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-26",
+   "prompt_chars": 29227,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 11.7,
+   "source": "this repository's gate, Actions run 51988605170"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-26",
+   "prompt_chars": 21813,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 6.0,
+   "source": "this repository's gate, Actions run 51991556347"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-26",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.2,
+   "source": "this repository's gate, Actions run 51992248761"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-27",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 10.7,
+   "source": "this repository's gate, Actions run 52100159621"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-27",
+   "prompt_chars": 28740,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 13.0,
+   "source": "this repository's gate, Actions run 52101002067"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 16.3,
+   "source": "this repository's gate, Actions run 52101535196"
+  },
+  {
+   "tier": "balanced",
+   "model": "google/gemini-3.8-flash",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 12.4,
+   "source": "this repository's gate, Actions run 52103254425"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 10.0,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-26",
+   "prompt_chars": 29814,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 8.9,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-26",
+   "prompt_chars": 28169,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.7,
+   "source": "this repository's gate, Actions run 51981403664"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-26",
+   "prompt_chars": 29227,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 8.3,
+   "source": "this repository's gate, Actions run 51988605170"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-26",
+   "prompt_chars": 21813,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 7.1,
+   "source": "this repository's gate, Actions run 51991556347"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-26",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.7,
+   "source": "this repository's gate, Actions run 51992248761"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-27",
+   "prompt_chars": 22011,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 10.6,
+   "source": "this repository's gate, Actions run 52100159621"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-27",
+   "prompt_chars": 28740,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.7,
+   "source": "this repository's gate, Actions run 52101002067"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 8.5,
+   "source": "this repository's gate, Actions run 52101535196"
+  },
+  {
+   "tier": "balanced",
+   "model": "openai/gpt-6-luna",
+   "date": "2026-12-27",
+   "prompt_chars": 28775,
+   "effort": "low",
+   "outcome": "ok",
+   "seconds": 9.0,
+   "source": "this repository's gate, Actions run 52103254425"
+  },
+  {
+   "tier": "high",
+   "model": "anthropic/claude-opus-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 34.7,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "anthropic/claude-opus-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 39.1,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "anthropic/claude-opus-5.6",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 32.6,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "high",
+   "model": "google/gemini-4-argon",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 20.8,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "google/gemini-4-argon",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 25.2,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "google/gemini-4-argon",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 27.1,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "high",
+   "model": "openai/gpt-6.2-sol",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 44.3,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "openai/gpt-6.2-sol",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 47.4,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "openai/gpt-6.2-sol",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 42.1,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  },
+  {
+   "tier": "high",
+   "model": "z-ai/glm-5.3",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 11.8,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "z-ai/glm-5.3",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 14.8,
+   "source": "local `llm-council gate` on the #834 branch"
+  },
+  {
+   "tier": "high",
+   "model": "z-ai/glm-5.3",
+   "date": "2026-12-26",
+   "prompt_chars": 43649,
+   "effort": "medium",
+   "outcome": "ok",
+   "seconds": 14.1,
+   "source": "local `llm-council gate` on the #834 branch (output limit on)"
+  }
+ ]
+}
