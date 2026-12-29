@@ -36,7 +36,7 @@ CEILINGS = {
     "council_rankings.py::parse_ranking_from_text": 23,
     "council_rankings.py::calculate_aggregate_rankings": 22,
     "webhooks/_council_runner.py::_run_council_events": 22,
-    "council_stage3.py::stage3_synthesize_final": 21,
+    "council_stage3.py::stage3_synthesize_final": 19,
     "verification/verdict_extractor.py::build_verification_result": 21,
     "cli.py::install_skills": 17,
     "verification/formatting.py::format_verification_result": 17,

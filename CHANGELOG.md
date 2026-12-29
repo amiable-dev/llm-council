@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Verify no longer crashes when only one peer reviewer answers (#858).** A reviewer's vote for its own response is excluded, so with a single peer review that response has no votes and no Borda score. Stage 3 compared the missing score with a number and raised `'>' not supported between instances of 'NoneType' and 'float'` after both earlier stages had run and been billed; the MCP tool returned that text as an unexpected error with no verdict. A response with no votes is now left out of the spread and of the consult path's deadlock check, which had the same fault. Likely to be hit when provider credit runs short and most calls are refused.
+- **A chairman verdict with `"confidence": null` is a parse error, not a crash (#858).** Any confidence that is not a number is now reported through `diagnostics.verdict_parse_error`.
+- **The consult answer prints `N/A` for a response with no votes**, where "Council Rankings" printed `None`.
+
 ## [1.5.0] - 2026-12-27
 
 **Verify stops reading a cut-off answer as a whole one, and can limit output.** A reviewer or chairman whose answer stopped at the output limit used to be treated as complete. Such a review no longer counts as a reviewer, and such a chairman gives `unclear` with the new reason `output_truncated`. A chairman verdict that fails to parse is now reported, which can turn a pass into `unclear`. An output limit on verify and gate calls is available and off by default.
