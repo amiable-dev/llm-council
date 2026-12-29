@@ -24,6 +24,7 @@ from llm_council.council_config import (
     _get_synthesis_mode,
 )
 from llm_council.council_rankings import (
+    borda_scores_of,
     calculate_aggregate_rankings,
     emit_shadow_vote_events,
     should_track_shadow_votes,
@@ -175,7 +176,7 @@ def _escalate_on_deadlock(
     TIE_BREAKER. Returns the verdict type to synthesise with, and whether it was
     escalated."""
     if verdict_type == VerdictType.BINARY and aggregate_rankings:
-        borda_scores = [r.get("borda_score", 0.0) for r in aggregate_rankings if "borda_score" in r]
+        borda_scores = list(borda_scores_of(aggregate_rankings).values())  # #858
         if detect_deadlock(borda_scores, threshold=0.1):
             logger.info("Deadlock detected. Escalating from BINARY to TIE_BREAKER.")
             return VerdictType.TIE_BREAKER, True

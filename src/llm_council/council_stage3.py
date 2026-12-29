@@ -23,6 +23,7 @@ from llm_council.gateway_adapter import (
     query_model_with_status,
 )
 from llm_council.call_outcomes import cut_off_marker
+from llm_council.council_rankings import borda_score_text, borda_scores_of
 from llm_council.council_usage import _add_cost_to_usage
 from llm_council.verdict import (
     VerdictResult,
@@ -150,7 +151,7 @@ async def stage3_synthesize_final(
         if verdict_type == VerdictType.TIE_BREAKER and aggregate_rankings:
             top_candidates = "\n".join(
                 [
-                    f"  - {r['model']}: Borda score {r.get('borda_score', 'N/A')}"
+                    f"  - {r['model']}: Borda score {borda_score_text(r)}"
                     for r in aggregate_rankings[:3]  # Top 3 for context
                 ]
             )
@@ -302,14 +303,10 @@ STAGE 2 - Peer Rankings:
     if verdict_type == VerdictType.BINARY:
         try:
             verdict_result = parse_binary_verdict(response_content)
-            # Calculate Borda spread if we have aggregate rankings
-            if aggregate_rankings:
-                borda_scores = {
-                    r["model"]: r.get("borda_score", 0.0)
-                    for r in aggregate_rankings
-                    if "borda_score" in r
-                }
-                verdict_result.borda_spread = calculate_borda_spread(borda_scores)
+            # #858: a response with no votes has no score; it is left out.
+            verdict_result.borda_spread = calculate_borda_spread(
+                borda_scores_of(aggregate_rankings)
+            )
         except ValueError as e:
             # Log parsing error but don't fail - return raw response
             import logging
@@ -323,13 +320,10 @@ STAGE 2 - Peer Rankings:
     elif verdict_type == VerdictType.TIE_BREAKER:
         try:
             verdict_result = parse_tie_breaker_verdict(response_content)
-            if aggregate_rankings:
-                borda_scores = {
-                    r["model"]: r.get("borda_score", 0.0)
-                    for r in aggregate_rankings
-                    if "borda_score" in r
-                }
-                verdict_result.borda_spread = calculate_borda_spread(borda_scores)
+            # #858: a response with no votes has no score; it is left out.
+            verdict_result.borda_spread = calculate_borda_spread(
+                borda_scores_of(aggregate_rankings)
+            )
         except ValueError as e:
             import logging
 

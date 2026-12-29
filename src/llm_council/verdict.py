@@ -195,6 +195,20 @@ def _extract_json_from_text(text: str) -> str:
     return text
 
 
+def _confidence(value: Any) -> float:
+    """The chairman's confidence as a number, or `ValueError` (#858).
+
+    `float(None)` raises `TypeError`, which the callers do not catch: a verdict
+    with `"confidence": null` crashed the run instead of being a parse error.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError(f"confidence must be a number, got {type(value).__name__}")
+    try:
+        return float(value)
+    except ValueError:
+        raise ValueError("confidence must be a number, got a string that is not one") from None
+
+
 def parse_binary_verdict(chairman_response: str) -> VerdictResult:
     """Parse chairman response into binary verdict.
 
@@ -232,7 +246,7 @@ def parse_binary_verdict(chairman_response: str) -> VerdictResult:
     return VerdictResult(
         verdict_type=VerdictType.BINARY,
         verdict=verdict,
-        confidence=float(data["confidence"]),
+        confidence=_confidence(data["confidence"]),
         rationale=data["rationale"],
     )
 
@@ -263,7 +277,7 @@ def parse_tie_breaker_verdict(chairman_response: str) -> VerdictResult:
     result = VerdictResult(
         verdict_type=VerdictType.TIE_BREAKER,
         verdict=verdict,
-        confidence=float(data.get("confidence", 0.5)),
+        confidence=_confidence(data.get("confidence", 0.5)),
         rationale=data.get("rationale", ""),
         deadlocked=True,
     )

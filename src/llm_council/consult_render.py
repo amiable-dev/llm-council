@@ -27,6 +27,8 @@ so. Consumed by ``mcp_server.consult_council``.
 import json
 from typing import Any, Dict, List, Optional
 
+from llm_council.council_rankings import borda_score_text
+
 __all__ = [
     "responded_models",
     "failed_models",
@@ -327,8 +329,7 @@ def rankings_section(metadata: Dict[str, Any]) -> str:
         return ""
     text = "\n### Council Rankings\n"
     for entry in aggregate[:5]:
-        score = entry.get("borda_score", "N/A")
-        text += f"- {entry['model']}: {score}\n"
+        text += f"- {entry['model']}: {borda_score_text(entry)}\n"
     return text
 
 

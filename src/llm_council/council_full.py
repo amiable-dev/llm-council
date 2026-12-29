@@ -35,6 +35,7 @@ from llm_council.council_config import (
     _get_synthesis_mode,
 )
 from llm_council.council_rankings import (
+    borda_scores_of,
     calculate_aggregate_rankings,
     parsed_ranking_of,
     rankings_to_position_tuples,
@@ -243,7 +244,7 @@ async def run_full_council(
     deadlock_detected = False
     if verdict_type == VerdictType.BINARY and aggregate_rankings:
         # Extract Borda scores for deadlock detection
-        borda_scores = [r.get("borda_score", 0.0) for r in aggregate_rankings if "borda_score" in r]
+        borda_scores = list(borda_scores_of(aggregate_rankings).values())  # #858
         if detect_deadlock(borda_scores, threshold=0.1):
             deadlock_detected = True
             effective_verdict_type = VerdictType.TIE_BREAKER
@@ -408,9 +409,7 @@ async def run_full_council(
     if should_include_quality_metrics() and len(stage1_results) > 0:
         try:
             # Convert stage1_results list to dict format expected by quality metrics
-            stage1_dict = {
-                r["model"]: {"content": r.get("response", "")} for r in stage1_results
-            }
+            stage1_dict = {r["model"]: {"content": r.get("response", "")} for r in stage1_results}
 
             # (model_id, avg_position) tuples; unranked candidates are dropped.
             rankings_tuples = rankings_to_position_tuples(aggregate_rankings)
