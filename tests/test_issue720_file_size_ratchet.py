@@ -36,7 +36,7 @@ PREVIOUS_LIMIT = 40_000
 #: Over 30K when the limit was lowered. Each entry is a debt to split, not a
 #: licence: the file may shrink, and may not grow past its ceiling.
 CEILINGS = {
-    "mcp_server.py": 36_411,
+    "mcp_server.py": 34_373,
     "config_models.py": 34_024,
     "bench/harness.py": 30_148,
     "bias_persistence.py": 30_165,
