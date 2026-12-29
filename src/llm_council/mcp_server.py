@@ -28,6 +28,7 @@ from llm_council.verification.api import (
     VerifyRequest,
     run_verification,
 )
+from llm_council.verification import mcp_errors
 from llm_council.verification.context import InvalidSnapshotError
 from llm_council.verification.formatting import format_verification_result
 from llm_council.verification.transcript import (
@@ -703,68 +704,13 @@ async def verify(
         return f"{formatted}\n\n---\n\n<details>\n<summary>Raw JSON</summary>\n\n```json\n{json_output}\n```\n</details>"
 
     except BlockingEvidenceTooLarge as e:
-        # ADR-042: oversized blocking evidence — fail closed with structured error.
-        # Mirrors the HTTP 422 body shape from verify_endpoint for parity.
-        return json.dumps(
-            {
-                "error": "blocking_evidence_too_large",
-                "message": str(e),
-                "evidence_index": e.index,
-                "source": e.source,
-                "chars": e.chars,
-                "budget": e.budget,
-                "tier": tier,
-                "exit_code": 2,
-                "verdict": "unclear",
-                "confidence": 0.0,
-            },
-            indent=2,
-        )
-
+        return json.dumps(mcp_errors.blocking_evidence_too_large(e, tier), indent=2)
     except SnapshotResolutionError as e:
-        # Issue #340: target_paths unresolvable at snapshot_id — surface as
-        # a structured error blob (parallel to BlockingEvidenceTooLarge) so
-        # the caller sees "verification could not read your code" rather
-        # than a soft UNCLEAR verdict that skill rules say to ignore.
-        return json.dumps(
-            {
-                "error": "snapshot_resolution_failed",
-                "message": str(e),
-                "snapshot_id": e.snapshot_id,
-                # #581: the repository the daemon searched. This is the MCP
-                # surface, where the mis-rooted-daemon case actually bites —
-                # a client rooted in one repo driving work in a sibling.
-                "repo_root": getattr(e, "repo_root", None),
-                "unresolved_paths": e.unresolved_paths,
-                "expansion_warnings": e.expansion_warnings,
-                "exit_code": 2,
-                "verdict": "unclear",
-                "confidence": 0.0,
-            },
-            indent=2,
-        )
-
+        return json.dumps(mcp_errors.snapshot_resolution_failed(e), indent=2)
     except InvalidSnapshotError as e:
-        return json.dumps(
-            {
-                "error": str(e),
-                "exit_code": 2,  # UNCLEAR for invalid input
-                "verdict": "unclear",
-                "confidence": 0.0,
-            },
-            indent=2,
-        )
-
+        return json.dumps(mcp_errors.invalid_snapshot(e), indent=2)
     except Exception as e:
-        return json.dumps(
-            {
-                "error": f"Unexpected error: {e}",
-                "exit_code": 2,  # UNCLEAR for unexpected errors
-                "verdict": "unclear",
-                "confidence": 0.0,
-            },
-            indent=2,
-        )
+        return json.dumps(mcp_errors.verify_unexpected(e), indent=2)
 
 
 @mcp.tool()
@@ -831,22 +777,9 @@ async def audit(
         return json.dumps(result, indent=2)
 
     except TranscriptNotFoundError as e:
-        return json.dumps(
-            {
-                "error": f"Verification not found: {e}",
-                "verification_id": verification_id,
-            },
-            indent=2,
-        )
-
+        return json.dumps(mcp_errors.verification_not_found(e, verification_id), indent=2)
     except Exception as e:
-        return json.dumps(
-            {
-                "error": f"Unexpected error: {e}",
-                "verification_id": verification_id,
-            },
-            indent=2,
-        )
+        return json.dumps(mcp_errors.unexpected(e, verification_id=verification_id), indent=2)
 
 
 def main():

@@ -418,6 +418,24 @@ A `Finding` has: `severity` (`critical` \| `major` \| `minor` \| `info`),
 | `evidence_summary` | list? | Per-evidence-item Council disposition (ADR-042); `None` when no evidence supplied. |
 | `evidence_warnings` | list? | Structured warnings about evidence handling (truncation, format errors). |
 
+## Error results of the MCP tools (#858)
+
+When the MCP `verify` tool cannot return a verify response at all, it returns a small JSON object instead. Every one carries **`error_code`**, a fixed name to match on. `error` is kept as it was: for some of these it is free text, so do not match on it.
+
+| `error_code` | Tool | When | Other fields |
+|---|---|---|---|
+| `internal_error` | `verify`, `audit` | The tool raised an exception it does not handle. | `error` (`"Unexpected error: ..."`), `error_type` (the exception's class name) |
+| `invalid_snapshot` | `verify` | `snapshot_id` is not a commit id. | `error` (the reason, as text) |
+| `blocking_evidence_too_large` | `verify` | A blocking evidence item is over its budget. | `error` (same name), `message`, `evidence_index`, `source`, `chars`, `budget`, `tier` |
+| `snapshot_resolution_failed` | `verify` | The named paths could not be read at the snapshot. | `error` (same name), `message`, `snapshot_id`, `repo_root`, `unresolved_paths`, `expansion_warnings` |
+| `verification_not_found` | `audit` | No transcript has that id. | `error` (text), `verification_id` |
+
+Every `verify` error result also has `exit_code: 2`, `verdict: "unclear"` and `confidence: 0.0`. None has an `unclear_reason`: no council verdict stands behind it.
+
+**Do not retry `internal_error` automatically.** It is a defect in the tool, not a slow provider, and stages may already have run and been billed before it was raised. Report it with the `error` text. The CLI's equivalent is the gate document's `gate_exception` ([gate JSON](../reference/gate-json.md)).
+
+The verify response's own `error` field (`input_too_large`, `no_reviewable_content`; see [Core verdict](#core-verdict)) is a different thing: it is part of a full response and has no `error_code`.
+
 ## Operational tips
 
 !!! warning "Windows: upgrade to 0.56.2 or later"
