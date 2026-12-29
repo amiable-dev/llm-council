@@ -73,6 +73,49 @@ class TestVerifyCatchAll:
         assert result["error_code"] not in {"timeout", "infra_failure"}
 
 
+class TestCallerMistakes:
+    """Through the real tool, unpatched up to the pipeline: nothing is spent.
+
+    These used to fall into the catch-all, which would have named a caller's
+    mistake a defect of the tool.
+    """
+
+    @staticmethod
+    async def _verify(**kwargs) -> dict:
+        from llm_council.mcp_server import verify
+
+        reached = AssertionError("the pipeline was reached")
+        with patch("llm_council.verification.api._run_verification_pipeline", side_effect=reached):
+            return json.loads(await verify(**kwargs))
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "kwargs, field",
+        [
+            ({"snapshot_id": "abc1234", "tier": "nope"}, "tier"),
+            ({"snapshot_id": "not a sha!"}, "snapshot_id"),
+            ({"snapshot_id": "abc1234", "confidence_threshold": 7}, "confidence_threshold"),
+            ({"snapshot_id": "abc1234", "evidence": ["x"]}, "evidence.0"),
+            (
+                {
+                    "snapshot_id": "abc1234",
+                    "evidence": [{"source": "has space", "content": "x", "strength": "blocking"}],
+                },
+                "evidence.0.source",
+            ),
+        ],
+    )
+    async def test_a_request_that_fails_validation_is_named_invalid_request(self, kwargs, field):
+        result = await self._verify(**kwargs)
+        assert result["error_code"] == "invalid_request"
+        assert result["error_type"] == "ValidationError"
+        assert field in result["invalid_fields"]
+        # Unchanged from before: the old text and the verdict fields.
+        assert result["error"].startswith("Unexpected error: ")
+        assert "validation error" in result["error"]
+        assert (result["exit_code"], result["verdict"], result["confidence"]) == (2, "unclear", 0.0)
+
+
 class TestVerifyNamedErrors:
     @pytest.mark.asyncio
     async def test_invalid_snapshot(self):
@@ -135,6 +178,7 @@ class TestOneDefinition:
     def test_the_names_are_a_closed_documented_set(self):
         assert mcp_errors.ERROR_CODES == {
             "internal_error",
+            "invalid_request",
             "invalid_snapshot",
             "blocking_evidence_too_large",
             "snapshot_resolution_failed",
@@ -156,7 +200,7 @@ class TestOneDefinition:
         assert not any("mcp_server" in n for n in names)
 
     def test_verify_and_audit_build_no_error_result_by_hand(self):
-        """A new except branch must go through the helper, or it has no name."""
+        """Anywhere in either tool, not only in an except branch."""
         tree = ast.parse((SRC / "mcp_server.py").read_text())
         tools = [
             node
@@ -165,11 +209,9 @@ class TestOneDefinition:
         ]
         assert {t.name for t in tools} == {"verify", "audit"}
         offenders = [
-            (tool.name, handler.lineno)
+            (tool.name, inner.lineno)
             for tool in tools
-            for handler in ast.walk(tool)
-            if isinstance(handler, ast.ExceptHandler)
-            for inner in ast.walk(handler)
+            for inner in ast.walk(tool)
             if isinstance(inner, ast.Dict)
             and any(isinstance(k, ast.Constant) and k.value == "error" for k in inner.keys)
         ]

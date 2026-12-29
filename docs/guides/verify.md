@@ -425,12 +425,15 @@ When the MCP `verify` tool cannot return a verify response at all, it returns a 
 | `error_code` | Tool | When | Other fields |
 |---|---|---|---|
 | `internal_error` | `verify`, `audit` | The tool raised an exception it does not handle. | `error` (`"Unexpected error: ..."`), `error_type` (the exception's class name) |
-| `invalid_snapshot` | `verify` | `snapshot_id` is not a commit id. | `error` (the reason, as text) |
+| `invalid_request` | `verify` | An argument failed validation: an unknown `tier`, a malformed `snapshot_id`, a threshold out of range, a bad evidence item. Nothing ran. | `error` (`"Unexpected error: N validation errors ..."`), `error_type` (`ValidationError`), `invalid_fields` (for example `["tier"]`, `["evidence.0.source"]`) |
+| `invalid_snapshot` | `verify` | The snapshot was rejected after validation. | `error` (the reason, as text) |
 | `blocking_evidence_too_large` | `verify` | A blocking evidence item is over its budget. | `error` (same name), `message`, `evidence_index`, `source`, `chars`, `budget`, `tier` |
 | `snapshot_resolution_failed` | `verify` | The named paths could not be read at the snapshot. | `error` (same name), `message`, `snapshot_id`, `repo_root`, `unresolved_paths`, `expansion_warnings` |
 | `verification_not_found` | `audit` | No transcript has that id. | `error` (text), `verification_id` |
 
 Every `verify` error result also has `exit_code: 2`, `verdict: "unclear"` and `confidence: 0.0`. None has an `unclear_reason`: no council verdict stands behind it.
+
+`invalid_request` is the caller's to fix: correct the argument named in `invalid_fields`.
 
 **Do not retry `internal_error` automatically.** It is a defect in the tool, not a slow provider, and stages may already have run and been billed before it was raised. Report it with the `error` text. The CLI's equivalent is the gate document's `gate_exception` ([gate JSON](../reference/gate-json.md)).
 
