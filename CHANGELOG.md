@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-29
+
 **The `balanced` tier's line-up changes.** `meta/muse-ember-1.1` replaces `deepseek/deepseek-v4.1-flash-1214`. Balanced is the default tier for `verify` and `gate`, so reviews are written by a different fourth model, and the code under review is now sent to a Meta model where it was sent to a DeepSeek one. To keep the previous line-up, set `tiers.pools.balanced.models` in your `llm_council.yaml`, or `LLM_COUNCIL_MODELS_BALANCED`.
 
 ### Changed
