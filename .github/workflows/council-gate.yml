@@ -65,6 +65,12 @@ jobs:
           upload-result: true
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # #834 trial: send the opt-in output limit (core 1.5.0+), which
+          # lowers the credit the provider holds for each running call. Watch
+          # the uploaded result for `truncated` rows in
+          # `input_metrics.reviewer_outcomes` and for `output_truncated`;
+          # remove this line if either appears.
+          LLM_COUNCIL_VERIFY_OUTPUT_CAP: "true"
 
       - name: Comment on PR
         # !cancelled(): the gate step fails on fail, inconclusive and not_run,
