@@ -42,6 +42,7 @@ def _get_model_from_label_value(value):
         return value.get("model", "")
     return value
 
+
 def _coerce_score(value: Any) -> float:
     """Best-effort coercion of a model-emitted score to a float.
 
@@ -65,6 +66,33 @@ def _coerce_score(value: Any) -> float:
     # #712 gate: "nan"/"inf" parse as floats. NaN in a sort key makes the order
     # depend on comparison order, so every non-finite value sorts last.
     return result if math.isfinite(result) else float("-inf")
+
+
+def borda_score_text(row: Any) -> str:
+    """A row's Borda score for display: the number, or `N/A` with no votes."""
+    score = row.get("borda_score") if isinstance(row, dict) else None
+    return "N/A" if score is None else str(score)
+
+
+def borda_scores_of(aggregate_rankings: Any) -> Dict[str, float]:
+    """`{model: borda_score}` for the responses that received a vote.
+
+    #858: a response with no votes has `borda_score: None` (one reviewer
+    answered stage 2, and a vote for one's own response is excluded).
+    Reading the key with a default of 0.0 returns that stored None, and comparing it with
+    a number crashed a verify run after both earlier stages had completed. A
+    response nobody voted on has no score, so it is left out, not counted as 0.
+    """
+    scores: Dict[str, float] = {}
+    for row in aggregate_rankings if isinstance(aggregate_rankings, list) else []:
+        if not isinstance(row, dict) or not isinstance(row.get("model"), str):
+            continue
+        score = row.get("borda_score")
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            continue
+        if math.isfinite(score):
+            scores[row["model"]] = float(score)
+    return scores
 
 
 def parsed_ranking_of(entry: Any) -> Dict[str, Any]:
@@ -112,9 +140,7 @@ def detect_score_rank_mismatch(ranking: List[str], scores: Dict[str, Any]) -> bo
     # non-string entry (e.g. a nested object) is unhashable and would crash
     # `label in scores` (found by Hypothesis fuzzing, #657); real labels are
     # always strings, so filtering first is both correct and crash-proof.
-    ranked_with_scores = [
-        label for label in ranking if isinstance(label, str) and label in scores
-    ]
+    ranked_with_scores = [label for label in ranking if isinstance(label, str) and label in scores]
 
     if len(ranked_with_scores) < 2:
         return False
@@ -516,8 +542,6 @@ def emit_shadow_vote_events(
                 "ranking": vote.get("ranking", []),
             },
         )
-
-
 
 
 def rankings_to_position_tuples(aggregate_rankings: Any) -> List[Tuple[str, float]]:
