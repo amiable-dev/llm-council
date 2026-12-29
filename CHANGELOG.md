@@ -7,10 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**The `balanced` tier's line-up changes.** `meta/muse-ember-1.1` replaces `deepseek/deepseek-v4.1-flash-1214`. Balanced is the default tier for `verify` and `gate`, so reviews are written by a different fourth model. To keep the previous line-up, set `tiers.pools.balanced.models` in your `llm_council.yaml`, or `LLM_COUNCIL_MODELS_BALANCED`.
+**The `balanced` tier's line-up changes.** `meta/muse-ember-1.1` replaces `deepseek/deepseek-v4.1-flash-1214`. Balanced is the default tier for `verify` and `gate`, so reviews are written by a different fourth model, and the code under review is now sent to a Meta model where it was sent to a DeepSeek one. To keep the previous line-up, set `tiers.pools.balanced.models` in your `llm_council.yaml`, or `LLM_COUNCIL_MODELS_BALANCED`.
 
 ### Changed
-- **`balanced` seats `meta/muse-ember-1.1` in place of `deepseek/deepseek-v4.1-flash-1214` (#843).** The DeepSeek seat answered a review-sized first-stage prompt within the tier's 45 s limit in 3 of 8 runs of this repository's gate, so most balanced reviews ran with three reviewers. A higher reasoning effort did not help (5 of 10 calls over the limit). On a 30K-character review prompt Ember answered 11 of 11 calls in 9 to 20 s, and three live gates with the new line-up had all four reviewers answer every stage. It scored 16 of 20 on the bench against DeepSeek's 19; in a live gate its review was ranked second of four by its peers, as DeepSeek's was. The `quick` tier keeps DeepSeek (not measured). The registry gains Ember's pricing from the catalogue.
+- **`balanced` seats `meta/muse-ember-1.1` in place of `deepseek/deepseek-v4.1-flash-1214` (#843).** The DeepSeek seat answered a review-sized first-stage prompt within the tier's 45 s limit in 3 of 8 runs of this repository's gate, so most balanced reviews ran with three reviewers. A higher reasoning effort did not help (5 of 10 calls over the limit). On a 30K-character review prompt Ember answered 11 of 11 calls in 9 to 20 s, and three live gates with the new line-up had all four reviewers answer every stage. It scored 16 of 20 on the bench against DeepSeek's 19; in four live gates its review was ranked second, second, first and second of four by its peers; DeepSeek's was second in two. A balanced gate cost about the same with either ($0.19 to $0.27 against $0.21 to $0.26). The `quick` tier keeps DeepSeek (not measured). The registry gains Ember's pricing from the catalogue.
 
 ## [1.5.1] - 2026-12-29
 
