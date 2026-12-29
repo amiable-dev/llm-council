@@ -29,10 +29,14 @@ def counts(coverage: Any) -> Optional[Dict[str, Any]]:
     - `reviewed_in_part`: files cut to fit the input. The receipt lists them
       under `reviewed`, because some of each was read.
     - `did_not_fit` is part of `omitted`, not beside it.
-    - `list_capped`: directory expansion stopped at its file limit. The files
-      past the limit are in NEITHER list, so `total` is a lower bound.
+    - `list_capped`: directory expansion reached its file limit. Any files
+      past the limit are in NEITHER list, so `total` may be a lower bound.
+      (The flag is also set when the list is exactly the limit long, so this
+      says "may", not "is".)
     """
-    if not isinstance(coverage, dict) or not coverage:
+    # A receipt has at least one of its two lists. Anything else is not a
+    # receipt, and counting it would report zero files for a count never made.
+    if not isinstance(coverage, dict) or not ({"reviewed", "omitted"} & coverage.keys()):
         return None
     reviewed = _strings(coverage.get("reviewed"))
     partial = set(_strings(coverage.get("partially_reviewed"))) & set(reviewed)
@@ -59,7 +63,7 @@ def summary_line(coverage: Any) -> Optional[str]:
     if c is None:
         return None
     label = "**Read by the council**: "
-    capped = " The file list was cut at its limit, so more files than these were not read."
+    capped = " The file list reached its limit, so there may be more files that were not read."
     if c["total"] == 0:
         return label + "no files." + (capped if c["list_capped"] else "")
     if c["total"] == c["reviewed_in_full"] and not c["list_capped"]:

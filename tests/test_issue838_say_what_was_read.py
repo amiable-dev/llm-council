@@ -143,14 +143,14 @@ class TestCounts:
         c = counts({"reviewed": ["a.py"], "omitted": [], "truncated": True})
         assert c["list_capped"] is True
         line = summary_line({"reviewed": ["a.py"], "omitted": [], "truncated": True})
-        assert "all" not in line and "more files than these were not read" in line
+        assert "all" not in line and "there may be more files that were not read" in line
 
     async def test_nothing_selected_counts_zero(self):
         receipt = await _receipt({})
         assert counts(receipt)["total"] == 0
         assert summary_line(receipt) == "**Read by the council**: no files."
 
-    @pytest.mark.parametrize("coverage", [None, {}, "x", []])
+    @pytest.mark.parametrize("coverage", [None, {}, "x", [], {"foo": 1}, {"truncated": True}])
     async def test_no_receipt_is_none_never_zeros(self, coverage):
         assert counts(coverage) is None
         assert summary_line(coverage) is None
