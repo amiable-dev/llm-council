@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-29
+
+**Fixes a crash that lost a billed verify run.** When only one peer reviewer answered, verify and gate raised an error in the chairman stage and returned no verdict.
+
 ### Fixed
 - **Verify no longer crashes when only one peer reviewer answers (#858).** A reviewer's vote for its own response is excluded, so with a single peer review that response has no votes and no Borda score. Stage 3 compared the missing score with a number and raised `'>' not supported between instances of 'NoneType' and 'float'` after both earlier stages had run and been billed; the MCP tool returned that text as an unexpected error with no verdict. A response with no votes is now left out of the spread and of the consult path's deadlock check, which had the same fault. Likely to be hit when provider credit runs short and most calls are refused.
 - **A chairman verdict with `"confidence": null` is a parse error, not a crash (#858).** Any confidence that is not a number is now reported through `diagnostics.verdict_parse_error`.
