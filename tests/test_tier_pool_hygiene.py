@@ -108,6 +108,8 @@ MEASURED_LATENCY_S = {
 # NOT comparable with the store means above: those average real sessions,
 # verify-sized prompts included, and these are short consult prompts. They
 # show the seat works and fits; they are not a forecast of verify latency.
+# Samples on review-sized prompts are a separate requirement (#844):
+# tests/test_issue844_long_prompt_samples.py.
 MIN_SMOKE_SAMPLES = 5
 _SMOKE = {"issue": "#734", "date": "2026-11-14"}
 OWNER_PROMOTIONS = {
