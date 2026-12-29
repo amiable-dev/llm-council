@@ -24,7 +24,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import PurePosixPath
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence, Tuple
 
 from .constants import TIER_MAX_CHARS
 
@@ -96,6 +96,8 @@ async def assemble_subject(
     tier: str,
     fetch: Fetch,
     max_chars: Optional[int] = None,
+    *,
+    cut: Optional[List[str]] = None,
 ) -> Tuple[str, List[str], List[str]]:
     """Render ``files`` into the prompt's code section within ``max_chars``.
 
@@ -106,6 +108,8 @@ async def assemble_subject(
         fetch: ``_fetch_file_at_commit_async`` (passed in so this module does
             not import ``file_ops``, and so patches on it keep working).
         max_chars: room for the returned text. ``None`` means the tier cap.
+        cut: a list the caller supplies; each file included only in part is
+            appended to it (#838). The return stays three values.
 
     Returns:
         ``(text, warnings, not_fitted)``. ``len(text) <= max_chars``, except
@@ -149,6 +153,8 @@ async def assemble_subject(
             used += len(section) + (len(_SEPARATOR) if sections else 0)
             sections.append(section)
             if truncated:
+                if cut is not None:
+                    cut.append(path)
                 warnings.append(
                     f"file '{path}' truncated at {kept} chars ({tier} tier per-file budget)"
                 )
@@ -175,6 +181,7 @@ def coverage_receipt(
     omissions: List[Dict[str, str]],
     paths_truncated: bool,
     not_fitted: List[str],
+    partial: Sequence[str] = (),
 ) -> Dict[str, Any]:
     """#555 coverage receipt: typed omissions + conservation invariant.
 
@@ -184,6 +191,10 @@ def coverage_receipt(
     reviewed, including ones the prompt never contained. A path the caller
     named keeps its ``explicit`` origin, so it clamps a pass like any other
     explicit omission.
+
+    ``partially_reviewed`` (#838) names the reviewed files that were cut to
+    fit: some of each was read, so they stay in ``reviewed``, and it is always
+    a subset of it.
 
     ``reviewed`` and ``omitted`` are disjoint by construction; the invariant is
     a defensive marker (ADR-051 C4), never a crash.
@@ -205,6 +216,7 @@ def coverage_receipt(
     return {
         "requested": list(target_paths) if target_paths else None,
         "reviewed": reviewed,
+        "partially_reviewed": [p for p in reviewed if p in set(partial)],
         "omitted": omitted,
         "explicit_omitted": any(o["origin"] == "explicit" for o in omitted),
         "truncated": bool(paths_truncated),

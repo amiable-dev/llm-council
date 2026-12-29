@@ -59,7 +59,6 @@ router = APIRouter(tags=["verification"])
 # .schemas alongside the validators that use them; re-exported below.)
 
 
-
 # ============================================================================
 # #380: split into submodules (schemas / constants / evidence_render /
 # file_ops). Re-exported here verbatim for backward compatibility — many
@@ -118,6 +117,7 @@ from .file_ops import (  # noqa: F401
     _validate_file_path,
 )
 
+
 def _persist_result_safe(store: Any, verification_id: str, result: Dict[str, Any]) -> None:
     """Best-effort persist of a final ``result.json`` for early-return paths.
 
@@ -148,8 +148,6 @@ from .pipeline import (  # noqa: F401,E402
     _stage3_reserve,
     _stage_budget,
 )
-
-
 
 
 async def _recorded_pipeline(**kwargs: Any) -> Dict[str, Any]:
@@ -505,9 +503,7 @@ async def run_verification(
             except Exception:
                 logger.debug("Failed to salvage advisory signal on timeout", exc_info=True)
 
-            hint = retry_hint(
-                request.tier, unclear_reason="timeout", completed_stages=completed
-            )
+            hint = retry_hint(request.tier, unclear_reason="timeout", completed_stages=completed)
             timeout_result = {
                 "verification_id": verification_id,
                 "verdict": "unclear",

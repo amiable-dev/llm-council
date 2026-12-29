@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from .coverage_summary import counts as file_counts
+
 #: Raised only for a breaking change to a documented field. Separate from the
 #: package version: additive fields do not raise it.
 GATE_SCHEMA_VERSION = 1
@@ -243,6 +245,8 @@ def build_gate_block(
         "ignore_source": subject.ignore_from or subject.reviewed_sha,
         "tier": tier,
         "coverage_status": coverage_status((result or {}).get("coverage")),
+        # #838: how much was read, as numbers. null when there is no receipt.
+        "files": file_counts((result or {}).get("coverage")),
     }
 
 

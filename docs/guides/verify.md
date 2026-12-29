@@ -316,6 +316,36 @@ reviewed vs skipped, and why**, instead of parsing prose:
 (`binary`) from a secret (`denied_secret` — the value is never recorded). Key CI
 logic on `coverage`, not on `expansion_warnings`.
 
+**A file read only in part (#838).** When the first file is larger than the
+input has room for, it is cut to fit so that something is reviewed. It stays in
+`reviewed`, and `partially_reviewed` names it:
+
+```json
+"coverage": {
+  "reviewed": ["src/big_module.py"],
+  "partially_reviewed": ["src/big_module.py"],
+  "omitted": [{"path": "tests/test_big.py", "reason": "too_large", "origin": "discovered"}]
+}
+```
+
+`partially_reviewed` is always a subset of `reviewed`. The part that was cut
+off may be the part your change touched: the council reads the start of the
+file, not the changed lines.
+
+**How much was read, in one line.** The text output (the MCP `verify` answer
+and the gate's summary) says it directly under the verdict, before the scores:
+
+```
+**Read by the council**: 1 of 7 files (0 in full, 1 only in part); 6 did not fit the input limit and were not read.
+```
+
+Files that "did not fit" were selected for review and had no room
+(`too_large`). "Skipped" files were left out on purpose (binary, ignored,
+generated and so on). The line reports; it does not change the verdict. A
+`pass` on a run like the one above says only that nothing was found in what was
+read. To have more read: use a higher tier (a larger input), name fewer files
+with `--file-paths`, or split the change.
+
 **The coverage clamp** — `LLM_COUNCIL_COVERAGE_POLICY`:
 
 - `warn` (**current default**) — receipt only, no verdict effect. Byte-identical.

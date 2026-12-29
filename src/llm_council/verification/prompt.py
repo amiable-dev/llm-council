@@ -155,8 +155,7 @@ Commit under review: `{snapshot_id}`"""
     ):
         end = cursor + len(text)
         segments.append(
-            {"name": name, "start": cursor, "end": end,
-             "est_tokens": (end - cursor) // 4}
+            {"name": name, "start": cursor, "end": end, "est_tokens": (end - cursor) // 4}
         )
         cursor = end
 

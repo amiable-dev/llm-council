@@ -23,6 +23,7 @@ SOURCE_PATTERN = re.compile(r"^[A-Za-z0-9._@/\-+]{1,200}$")
 # since ids only need to disambiguate duplicate sources.
 EVIDENCE_ID_PATTERN = re.compile(r"^[A-Za-z0-9._\-]{1,64}$")
 
+
 class EvidenceItem(BaseModel):
     """Pre-computed analysis output from an upstream tool (ADR-042).
 
@@ -450,6 +451,10 @@ class CoverageReport(BaseModel):
     reviewed: List[str] = Field(
         default_factory=list, description="Paths whose contents entered the prompt"
     )
+    partially_reviewed: List[str] = Field(
+        default_factory=list,
+        description="#838: the reviewed paths that were cut to fit the input (a subset of reviewed)",
+    )
     omitted: List[CoverageOmission] = Field(
         default_factory=list, description="Every candidate path that was not reviewed, typed"
     )
@@ -621,5 +626,3 @@ def _verdict_to_exit_code(verdict: str) -> int:
         return 1
     else:  # unclear
         return 2
-
-

@@ -306,6 +306,7 @@ async def _fetch_files_for_verification_async_with_metadata(
     # The raw fetch is CALLED here and nowhere else (test-pinned): the fitter
     # receives this closure, never the primitive, and only ever sees paths that
     # came out of `select_blobs`.
+    cut_files: List[str] = []
     content, fit_warnings, not_fitted = (
         await assemble_subject(
             snapshot_id,
@@ -315,6 +316,7 @@ async def _fetch_files_for_verification_async_with_metadata(
                 sha, path, max_file_chars=max_file_chars
             ),
             max_chars,
+            cut=cut_files,
         )
         if files_to_fetch
         else ("[No files specified and could not determine changed files]", [], [])
@@ -326,5 +328,6 @@ async def _fetch_files_for_verification_async_with_metadata(
         [{"path": o.path, "reason": o.reason, "origin": o.origin} for o in all_omissions],
         bool(expansion_metadata.get("paths_truncated")),
         not_fitted,
+        partial=cut_files,
     )
     return content, expansion_metadata
