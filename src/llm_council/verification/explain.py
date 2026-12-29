@@ -225,10 +225,7 @@ async def _explain_in_snapshot(path: str, ref: str, mode: str) -> Explanation:
     selected, omitted = await file_ops.select_blobs(snapshot, [(path, "explicit")])
     if selected:
         if mode == "content":
-            layer, rule = (
-                "Q1 decodability",
-                "decodable text; no ignore or reviewability rule matched",
-            )
+            layer, rule = "Q1 decodability", "decodable text; no ignore or reviewability rule matched"
         else:
             layer, rule = "Q1 extension allowlist", "extension is in TEXT_EXTENSIONS"
         return Explanation(path, REVIEWED, layer, rule, mode, snapshot)

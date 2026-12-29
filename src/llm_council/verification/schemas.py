@@ -626,3 +626,5 @@ def _verdict_to_exit_code(verdict: str) -> int:
         return 1
     else:  # unclear
         return 2
+
+

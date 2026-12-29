@@ -92,7 +92,7 @@ def clamping_omissions(
     if not coverage:
         return []
     clampers: List[Dict[str, Any]] = []
-    for o in coverage.get("omitted") or []:
+    for o in (coverage.get("omitted") or []):
         if not isinstance(o, dict):
             continue
         if o.get("origin") == "explicit" or o.get("reason") not in ack_reasons:

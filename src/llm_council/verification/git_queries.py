@@ -320,9 +320,7 @@ async def _blob_sizes_chunk(snapshot_id: str, paths: List[str]) -> Dict[str, int
         async with semaphore:
             try:
                 proc = await spawn_git(
-                    *args,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
+                    *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                     cwd=git_root,
                 )
                 stdout, _ = await asyncio.wait_for(
@@ -380,20 +378,13 @@ async def _text_paths_chunk(snapshot_id: str, paths: List[str]) -> set:
     async with semaphore:
         try:
             proc = await spawn_git(
-                f"--attr-source={snapshot_id}",
-                "grep",
-                "-Iz",
-                "--name-only",
-                "-e",
-                "",
-                snapshot_id,
-                "--",
-                *paths,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=git_root,
+                f"--attr-source={snapshot_id}", "grep", "-Iz", "--name-only",
+                "-e", "", snapshot_id, "--", *paths,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd=git_root,
             )
-            stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT)
+            stdout, _ = await asyncio.wait_for(
+                proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT
+            )
         except Exception as e:
             logger.warning("git grep (text sniff) raised: %s", e)
             return set()
@@ -425,11 +416,8 @@ async def _load_ignore_spec(snapshot_id: str):
         async with semaphore:
             try:
                 proc = await spawn_git(
-                    "show",
-                    f"{snapshot_id}:{fname}",
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
-                    cwd=git_root,
+                    "show", f"{snapshot_id}:{fname}",
+                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd=git_root,
                 )
                 stdout, _ = await asyncio.wait_for(
                     proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT
@@ -478,18 +466,13 @@ async def _reviewability_attrs_chunk(snapshot_id: str, paths: List[str]) -> Dict
     async with semaphore:
         try:
             proc = await spawn_git(
-                f"--attr-source={snapshot_id}",
-                "check-attr",
-                "-z",
-                "linguist-generated",
-                "linguist-vendored",
-                "--",
-                *paths,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=git_root,
+                f"--attr-source={snapshot_id}", "check-attr", "-z",
+                "linguist-generated", "linguist-vendored", "--", *paths,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, cwd=git_root,
             )
-            stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT)
+            stdout, _ = await asyncio.wait_for(
+                proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT
+            )
         except Exception as e:
             logger.warning("git check-attr raised: %s", e)
             return {}
@@ -639,10 +622,7 @@ async def _fetch_file_at_commit_async(
                 )
                 proc.kill()
                 await _wait_killed_process(proc)
-                return (
-                    f"[Error: git show for {file_path} hung after producing output — killed]",
-                    False,
-                )
+                return f"[Error: git show for {file_path} hung after producing output — killed]", False
 
             if proc.returncode != 0 and not truncated:
                 # Only check return code if we didn't kill it for truncation
