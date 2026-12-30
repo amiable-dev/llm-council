@@ -44,6 +44,7 @@ Rule 6 fails closed. It covers `infra_failure`, `output_truncated`, `timeout`, `
 | `gate.ignore_source` | string or null | The commit the `.llmignore` file was read from. This is `base_sha` when there is one, so a change cannot write the ignore rules it is reviewed under. Otherwise it is the reviewed commit. |
 | `gate.tier` | string | The tier that ran. |
 | `gate.coverage_status` | string | `complete`: nothing was omitted. `acknowledged`: every omission has a reason in `LLM_COUNCIL_COVERAGE_ACK_REASONS`. `incomplete`: an omission would clamp a pass (a path you named, or a reason that is not acknowledged). `unknown`: the result has no coverage receipt. Computed whatever the verdict. |
+| `gate.files` | object or null | How much of the subject the council read (#838; absent from documents written by core 1.6.0 and earlier). Six non-negative integers and a boolean: `total` (`reviewed` + `omitted`), `reviewed`, `reviewed_in_full`, `reviewed_in_part` (a file cut to fit the input; it counts in `reviewed`), `omitted` (every file left out, for any reason), `did_not_fit` (the part of `omitted` with reason `too_large`), and `list_capped` (`true` when directory expansion reached its file limit: any files past it are counted nowhere, so `total` may be a lower bound). `null` when the run produced no coverage receipt: a count that was not made is not zero. It describes; `outcome` does not depend on it. |
 
 Two fields outside `gate` matter to a gate consumer:
 
@@ -110,7 +111,8 @@ A pass on a pull request (verify fields shortened):
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
     "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "high",
-    "coverage_status": "complete"
+    "coverage_status": "complete",
+    "files": {"total": 3, "reviewed": 3, "reviewed_in_full": 3, "reviewed_in_part": 0, "omitted": 0, "did_not_fit": 0, "list_capped": false}
   }
 }
 ```
@@ -134,7 +136,8 @@ Reviewed, but a changed file was not read:
     "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
     "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "high",
-    "coverage_status": "incomplete"
+    "coverage_status": "incomplete",
+    "files": {"total": 4, "reviewed": 3, "reviewed_in_full": 3, "reviewed_in_part": 0, "omitted": 1, "did_not_fit": 0, "list_capped": false}
   }
 }
 ```
@@ -182,7 +185,8 @@ The gate failed before the council ran:
     "head_sha": null,
     "ignore_source": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "tier": "balanced",
-    "coverage_status": "unknown"
+    "coverage_status": "unknown",
+    "files": null
   }
 }
 ```
@@ -190,3 +194,14 @@ The gate failed before the council ran:
 ## Which reviewers answered
 
 Outside the `gate` object, `input_metrics.reviewers_responded` is how many reviewers answered, and `input_metrics.reviewer_outcomes` names each model and how its call ended (`ok`, `timeout`, `payment_required` and so on) for each stage. A reader that wants more than "at least one reviewer" should compare `reviewers_responded` with its own minimum; the `stage1` rows say why the others are missing. Only `ok` is an answer: `empty` is a call that returned no text, and `truncated` is one whose text stopped at the output limit. The classes are listed in the [verify guide](../guides/verify.md#reviewer-outcomes). Both fields are additive; `schema_version` is still 1.
+
+## Reading `files` (#838)
+
+`coverage_status: "acknowledged"` says every unread file had an accepted reason. It does not say how many there were. `too_large` is an accepted reason by default, so a `pass` can stand over one file of eleven:
+
+```json
+"coverage_status": "acknowledged",
+"files": {"total": 11, "reviewed": 1, "reviewed_in_full": 1, "reviewed_in_part": 0, "omitted": 10, "did_not_fit": 10, "list_capped": false}
+```
+
+A consumer that wants a stricter rule than the default can apply one from these numbers, for example treating `did_not_fit > 0`, `reviewed_in_part > 0` or `list_capped` as not reviewed. `gate` itself does not: its `outcome` and exit code are unchanged by this field.

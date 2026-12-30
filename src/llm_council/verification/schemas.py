@@ -450,6 +450,10 @@ class CoverageReport(BaseModel):
     reviewed: List[str] = Field(
         default_factory=list, description="Paths whose contents entered the prompt"
     )
+    partially_reviewed: List[str] = Field(
+        default_factory=list,
+        description="#838: the reviewed paths that were cut to fit the input (a subset of reviewed)",
+    )
     omitted: List[CoverageOmission] = Field(
         default_factory=list, description="Every candidate path that was not reviewed, typed"
     )

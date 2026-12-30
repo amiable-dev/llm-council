@@ -73,6 +73,51 @@
             "incomplete",
             "unknown"
           ]
+        },
+        "files": {
+          "description": "How much of the subject the council read (#838). null when the run produced no coverage receipt.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "total",
+            "reviewed",
+            "reviewed_in_full",
+            "reviewed_in_part",
+            "omitted",
+            "did_not_fit",
+            "list_capped"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reviewed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reviewed_in_full": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reviewed_in_part": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "omitted": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "did_not_fit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "list_capped": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },

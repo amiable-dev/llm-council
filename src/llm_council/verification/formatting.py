@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from .coverage_summary import summary_line
+
 
 # Verdict emoji mapping
 VERDICT_EMOJIS = {
@@ -44,8 +46,9 @@ def _coverage_lines(coverage: Dict[str, Any]) -> List[str]:
         return []
     reviewed = _list_of(coverage.get("reviewed"), str)
     omitted = _list_of(coverage.get("omitted"), dict)
+    cut = set(_list_of(coverage.get("partially_reviewed"), str))
     lines = [f"### Files reviewed ({len(reviewed)})"]
-    lines.extend(f"- {path}" for path in reviewed[:50])
+    lines.extend(f"- {path}{' (only in part)' if path in cut else ''}" for path in reviewed[:50])
     if len(reviewed) > 50:
         lines.append(f"- … and {len(reviewed) - 50} more")
     if omitted:
@@ -56,6 +59,12 @@ def _coverage_lines(coverage: Dict[str, Any]) -> List[str]:
         lines.extend(["", f"**Omitted ({len(omitted)})**: {listed}{more}"])
     lines.append("")
     return lines
+
+
+def _read_lines(result: Dict[str, Any]) -> List[str]:
+    """#838: how much was read, straight after the verdict line."""
+    line = summary_line(result.get("coverage"))
+    return [line, ""] if line else []
 
 
 #: Banner and explanation per `error` marker. Unknown markers get a generic
@@ -107,6 +116,7 @@ def _format_not_run(result: Dict[str, Any]) -> str:
         f"> The council **did not run**: {explanation}",
         "",
     ]
+    lines.extend(_read_lines(result))
     rationale = result.get("rationale")
     if rationale:
         lines.extend([f"**Detail**: {rationale}", ""])
@@ -152,6 +162,7 @@ def format_verification_result(result: Dict[str, Any]) -> str:
     emoji = VERDICT_EMOJIS.get(verdict, "❓")
     lines.append(f"Council Verification Result: {verdict.upper()} {emoji}")
     lines.append("")
+    lines.extend(_read_lines(result))
 
     # Metrics table
     lines.append("| Metric | Value |")
