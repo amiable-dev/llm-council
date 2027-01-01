@@ -23,7 +23,7 @@ from llm_council.verification.constants import MAX_FILES_EXPANSION
 from llm_council.verification.coverage import DEFAULT_ACK_REASONS, coverage_clamp_decision
 from llm_council.verification.coverage_summary import counts, summary_line
 from llm_council.verification.gate_contract import coverage_status
-from llm_council.verification.selection_policy import SelectedBlob
+from llm_council.verification.selection_policy import Omission, SelectedBlob
 
 LIMIT = MAX_FILES_EXPANSION
 
@@ -136,6 +136,33 @@ class TestEverythingPastTheLimitIsAnOmission:
         assert [(o.path, o.reason, o.origin) for o in omissions] == [
             (f"src/f{LIMIT}.py", "truncated", "explicit")
         ]
+
+
+class TestOnePathHasOneOmissionRow:
+    """Raised by this repository's gate on the pull request for #865."""
+
+    @staticmethod
+    async def _reject_png(_snapshot, candidates):
+        kept = [SelectedBlob(p, o) for p, o in candidates if not p.endswith(".png")]
+        return kept, [Omission(p, "binary", o) for p, o in candidates if p.endswith(".png")]
+
+    async def _expand(self, layout, targets):
+        a, b, _ = _tree(layout)
+        with a, b, patch.object(file_ops, "select_blobs", self._reject_png):
+            return await file_ops._expand_target_paths("HEAD", targets)
+
+    @pytest.mark.asyncio
+    async def test_a_directory_and_a_rejected_file_inside_it(self):
+        layout = {"src": ["src/a.py", "src/logo.png"], "src/logo.png": None}
+        _files, _t, _w, omissions = await self._expand(layout, ["src", "src/logo.png"])
+        assert [(o.path, o.reason, o.origin) for o in omissions] == [
+            ("src/logo.png", "binary", "explicit")
+        ]
+
+    @pytest.mark.asyncio
+    async def test_the_same_target_named_twice(self):
+        _files, _t, _w, omissions = await _expand({}, ["gone.py", "gone.py"])
+        assert [(o.path, o.reason) for o in omissions] == [("gone.py", "not_found")]
 
 
 async def _receipt(layout, targets):

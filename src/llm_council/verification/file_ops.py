@@ -91,6 +91,19 @@ def _take_within_limit(
             cut[path] = Omission(path, "truncated", origin)
 
 
+def _one_row_per_path(omissions: List[Omission]) -> List[Omission]:
+    """One omission per path, in first-seen order; an ``explicit`` row wins.
+
+    Overlapping targets (a directory and a file inside it, or a target named
+    twice) used to give the same path two rows, and every row is counted.
+    """
+    rows: Dict[str, Omission] = {}
+    for o in omissions:
+        if o.path not in rows or (o.origin == "explicit" and rows[o.path].origin != "explicit"):
+            rows[o.path] = o
+    return list(rows.values())
+
+
 async def _expand_target_paths(
     snapshot_id: str,
     target_paths: List[str],
@@ -162,7 +175,7 @@ async def _expand_target_paths(
         )
         omissions.extend(left_out)
 
-    return expanded_files, bool(left_out), warnings, omissions
+    return expanded_files, bool(left_out), warnings, _one_row_per_path(omissions)
 
 
 async def _discover_changed_files(
