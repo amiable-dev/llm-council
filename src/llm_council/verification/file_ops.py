@@ -28,6 +28,7 @@ from .constants import (
 from .git_queries import (  # noqa: F401
     _blob_sizes,
     _blob_sizes_chunk,
+    _commit_parents,
     _diff_tree_names,
     _fetch_file_at_commit_async,
     _get_git_object_type,
@@ -65,6 +66,31 @@ from .subject_budget import assemble_subject, coverage_receipt
 logger = logging.getLogger(__name__)
 
 
+def _take_within_limit(
+    expanded: List[str],
+    cut: Dict[str, Omission],
+    paths: List[str],
+    origin: str,
+) -> None:
+    """Add ``paths`` to ``expanded`` while there is room; record the rest in ``cut``.
+
+    #865: the limit used to be checked AFTER a file was added, so a list
+    exactly the limit long read as cut, and whatever came after it was dropped
+    with no record. A path already read is neither added twice nor recorded as
+    left out; a path cut twice keeps one row, ``explicit`` if the caller ever
+    named it (an explicit omission always clamps).
+    """
+    have = set(expanded)
+    for path in paths:
+        if path in have:
+            continue
+        if len(expanded) < MAX_FILES_EXPANSION:
+            expanded.append(path)
+            have.add(path)
+        elif origin == "explicit" or path not in cut:
+            cut[path] = Omission(path, "truncated", origin)
+
+
 async def _expand_target_paths(
     snapshot_id: str,
     target_paths: List[str],
@@ -74,21 +100,21 @@ async def _expand_target_paths(
 
     Issue #309: Core expansion logic with text filtering.
 
-    Args:
-        snapshot_id: Git commit SHA
-        target_paths: List of paths (may include directories)
+    Every target is looked at, also after ``MAX_FILES_EXPANSION`` is reached
+    (#865): a file past the limit is an omission with reason ``truncated`` and
+    its origin, so the receipt, the coverage status and the clamp all see it.
 
     Returns:
         Tuple of:
         - expanded_files: List of file paths after expansion
-        - was_truncated: True if MAX_FILES_EXPANSION was hit
+        - was_truncated: True if a file was left out because of the limit
         - warnings: List of warning messages
         - omissions: structured Omission list (#555 coverage receipt)
     """
     expanded_files: List[str] = []
     warnings: List[str] = []
     omissions: List[Omission] = []
-    truncated = False
+    cut: Dict[str, Omission] = {}
 
     for path in target_paths:
         # Normalize path (remove trailing slashes)
@@ -100,14 +126,13 @@ async def _expand_target_paths(
         if obj_type is None:
             warnings.append(f"Path not found or invalid: {path}")
             omissions.append(Omission(path, "not_found", "explicit"))
-            continue
 
-        if obj_type == "blob":
+        elif obj_type == "blob":
             # An explicitly-named file. Same gate as everything else.
             selected, omitted = await select_blobs(snapshot_id, [(path, "explicit")])
             warnings.extend(o.as_warning() for o in omitted)
             omissions.extend(omitted)
-            expanded_files.extend(b.path for b in selected)
+            _take_within_limit(expanded_files, cut, [b.path for b in selected], "explicit")
 
         elif obj_type == "tree":
             # A directory — expand, then gate. Discoveries are omitted quietly
@@ -117,19 +142,7 @@ async def _expand_target_paths(
                 snapshot_id, [(f, "discovered") for f in tree_files]
             )
             omissions.extend(tree_omitted)
-
-            for blob in selected:
-                expanded_files.append(blob.path)
-                if len(expanded_files) >= MAX_FILES_EXPANSION:
-                    truncated = True
-                    warnings.append(
-                        f"Truncated at {MAX_FILES_EXPANSION} files. "
-                        f"Directory '{path}' contains more files than limit."
-                    )
-                    break
-
-            if truncated:
-                break
+            _take_within_limit(expanded_files, cut, [b.path for b in selected], "discovered")
 
         else:
             # #584: a real (if unusual) object type — e.g. `commit` for a
@@ -138,12 +151,73 @@ async def _expand_target_paths(
             warnings.append(f"Unknown object type '{obj_type}' for path: {path}")
             omissions.append(Omission(path, "unknown_object", "explicit"))
 
-        # Check limit after each path
-        if len(expanded_files) >= MAX_FILES_EXPANSION:
-            truncated = True
-            break
+    # A file read through a later target is not left out.
+    read = set(expanded_files)
+    left_out = [o for p, o in cut.items() if p not in read]
+    if left_out:
+        # Said once, with the count: the paths themselves are on the receipt.
+        warnings.append(
+            f"Truncated at {MAX_FILES_EXPANSION} files. "
+            f"{len(left_out)} more selected file(s) were not read."
+        )
+        omissions.extend(left_out)
 
-    return expanded_files, truncated, warnings, omissions
+    return expanded_files, bool(left_out), warnings, omissions
+
+
+async def _discover_changed_files(
+    git_root: Optional[str], snapshot_id: str, warnings: List[str]
+) -> Tuple[int, List[str]]:
+    """The files `snapshot_id` changed: (returncode, paths). Says what it did.
+
+    Every way of reviewing nothing appends its own reason to ``warnings``; a
+    missing parent is a discovery failure and must not read as "nothing
+    reviewable" when the caller then stops (#704).
+    """
+    _subject = get_gate_subject()
+    _base = _subject.diff_base if _subject is not None else None
+    rc, changed = await _diff_tree_names(git_root, _base or f"{snapshot_id}^1", snapshot_id)
+    if rc == 0:
+        return rc, changed
+    if _base:
+        # ADR-057 D2: the caller named this base. No fallback to another one:
+        # review nothing, and say why.
+        warnings.append(
+            f"could not diff {snapshot_id} against base {_base}; reviewing zero changed files"
+        )
+        return rc, []
+    if await _is_shallow_repository(git_root):
+        # In a shallow clone the boundary commit LOOKS parentless, so `--root`
+        # would report its entire tree as added: review everything, hit the
+        # input cap, and pass as UNCLEAR. That reopens the silent pass this
+        # exists to close. Refuse.
+        warnings.append(
+            f"could not diff {snapshot_id} against its first parent: "
+            f"this is a shallow clone and the parent was not fetched. "
+            f"Fetch more history (actions/checkout fetch-depth: 0)"
+        )
+        return rc, []
+    if await _commit_parents(git_root, snapshot_id) != []:
+        # #865: the diff failed for a commit that has a parent, or whose
+        # parents could not be read. That is not a root commit, and `--root`
+        # would present its whole tree as the change.
+        warnings.append(
+            f"could not diff {snapshot_id} against its first parent; reviewing zero changed files"
+        )
+        return rc, []
+    rc, changed = await _diff_tree_names(git_root, "--root", snapshot_id)
+    if rc != 0:
+        # #865: said only now that it is true; before, "reviewing the files it
+        # added" was appended first and stood over a fallback that had failed.
+        warnings.append(
+            f"{snapshot_id} has no first parent (a root commit), and the --root "
+            f"diff of it failed; reviewing zero changed files"
+        )
+        return rc, []
+    warnings.append(
+        f"{snapshot_id} has no first parent (a root commit); reviewing the files it added"
+    )
+    return rc, changed
 
 
 async def _fetch_files_for_verification_async(
@@ -242,36 +316,9 @@ async def _fetch_files_for_verification_async_with_metadata(
         try:
             semaphore = await _get_git_semaphore()
             async with semaphore:
-                _subject = get_gate_subject()
-                _base = _subject.diff_base if _subject is not None else None
-                rc, changed = await _diff_tree_names(
-                    git_root, _base or f"{snapshot_id}^1", snapshot_id
+                rc, changed = await _discover_changed_files(
+                    git_root, snapshot_id, expansion_metadata["expansion_warnings"]
                 )
-                if rc != 0 and _base:
-                    # ADR-057 D2: the caller named this base. No fallback to
-                    # another one: review nothing, and say why.
-                    expansion_metadata["expansion_warnings"].append(
-                        f"could not diff {snapshot_id} against base {_base}; "
-                        f"reviewing zero changed files"
-                    )
-                    changed = []
-                elif rc != 0 and await _is_shallow_repository(git_root):
-                    # In a shallow clone the boundary commit LOOKS parentless,
-                    # so `--root` would report its entire tree as added: review
-                    # everything, hit the input cap, and pass as UNCLEAR. That
-                    # reopens the silent pass this exists to close. Refuse.
-                    expansion_metadata["expansion_warnings"].append(
-                        f"could not diff {snapshot_id} against its first parent: "
-                        f"this is a shallow clone and the parent was not fetched. "
-                        f"Fetch more history (actions/checkout fetch-depth: 0)"
-                    )
-                    changed = []
-                elif rc != 0:
-                    expansion_metadata["expansion_warnings"].append(
-                        f"{snapshot_id} has no first parent (a root commit); "
-                        f"reviewing the files it added"
-                    )
-                    rc, changed = await _diff_tree_names(git_root, "--root", snapshot_id)
 
             if rc == 0:
                 # #543: THIS is the bug. These paths went straight to the
