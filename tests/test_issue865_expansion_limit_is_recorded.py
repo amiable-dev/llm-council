@@ -175,6 +175,19 @@ class TestTheReceiptTheStatusAndTheClampSeeIt:
         assert coverage_clamp_decision("pass", coverage, "clamp", DEFAULT_ACK_REASONS)
 
     @pytest.mark.asyncio
+    async def test_a_list_of_101_named_files_clamps_and_cannot_be_acknowledged(self):
+        """The limit counts files named one by one too (a `--file-paths` list)."""
+        names = _names(LIMIT + 1)
+        meta = await _receipt({n: None for n in names}, names)
+        coverage = meta["coverage"]
+        assert len(coverage["reviewed"]) == LIMIT
+        assert coverage["omitted"] == [
+            {"path": names[-1], "reason": "truncated", "origin": "explicit"}
+        ]
+        ack = DEFAULT_ACK_REASONS | {"truncated"}
+        assert coverage_clamp_decision("pass", coverage, "clamp", ack)
+
+    @pytest.mark.asyncio
     async def test_the_rest_of_a_directory_clamps_a_pass_by_default(self):
         meta = await _receipt({"src": _names(LIMIT + 2)}, ["src"])
         coverage = meta["coverage"]

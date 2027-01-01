@@ -34,8 +34,8 @@ def counts(coverage: Any) -> Optional[Dict[str, Any]]:
     - `did_not_fit` is part of `omitted`, not beside it.
     - `list_capped`: directory expansion reached its file limit and left
       files out. Since #865 each of them is in `omitted` with reason
-      `truncated`, so `total` is exact and `past_limit` (used by the summary
-      sentence only) is how many there were.
+      `truncated`, so `total` is exact. (The summary sentence counts those rows
+      itself; there is no separate key for them here.)
     """
     # A receipt has at least one of its two lists. Anything else is not a
     # receipt, and counting it would report zero files for a count never made.

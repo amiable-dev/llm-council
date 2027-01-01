@@ -373,15 +373,18 @@ with `--file-paths`, or split the change.
 > acknowledged and never clamp. **To opt out**, set
 > `LLM_COUNCIL_COVERAGE_POLICY=warn` — receipt only, no verdict effect.
 
-> **The 100-file limit (#865).** Naming directories expands them to at most
-> 100 files. Every selected file past that is recorded in `coverage.omitted`
+> **The 100-file limit (#865).** The paths you name are read up to 100
+> files, counting files named one by one and files inside named directories
+> alike. Every selected file past that is recorded in `coverage.omitted`
 > with reason `truncated`: origin `explicit` for a path you named, `discovered`
 > for a file inside a directory you named. Before #865 those files were in
 > neither list, so a capped run could report complete coverage and a `pass`
 > stood over a named path nobody read. A `pass` over such a run is now
 > `unclear(incomplete_coverage)`. Name fewer or narrower paths; or, to accept
 > unread files inside named directories, add `truncated` to
-> `LLM_COUNCIL_COVERAGE_ACK_REASONS`. A path you named yourself always clamps.
+> `LLM_COUNCIL_COVERAGE_ACK_REASONS`. A path you named yourself always clamps,
+> so a list of more than 100 files has to be split across calls. The receipt
+> lists every such file, so `coverage.omitted` can be long.
 
 ## Response fields
 
