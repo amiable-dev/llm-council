@@ -669,6 +669,29 @@ async def _is_shallow_repository(git_root: Optional[str]) -> bool:
     return stdout.decode("utf-8").strip() == "true"
 
 
+async def _commit_parents(git_root: Optional[str], sha: str) -> Optional[List[str]]:
+    """Parents of `sha`: `[]` for a root commit, None when they cannot be read.
+
+    #865: "the first-parent diff failed" is not "this commit has no parent".
+    """
+    proc = await spawn_git(
+        "rev-list",
+        "--parents",
+        "-n",
+        "1",
+        sha,
+        "--",
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        cwd=git_root,
+    )
+    stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=ASYNC_SUBPROCESS_TIMEOUT)
+    tokens = stdout.decode("utf-8").split()
+    if proc.returncode != 0 or not tokens:
+        return None
+    return tokens[1:]
+
+
 async def _diff_tree_names(git_root: Optional[str], *revs: str) -> Tuple[int, List[str]]:
     """`git diff-tree --no-commit-id --name-only -r <revs>`: (returncode, paths)."""
     proc = await spawn_git(

@@ -373,6 +373,19 @@ with `--file-paths`, or split the change.
 > acknowledged and never clamp. **To opt out**, set
 > `LLM_COUNCIL_COVERAGE_POLICY=warn` — receipt only, no verdict effect.
 
+> **The 100-file limit (#865).** The paths you name are read up to 100
+> files, counting files named one by one and files inside named directories
+> alike. Every selected file past that is recorded in `coverage.omitted`
+> with reason `truncated`: origin `explicit` for a path you named, `discovered`
+> for a file inside a directory you named. Before #865 those files were in
+> neither list, so a capped run could report complete coverage and a `pass`
+> stood over a named path nobody read. A `pass` over such a run is now
+> `unclear(incomplete_coverage)`. Name fewer or narrower paths; or, to accept
+> unread files inside named directories, add `truncated` to
+> `LLM_COUNCIL_COVERAGE_ACK_REASONS`. A path you named yourself always clamps,
+> so a list of more than 100 files has to be split across calls. The receipt
+> lists every such file, so `coverage.omitted` can be long.
+
 ## Response fields
 
 Every field on the `verify` response (`VerifyResponse`), the nested `Finding`,
@@ -432,16 +445,16 @@ A `Finding` has: `severity` (`critical` \| `major` \| `minor` \| `info`),
 | `timeout_fired` | bool | Global deadline was exceeded. |
 | `completed_stages` | list? | Stages completed before a timeout (e.g. `["stage1","stage2"]`). |
 | `expanded_paths` | list? | Files included after directory expansion (#311). |
-| `paths_truncated` | bool? | `MAX_FILES_EXPANSION` limit was reached. |
+| `paths_truncated` | bool? | A file was left out because directory expansion reached `MAX_FILES_EXPANSION` (100). False when the selection is exactly the limit long (#865). |
 | `expansion_warnings` | list? | Warnings from directory expansion (skipped files, etc.). Human-readable; prefer `coverage` for machine use. |
 | `coverage` | object? | **#555 structural coverage receipt** — which requested paths were reviewed vs omitted, typed. Additive; **no verdict effect** (the clamp is #556). Fields below. |
 | `coverage.requested` | list? | Verbatim `target_paths` (`None` when the changed set was used). |
 | `coverage.reviewed` | list | Paths whose contents entered the prompt. |
 | `coverage.omitted` | list | Each omitted path as `{path, reason, origin}`. |
-| `coverage.omitted[].reason` | string | `denied_secret` \| `garbage` \| `non-text` \| `binary` \| `generated` \| `vendored` \| `noise` \| `ignored` \| `too_large` \| `not_found`. `denied_secret` records the path only, never the matched value. |
+| `coverage.omitted[].reason` | string | `denied_secret` \| `garbage` \| `non-text` \| `binary` \| `generated` \| `vendored` \| `noise` \| `ignored` \| `too_large` \| `not_found` \| `unknown_object` \| `truncated` (#865: selected, but past the 100-file expansion limit). `denied_secret` records the path only, never the matched value. |
 | `coverage.omitted[].origin` | string | `explicit` (caller named it) or `discovered` (directory/diff-tree expansion). |
 | `coverage.explicit_omitted` | bool | True if a caller-named path was omitted — the load-bearing signal that a `pass` covers less than asked. |
-| `coverage.truncated` | bool | `MAX_FILES_EXPANSION` capped directory expansion. |
+| `coverage.truncated` | bool | Directory expansion reached `MAX_FILES_EXPANSION` and left files out. Each is in `coverage.omitted` with reason `truncated` (#865). |
 | `coverage.conservation_ok` | bool | Invariant marker: `reviewed` and `omitted` are disjoint (ADR-051 C4 pattern; should always be true). |
 | `coverage.policy` | string? | Active `LLM_COUNCIL_COVERAGE_POLICY` (`clamp` \| `fail` \| `warn`) — #556. |
 | `coverage.clamped` | list? | Omissions that clamped the verdict to `unclear(incomplete_coverage)` — present only when the clamp fired (#556). |

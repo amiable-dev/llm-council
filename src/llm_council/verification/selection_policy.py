@@ -45,7 +45,7 @@ class Omission:
     """A candidate path that selection rejected, and why."""
 
     path: str
-    reason: str  # binary | garbage | not_found | unknown_object
+    reason: str  # binary | garbage | not_found | unknown_object | truncated (#865) | …
     origin: str
 
     def as_warning(self) -> str:

@@ -426,7 +426,8 @@ class CoverageOmission(BaseModel):
     reason: str = Field(
         description=(
             "Why it was omitted: denied_secret | garbage | non-text | binary | "
-            "generated | vendored | noise | ignored | too_large | not_found. "
+            "generated | vendored | noise | ignored | too_large | not_found | "
+            "unknown_object | truncated (past the directory-expansion file limit). "
             "denied_secret records the path only, never the matched value."
         )
     )
@@ -462,7 +463,8 @@ class CoverageReport(BaseModel):
         description="True if a caller-named (origin=explicit) path was omitted — the load-bearing signal",
     )
     truncated: bool = Field(
-        default=False, description="True if MAX_FILES_EXPANSION capped directory expansion"
+        default=False,
+        description="True if MAX_FILES_EXPANSION left files out; each is in omitted as truncated",
     )
     conservation_ok: bool = Field(
         default=True,
@@ -576,7 +578,7 @@ class VerifyResponse(BaseModel):
     )
     paths_truncated: Optional[bool] = Field(
         default=None,
-        description="True if MAX_FILES_EXPANSION limit was reached",
+        description="True if a file was left out because of MAX_FILES_EXPANSION",
     )
     expansion_warnings: Optional[List[str]] = Field(
         default=None,
